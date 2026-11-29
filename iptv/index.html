@@ -1330,9 +1330,16 @@
     if (APP) playInApp(r.c); else play(r.c, true);
   }
   // Järelvaatamine: AmazerTV salvestus (sama võti mis otsepildil)
-  function playVod(c, p) {
+  async function playVod(c, p) {
     const auth = (c.url.split('?')[1] || '');
-    const url = `https://wowza1.amazertv.com/vod/${encodeURIComponent(p[5])}.mp4/playlist.m3u8?${auth}`;
+    let url = `https://wowza1.amazertv.com/vod/${encodeURIComponent(p[5])}.mp4/playlist.m3u8?${auth}`;
+    // Küsi aadress samamoodi nagu amazertv.com (POST stream/url) — see "avab" salvestuse
+    try {
+      const qs = new URLSearchParams({ f: 'vod', key: p[5] });
+      if (store.get('pin', '')) qs.set('pin', store.get('pin', ''));
+      const r = await fetch('/api/iptv?' + qs);
+      if (r.ok) { const j = await r.json(); if (j.url) url = j.url; }
+    } catch {}
     const v = { name: c.name, logo: c.logo, group: c.group, url, id: c.id, i: c.i, vod: { t: p[2], s: p[0], e: p[1], d: p[3], img: p[4] } };
     if (APP) return playInApp(v);
     play(v, true);

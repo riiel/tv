@@ -77,12 +77,32 @@ async function sky(now, out) {
 
 // AmazerTV enda kava: ainult praegune ja järgmine saade, aga katab kanaleid,
 // mida Telia/Sky ei kata (nt Duo7). Kanalite id-d on samad mis playlistis.
-async function amazer(out) {
+async function amazer(out, dbg) {
   const auth = (process.env.IPTV_AUTH || '').trim().replace(/^\?/, '');
+  const q = new URLSearchParams(auth);
+  const token = q.get('leisertvToken') || '';
   const base = 'https://www.amazertv.com/api/channelsShowsList';
-  const hdr = { Referer: 'https://www.amazertv.com/', Accept: 'application/json' };
-  let data = await getJson(base, hdr);
-  if (!Array.isArray(data) && auth) data = await getJson(base + '?' + auth, hdr);
+  const hdr = { Referer: 'https://www.amazertv.com/', Origin: 'https://www.amazertv.com', Accept: 'application/json' };
+  // Proovime järjest: ilma võtmeta, võti aadressis, võti päisena, võti küpsisena
+  const tries = [
+    ['plain', base, hdr],
+    ['query', base + '?' + auth, hdr],
+    ['bearer', base, { ...hdr, Authorization: 'Bearer ' + token }],
+    ['cookie', base, { ...hdr, Cookie: 'leisertvToken=' + token + '; token=' + token }]
+  ];
+  let data = null;
+  for (const [name, url, h] of tries) {
+    if (name !== 'plain' && !token) break;
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 10000);
+      const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 Koduvaade', ...h }, signal: ctrl.signal });
+      clearTimeout(t);
+      const txt = await r.text();
+      dbg.push(name + ':' + r.status + ':' + txt.slice(0, 60).replace(/\s+/g, ' '));
+      if (r.ok && txt.trim().startsWith('[')) { data = JSON.parse(txt); break; }
+    } catch (e) { dbg.push(name + ':err:' + (e && e.name)); }
+  }
   if (!Array.isArray(data)) return;
   for (const row of data) {
     const id = row && row.channel && row.channel.id;
@@ -100,7 +120,9 @@ export default async function handler(req, res) {
   const now = Date.now();
   const out = {};
   await Promise.all([telia(now, out).catch(() => {}), sky(now, out).catch(() => {})]);
-  await amazer(out).catch(() => {});
+  const dbg = [];
+  await amazer(out, dbg).catch(() => {});
+  if (req.query.debug) return res.status(200).json({ amazer: dbg, channels: Object.keys(out).length });
   for (const id of Object.keys(out)) {
     const seen = new Set();
     out[id] = out[id]

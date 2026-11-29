@@ -2082,7 +2082,7 @@
   let chMode = 'ch', movData = null, movP = null, movG = '__new';
   function loadMovies() {
     if (movP) return movP;
-    const qs = new URLSearchParams({ f: 'movies' });
+    const qs = new URLSearchParams({ f: 'movies', v: '3' });
     if (store.get('pin', '')) qs.set('pin', store.get('pin', ''));
     movP = fetch('/api/iptv?' + qs).then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
       if (d && Array.isArray(d.m) && d.m.length) {

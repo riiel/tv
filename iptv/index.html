@@ -1,3 +1,9 @@
+  // Hiirerattaga kerib üles-alla (kanalid), Shift + ratas kerib ajas
+  $('gBody').addEventListener('wheel', (e) => {
+    if (!e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    $('gBody').scrollLeft += e.deltaY * 1.5;
+  }, { passive: false });
 <!DOCTYPE html>
 <html lang="et">
 <head>
@@ -230,7 +236,7 @@
   .gtop .gtx .gtm{color:var(--accent);font-size:15px;font-variant-numeric:tabular-nums}
   .gtop .gtx p{color:var(--muted);margin:8px 0 0;font-size:15px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .gtop .gclose{align-self:flex-start}
-  .gbody{flex:1;overflow:auto;position:relative}
+  .gbody{flex:1;min-height:0;overflow:auto;position:relative}
   .gin{position:relative}
   .grul{position:sticky;top:0;z-index:3;height:34px;background:var(--bg);border-bottom:1px solid var(--line)}
   .grul span{position:absolute;top:8px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -429,7 +435,7 @@
     <button class="iconbtn gclose" id="gClose" title="Sulge"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
   </div>
   <div class="gbody" id="gBody"><div class="gin" id="gIn"></div></div>
-  <div class="ghint">▲▼ kanal · ◀ ▶ saade (rea otsas eelmine/järgmine päev) · OK vaata — ⟲ möödunud saated algusest · Tagasi sulge</div>
+  <div class="ghint">▲▼ kanal · ◀ ▶ saade (rea otsas eelmine/järgmine päev) · OK vaata — ⟲ möödunud saated algusest · hiirega: ratas kanalid, Shift+ratas aeg · Tagasi sulge</div>
 </div>
 
 <div class="modal" id="lockModal">

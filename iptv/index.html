@@ -219,6 +219,17 @@
     .chhead h1{font-size:26px}
     .chgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 12px}
   }
+  /* ERR Jupiter */
+  .jhead{display:none;padding:96px 56px 8px}
+  .jhead h1{margin:0;font-size:34px;letter-spacing:-.02em}
+  .jhead h1 b{color:#ffb800}
+  .jhead p{margin:6px 0 0;color:var(--muted);font-size:15px}
+  .home.jup .jhead{display:block}
+  .home.jup .hero{display:none}
+  .home.jup .rails{padding-top:8px}
+  .hero .hlogo .jb{font-weight:800;font-size:15px;padding:4px 10px;border-radius:6px;background:#ffb800;color:#0d1117;letter-spacing:.02em}
+  .card .th .jb{position:absolute;left:10px;top:10px;font-size:11px;font-weight:800;padding:2px 7px;border-radius:5px;background:#ffb800;color:#0d1117}
+  @media (max-width:820px){ .jhead{padding:22px 18px 4px} .jhead h1{font-size:26px} }
   /* Teated (meeldetuletus, jätkamine) */
   .toast{position:fixed;top:24px;right:24px;z-index:300;width:min(460px,calc(100vw - 32px));display:none;gap:14px;align-items:center;padding:14px 16px;border-radius:14px;background:rgba(13,17,23,.95);border:1px solid rgba(240,246,252,.14);box-shadow:0 12px 40px rgba(0,0,0,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
   .toast.show{display:flex}
@@ -422,6 +433,7 @@
     <button class="sb on" data-v="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Avaleht</button>
     <button class="sb" data-v="channels"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Kanalid</button>
     <button class="sb" data-v="guide"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Telekava</button>
+    <button class="sb" data-v="jupiter"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.5 9.5c5 2 12 2 17 0M3.5 14.5c5 2 12 2 17 0"/></svg>Jupiter</button>
     <button class="sb" data-v="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Otsing</button>
     <span class="sp"></span>
     <button class="sb" data-v="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Seaded</button>
@@ -429,6 +441,7 @@
   <div class="hscroll" id="hScroll">
     <div class="htop"><a href="/">Koduvaade</a><a href="/sport/">Sport</a><a href="/iptv/" aria-current="page">IPTV</a><span class="clk" id="hClock"></span></div>
     <div id="hHome">
+    <div class="jhead" id="jHead"><h1><b>ERR</b> Jupiter</h1><p>Tasuta saated, sarjad, filmid ja dokumentaalid</p></div>
     <section class="hero" id="hero">
       <div class="bg" id="heroBg"></div>
       <div class="hc">
@@ -707,7 +720,7 @@
       // Salvestus: üks "kanal", mida saab kerida
       const v = c.vod, sv = v.k && vposGet(v.k);
       appVod = c;
-      try { APP.playIptv2(JSON.stringify({ g: 'Salvestus', i: 0, vod: 1, k: v.k || '', pos: sv ? Math.round(sv.pos * 1000) : 0, ch: [[v.t, c.logo, c.name + ' · ' + hhmm(v.s) + '–' + hhmm(v.e), c.url, c.i + 1, 0, [[v.s, v.e, v.t, v.d || '']]]] })); } catch (e) {}
+      try { APP.playIptv2(JSON.stringify({ g: 'Salvestus', i: 0, vod: 1, k: v.k || '', pos: sv ? Math.round(sv.pos * 1000) : 0, ch: [[v.t, c.logo, v.jup ? 'ERR Jupiter' : c.name + ' · ' + hhmm(v.s) + '–' + hhmm(v.e), c.url, Math.max(1, c.i + 1), 0, [[v.s || Date.now(), v.e || Date.now() + 36e5, v.t, v.d || '']]]] })); } catch (e) {}
       return;
     }
     if (typeof APP.playIptv2 === 'function') {
@@ -767,7 +780,9 @@
     }
     if (tok !== playToken) return;
     $('spin').classList.remove('show');
-    if (c.vod) {
+    if (c.vod && c.vod.jup) {
+      $('msg').innerHTML = 'Seda Jupiteri saadet ei õnnestunud brauseris mängida.<br>Proovi Koduvaate äpis (Shield / telefon) — osa saateid on vaadatavad ainult Eestis.';
+    } else if (c.vod) {
       const ago = Math.round((Date.now() - c.vod.e) / 60000);
       $('msg').innerHTML = (ago >= 0 && ago < 180
         ? `Selle saate salvestus pole veel valmis (saade lõppes ${ago} min tagasi).<br>AmazerTV teeb salvestuse kättesaadavaks natuke hiljem — proovi uuesti mõne aja pärast.`
@@ -843,6 +858,12 @@
     return h;
   }
   function epgOsd(c) {
+    if (c && c.vod && c.vod.jup) {
+      $('osdNow').innerHTML = `<i>ERR</i>${esc(c.vod.t)}`;
+      $('osdDesc').textContent = c.vod.d || '';
+      $('osdNext').textContent = 'ERR Jupiter';
+      return;
+    }
     if (c && c.vod) {
       $('osdNow').innerHTML = `<i>⟲ ${hhmm(c.vod.s)}</i>${esc(c.vod.t)}`;
       $('osdDesc').textContent = c.vod.d || '';
@@ -898,7 +919,7 @@
     if (c.vod) $('iSub').textContent = `Salvestus · ${c.vod.t}`;
     epgOsd(c);
     $('osdName').textContent = c.name;
-    $('osdSub').textContent = `Nr ${c.i + 1} · ${c.group}`;
+    $('osdSub').textContent = c.i < 0 ? c.group : `Nr ${c.i + 1} · ${c.group}`;
     $('osdLogo').innerHTML = logoHtml(c);
     updateFavBtn();
     renderRows();
@@ -1281,10 +1302,12 @@
     const live = (list) => list.map(c => ({ c, p: liveProg(c, now) }));
     const hist = store.get('hist', []).map(u => byUrl.get(u)).filter(Boolean);
     const byId = new Map(ok.map(c => [c.id, c]));
-    const vl = vpos.map(v => ({ v, c: byId.get(v.id) })).filter(x => x.c);
+    const vl = vpos.map(v => ({ v, c: /^jup:/.test(v.id) ? JUPC : byId.get(v.id) })).filter(x => x.c);
     if (vl.length || hist.length) rails.push({ t: 'Jätka vaatamist', items: [...vl.map(x => ({ c: x.c, h: vodCard(x.v, x.c) })), ...live(hist)] });
     const rl = rems.filter(r => r.e > now).sort((a, b) => a.s - b.s).map(r => ({ c: byId.get(r.id), p: [r.s, r.e, r.t, '', r.img], soon: true, rem: true })).filter(x => x.c);
     if (rl.length) rails.push({ t: 'Meeldetuletused', sub: 'sinu valitud saated', items: rl });
+    if (jupData && jupData.rows && jupData.rows[0]) rails.push({ t: 'ERR Jupiter', sub: jupData.rows[0].h.toLowerCase(), items: jupData.rows[0].it.map(x => ({ h: jupCard(x) })) });
+    else loadJup();
     const fv = ok.filter(c => favs.has(c.url));
     if (fv.length) rails.push({ t: 'Lemmikud', items: live(fv) });
     // Varsti algab: lähima tunni saated, piltidega eelisjärjekorras
@@ -1307,6 +1330,9 @@
   function renderHome() {
     if (!channels.length) return;
     if (homeView === 'channels') { renderCh(); return; }
+    if (homeView === 'jupiter') { renderJup(); return; }
+    if (homeView === 'jdet') { renderJdet(); return; }
+    $('heroPlay').lastChild.textContent = 'Vaata otse'; $('heroGuide').innerHTML = CAL.replace(' style="width:16px;height:16px"', '') + 'Telekava';
     hRails = buildRails();
     $('rails').innerHTML = hRails.map((r, ri) => `<section class="rail"><h2>${esc(r.t)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</h2><div class="rtrack" data-r="${ri}">${r.items.map(it => it.h || cardHtml(it.c, it.p, it)).join('')}</div></section>`).join('');
     // Hero: praegused saated piltidega (lemmikud ja Eesti/Sport/Filmid eespool)
@@ -1319,7 +1345,7 @@
     heroIdx = Math.min(heroIdx, heroList.length - 1);
     showHero();
     clearInterval(heroTimer);
-    heroTimer = setInterval(() => { if (homeOpen && zone === 'home' && hFoc.r !== -1) { heroIdx = (heroIdx + 1) % heroList.length; showHero(); } }, 11000);
+    heroTimer = setInterval(() => { if (homeOpen && zone === 'home' && homeView === 'home' && hFoc.r !== -1) { heroIdx = (heroIdx + 1) % heroList.length; showHero(); } }, 11000);
     markHome();
   }
   function showHero() {
@@ -1358,6 +1384,7 @@
     }
     e.preventDefault();
     if (k === 'g' || k === 'G' || k === 'Guide' || k === 'TV') { openGuide(); return; }
+    if (back && zone === 'home' && homeView === 'jdet') { sideGo('jupiter'); return; }
     if (zone === 'side') {
       const n = SB().length;
       if (k === 'ArrowUp') sideIdx = Math.max(0, sideIdx - 1);
@@ -1377,9 +1404,9 @@
       if (hFoc.r < hRails.length - 1) { const x = curX(); hFoc.r++; hFoc.c = nearest(hFoc.r, x); }
     } else if (k === 'ArrowUp') {
       if (hFoc.r > 0) { const x = curX(); hFoc.r--; hFoc.c = nearest(hFoc.r, x); }
-      else if (hFoc.r === 0) { hFoc.r = -1; hFoc.c = 0; }
+      else if (hFoc.r === 0 && homeView !== 'jupiter') { hFoc.r = -1; hFoc.c = 0; }
     } else if (k === 'Enter') {
-      if (hFoc.r === -1) { if (hFoc.c === 0) heroPlay(); else sideGo('guide'); return; }
+      if (hFoc.r === -1) { if (hFoc.c === 0) heroPlay(); else heroSecond(); return; }
       openCard(railEls(hFoc.r)[hFoc.c]); return;
     }
     markHome();
@@ -1392,7 +1419,8 @@
     return best;
   }
   function playUrl(u) { const c = channels.find(x => x.url === u); if (c) { const ix = view.indexOf(c); if (ix >= 0) sel = ix; play(c, true); } }
-  function heroPlay() { const h = heroList[heroIdx]; if (h) playUrl(h.c.url); }
+  function heroPlay() { if (homeView === 'jdet') { if (jdet) playJup(jdet.id); return; } const h = heroList[heroIdx]; if (h) playUrl(h.c.url); }
+  function heroSecond() { if (homeView === 'jdet') sideGo('jupiter'); else sideGo('guide'); }
   function openHome() {
     homeOpen = true; $('home').classList.add('show');
     SB().forEach(b => b.classList.toggle('on', b.dataset.v === 'home'));
@@ -1403,6 +1431,8 @@
     setZone(to || 'list');
   }
   function sideGo(v) {
+    $('home').classList.remove('jup');
+    if (v === 'jupiter') { showJup(); return; }
     if (v === 'home') { homeView = 'home'; $('home').classList.remove('channels'); SB().forEach(b => b.classList.toggle('on', b.dataset.v === 'home')); hFoc = { r: -1, c: 0 }; zone = 'home'; $('hScroll').scrollTop = 0; renderHome(); markHome(); return; }
     if (v === 'channels') { showChannels(false); return; }
     if (v === 'search') { showChannels(true); return; }
@@ -1413,8 +1443,8 @@
   $('side').addEventListener('click', (e) => { const b = e.target.closest('.sb'); if (b) sideGo(b.dataset.v); });
   $('rails').addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) openCard(c); });
   $('heroPlay').addEventListener('click', heroPlay);
-  $('heroGuide').addEventListener('click', () => sideGo('guide'));
-  $('heroDots').addEventListener('click', () => { heroIdx = (heroIdx + 1) % heroList.length; showHero(); });
+  $('heroGuide').addEventListener('click', heroSecond);
+  $('heroDots').addEventListener('click', () => { if (homeView !== 'home') return; heroIdx = (heroIdx + 1) % heroList.length; showHero(); });
   setInterval(() => { $('hClock').textContent = new Date().toLocaleTimeString('et-EE', { hour: '2-digit', minute: '2-digit' }); }, 10000);
   $('hClock').textContent = new Date().toLocaleTimeString('et-EE', { hour: '2-digit', minute: '2-digit' });
 
@@ -1765,6 +1795,10 @@
     toast({ small: 'Salvestus', title: 'Jätkan kohast ' + tfmt(sv.pos), sub: c.vod.t, ms: 7000, btns: [{ t: 'Algusest', f: () => { video.currentTime = 0; } }] });
   }
   function vodCard(v, c) {
+    if (/^jup:/.test(v.id)) {
+      const pct = Math.max(2, Math.round(v.pos / v.dur * 100));
+      return `<div class="card" data-vod="${esc(v.k)}"><div class="th${v.img ? '' : ' nopic'}">${v.img ? `<img class="pic" src="${esc(v.img)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('nopic');this.remove()">` : '<span class="bigt">ERR</span>'}<span class="jb">JUPITER</span><span class="pb"><i style="width:${pct}%"></i></span></div><div class="ct">${esc(v.t)}</div><div class="cs">ERR Jupiter · jätka ${tfmt(v.pos)}</div></div>`;
+    }
     let h = cardHtml(c, [v.s, v.e, v.t, v.d, v.img], {});
     const pct = Math.max(2, Math.round(v.pos / v.dur * 100));
     h = h.replace('</div><div class="ct">', `<span class="when rec">⟲ ${dayShort(v.s)} ${hhmm(v.s)}</span><span class="pb"><i style="width:${pct}%"></i></span></div><div class="ct">`);
@@ -1775,6 +1809,9 @@
   let chProgs = [];
   function openCard(el) {
     if (!el) return;
+    if (el.dataset.jup) { openJdet(el.dataset.jup); return; }
+    if (el.dataset.jep) { playJup(el.dataset.jep); return; }
+    if (el.dataset.vod && /^jup/.test(el.dataset.vod)) { const v = vposGet(el.dataset.vod); if (v) playJup(v.id.slice(4)); return; }
     if (el.dataset.vod) {
       const v = vposGet(el.dataset.vod), c = v && channels.find(x => x.id === v.id);
       if (c) playVod(c, [v.s, v.e, v.t, v.d, v.img, v.k]);
@@ -1918,6 +1955,85 @@
       if (best >= 0) hls.currentLevel = best;
     }
     applyAud(); applySub();
+  }
+
+  // --- ERR Jupiter ---
+  const JUPC = { name: 'ERR Jupiter', logo: '', group: 'ERR Jupiter', url: '', id: 'jup', i: -1 };
+  let jupData = null, jupP = null, jdet = null;
+  function loadJup() {
+    if (jupP) return jupP;
+    jupP = fetch('/api/iptv?f=jupiter').then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
+      if (d && d.rows && d.rows.length) {
+        jupData = d;
+        if (homeOpen && (homeView === 'jupiter' || (homeView === 'home' && zone !== 'full'))) renderHome();
+      } else setTimeout(() => { jupP = null; }, 60000);
+      return d;
+    });
+    return jupP;
+  }
+  function jupCard(x) {
+    const [id, t, sub, img] = x;
+    return `<div class="card" data-jup="${esc(id)}"><div class="th${img ? '' : ' nopic'}">${img ? `<img class="pic" src="${esc(img)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('nopic');this.remove()">` : '<span class="bigt">ERR</span>'}<span class="jb">JUPITER</span></div><div class="ct">${esc(t)}</div><div class="cs">${esc(sub || 'ERR Jupiter')}</div></div>`;
+  }
+  function drawRails(rails) {
+    hRails = rails;
+    $('rails').innerHTML = rails.map((r, ri) => `<section class="rail"><h2>${esc(r.t)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</h2><div class="rtrack" data-r="${ri}">${r.items.map(it => it.h).join('')}</div></section>`).join('');
+  }
+  function showJup() {
+    homeView = 'jupiter';
+    $('home').classList.remove('channels'); $('home').classList.add('jup');
+    SB().forEach(b => b.classList.toggle('on', b.dataset.v === 'jupiter'));
+    zone = 'home'; hFoc = { r: 0, c: 0 }; $('hScroll').scrollTop = 0;
+    renderJup();
+  }
+  function renderJup() {
+    $('home').classList.add('jup');
+    if (!jupData) { $('rails').innerHTML = '<p class="hempty">Laen Jupiteri…</p>'; hRails = []; loadJup(); return; }
+    drawRails(jupData.rows.map(r => ({ t: r.h, items: r.it.map(x => ({ h: jupCard(x) })) })));
+    hFoc.r = Math.min(Math.max(0, hFoc.r), hRails.length - 1);
+    markHome();
+  }
+  async function openJdet(id) {
+    toast({ small: 'ERR Jupiter', title: 'Laen…', ms: 1500 });
+    let d = null;
+    try { const r = await fetch('/api/iptv?f=jupiter&id=' + encodeURIComponent(id)); if (r.ok) d = await r.json(); } catch {}
+    hideToast();
+    if (!d || !d.id) return toast({ small: 'ERR Jupiter', title: 'Saadet ei saanud laadida', ms: 3000 });
+    jdet = d;
+    homeView = 'jdet';
+    $('home').classList.remove('jup', 'channels');
+    SB().forEach(b => b.classList.toggle('on', b.dataset.v === 'jupiter'));
+    zone = 'home'; hFoc = { r: -1, c: 0 }; $('hScroll').scrollTop = 0;
+    renderJdet();
+  }
+  function renderJdet() {
+    const d = jdet; if (!d) return showJup();
+    const bg = $('heroBg');
+    bg.className = 'bg'; bg.style.backgroundImage = d.img ? `url("${d.img}")` : 'none';
+    $('heroLogo').innerHTML = `<span class="jb">ERR JUPITER</span>${d.series ? `<span class="cn">${esc(d.series)}</span>` : ''}`;
+    $('heroTitle').textContent = d.t;
+    $('heroMeta').innerHTML = d.sub ? `<span>${esc(d.sub)}</span>` : '';
+    $('heroDesc').textContent = d.d || '';
+    $('heroDots').innerHTML = '';
+    $('heroPlay').lastChild.textContent = d.url ? (vposGet('jup' + d.id) ? 'Jätka' : 'Vaata') : 'Pole vaadatav';
+    $('heroGuide').innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Tagasi';
+    const rails = [];
+    if (d.eps && d.eps.length > 1) rails.push({ t: 'Osad', sub: d.season || '', items: d.eps.map(e => ({ h: jupCard(e).replace('data-jup=', 'data-jep=').replace('<span class="jb">JUPITER</span>', e[0] === d.id ? '<span class="jb">PRAEGU</span>' : '') })) });
+    if (d.seasons && d.seasons.length) rails.push({ t: 'Hooajad', items: d.seasons.map(sn => ({ h: `<div class="card chan" data-jup="${esc(sn[1])}"><div class="th nopic"><span class="bigt" style="color:#8b949e;font-size:26px">${esc(sn[0])}</span></div><div class="ct">${esc(sn[0])}</div></div>` })) });
+    if (jupData && jupData.rows[0]) rails.push({ t: 'Veel Jupiteris', sub: jupData.rows[0].h.toLowerCase(), items: jupData.rows[0].it.map(x => ({ h: jupCard(x) })) });
+    drawRails(rails);
+    markHome();
+  }
+  async function playJup(id) {
+    let d = jdet && jdet.id === String(id) ? jdet : null;
+    if (!d) {
+      try { const r = await fetch('/api/iptv?f=jupiter&id=' + encodeURIComponent(id)); if (r.ok) d = await r.json(); } catch {}
+    }
+    if (!d || !d.url) return toast({ small: 'ERR Jupiter', title: 'Seda saadet ei saa praegu vaadata', sub: d && d.t, ms: 3500 });
+    if (d.drm) return toast({ small: 'ERR Jupiter', title: 'See saade on kopeerimiskaitsega', sub: 'Vaata seda jupiter.err.ee lehel', ms: 4000 });
+    const c = { name: d.series || 'ERR Jupiter', logo: '', group: 'ERR Jupiter', url: d.url, id: 'jup:' + d.id, i: -1,
+      vod: { t: d.t + (d.sub ? ' · ' + d.sub : ''), s: 0, e: 0, d: d.d, img: d.img, k: 'jup' + d.id, jup: 1 } };
+    play(c, true);
   }
 
   // ---------- Lapselukk ----------

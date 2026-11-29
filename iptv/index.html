@@ -232,6 +232,12 @@
   @media (max-width:820px){ .jhead{padding:22px 18px 4px} .jhead h1{font-size:26px} }
   .card .th .imdb{position:absolute;right:10px;top:10px;font-size:12px;font-weight:800;padding:3px 7px;border-radius:6px;background:#f5c518;color:#000}
   .card .th .exp{position:absolute;left:10px;bottom:10px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;background:rgba(218,54,51,.9);color:#fff}
+  /* Plakatid (filmid, sarjad) */
+  .card.pst{width:200px}
+  .card.pst .th{aspect-ratio:2/3}
+  .chgrid .card.pst{width:auto}
+  .chgrid.pst{grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:24px 16px}
+  @media (max-width:820px){ .rtrack .card.pst{width:140px} .chgrid.pst{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))} }
   /* Teated (meeldetuletus, jätkamine) */
   .toast{position:fixed;top:24px;right:24px;z-index:300;width:min(460px,calc(100vw - 32px));display:none;gap:14px;align-items:center;padding:14px 16px;border-radius:14px;background:rgba(13,17,23,.95);border:1px solid rgba(240,246,252,.14);box-shadow:0 12px 40px rgba(0,0,0,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
   .toast.show{display:flex}
@@ -1184,6 +1190,7 @@
   function curTabRaw() { return chMode === 'mov' ? movGroups().findIndex(g => g.key === movG) : chGroups().findIndex(g => g.key === chKey); }
   function renderCh() {
     if (chMode === 'mov') return renderMov();
+    $('chGrid').classList.remove('pst');
     const gs = chGroups();
     if (!gs.some(g => g.key === chKey)) chKey = '__all';
     $('chTabs').innerHTML = gs.map((g, i) => `<button class="chtab${g.key === chKey ? ' on' : ''}" data-i="${i}">${g.locked ? LOCK : ''}${esc(g.name)}${g.locked ? '' : `<small>${g.key === '__fav' ? favs.size : g.items.length}</small>`}</button>`).join('');
@@ -2008,8 +2015,9 @@
     return jupP;
   }
   function jupCard(x) {
-    const [id, t, sub, img] = x;
-    return `<div class="card" data-jup="${esc(id)}"><div class="th${img ? '' : ' nopic'}">${img ? `<img class="pic" src="${esc(img)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('nopic');this.remove()">` : '<span class="bigt">ERR</span>'}<span class="jb">JUPITER</span></div><div class="ct">${esc(t)}</div><div class="cs">${esc(sub || 'ERR Jupiter')}</div></div>`;
+    const [id, t, sub, img0, , vimg] = x;
+    const img = vimg || img0;
+    return `<div class="card${vimg ? ' pst' : ''}" data-jup="${esc(id)}"><div class="th${img ? '' : ' nopic'}">${img ? `<img class="pic" src="${esc(img)}" data-a="${esc(vimg && img0 ? img0 : '')}" alt="" loading="lazy" onerror="imgAlt(this)">` : '<span class="bigt">ERR</span>'}<span class="jb">JUPITER</span></div><div class="ct">${esc(t)}</div><div class="cs">${esc(sub || 'ERR Jupiter')}</div></div>`;
   }
   function drawRails(rails) {
     hRails = rails;
@@ -2082,7 +2090,7 @@
   let chMode = 'ch', movData = null, movP = null, movG = '__new';
   function loadMovies() {
     if (movP) return movP;
-    const qs = new URLSearchParams({ f: 'movies', v: '3' });
+    const qs = new URLSearchParams({ f: 'movies', v: '4' });
     if (store.get('pin', '')) qs.set('pin', store.get('pin', ''));
     movP = fetch('/api/iptv?' + qs).then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
       if (d && Array.isArray(d.m) && d.m.length) {
@@ -2103,11 +2111,11 @@
   }
   const durTxt = (min) => !min ? '' : min >= 60 ? `${Math.floor(min / 60)} t ${min % 60} min` : `${min} min`;
   function movCard(m, i) {
-    const alts = (m[12] || []).filter(u => u !== m[6]);
-    const img = m[6] || alts.shift() || '';
+    const alts = [m[6], ...(m[12] || [])].filter((u, k, a) => u && u !== m[5] && a.indexOf(u) === k);
+    const img = m[5] || alts.shift() || '';
     const exp = m[10] >= 0 && m[10] <= 3 ? `<span class="exp">aegub ${m[10] === 0 ? 'täna' : m[10] + ' p'}</span>` : '';
     const sv = vposGet(m[0]);
-    return `<div class="card" data-mi="${i}"><div class="th${img ? '' : ' nopic'}">${img ? `<img class="pic" src="${esc(img)}" data-a="${esc(alts.join(' '))}" alt="" loading="lazy" onerror="imgAlt(this)">` : '<span class="bigt">FILM</span>'}` +
+    return `<div class="card pst" data-mi="${i}"><div class="th${img ? '' : ' nopic'}">${img ? `<img class="pic" src="${esc(img)}" data-a="${esc(alts.join(' '))}" alt="" loading="lazy" onerror="imgAlt(this)">` : '<span class="bigt">FILM</span>'}` +
       `${m[4] ? `<span class="imdb">IMDb ${esc(m[4])}</span>` : ''}${exp}${sv ? `<span class="pb"><i style="width:${Math.round(sv.pos / sv.dur * 100)}%"></i></span>` : ''}</div>` +
       `<div class="ct">${esc(m[1])}</div><div class="cs">${[m[2] || '', durTxt(m[3]), m[8][0] || ''].filter(Boolean).join(' · ')}</div></div>`;
   }
@@ -2121,6 +2129,7 @@
     loadMovies();
   }
   function renderMov() {
+    $('chGrid').classList.add('pst');
     const gs = movGroups();
     if (!gs.some(g => g.key === movG)) movG = '__new';
     $('chTabs').innerHTML = gs.map((g, i) => `<button class="chtab${g.key === movG ? ' on' : ''}" data-i="${i}">${esc(g.name)}${g.n ? `<small>${g.n}</small>` : ''}</button>`).join('');

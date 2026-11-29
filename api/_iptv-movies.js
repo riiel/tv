@@ -14,6 +14,13 @@ async function get(path, token) {
     return r.ok ? await r.json() : null;
   } catch { return null; } finally { clearTimeout(t); }
 }
+// IMDb plakat suuremaks (Amazoni pildid: ._V1_...jpg → laius 400; metahub small → medium)
+function bigPoster(u) {
+  u = String(u || '').replace(/^http:\/\//, 'https://');
+  if (/media-amazon\.com/.test(u)) return u.replace(/\._V1_[^/]*\.jpg$/i, '._V1_SX400.jpg');
+  if (/metahub\.space\/poster\/small\//.test(u)) return u.replace('/poster/small/', '/poster/medium/');
+  return u;
+}
 const https = (u) => String(u || '').replace(/^http:\/\//, 'https://');
 const arr = (s) => { try { const a = typeof s === 'string' ? JSON.parse(s) : s; return Array.isArray(a) ? a.map(Number).filter(Boolean) : []; } catch { return []; } };
 
@@ -46,9 +53,9 @@ export default async function handler(req, res) {
       if (mm && !/^(lavastaja|osades|režissöör|rež)$/i.test(mm[1])) gn = mm[1].split(/\s*[\/,]\s*/).map(x => x.charAt(0).toUpperCase() + x.slice(1).toLowerCase());
     }
     // Pildid: teleriprogrammi kaader → taustpilt → IMDb plakat (brauser proovib järgmist, kui eelmine ei avane)
-    const pics = [tv, https(back), https(p.imdbPosterFull || p.imdbPoster || '')].filter(Boolean);
+    const pics = [tv, https(back)].filter(Boolean);
     m.push([p.publicViewKey, String(p.name || ''), p.year || 0, Math.round((p.duration || 0) / 60), String(p.imdbRating || ''),
-      pics[2] || '', pics[0] || '', desc.slice(0, 400), gn, ch,
+      bigPoster(p.imdbPoster || p.imdbPosterFull), pics[0] || '', desc.slice(0, 400), gn, ch,
       p.expiresInDays == null ? -1 : p.expiresInDays, Date.parse(p.startTime) || 0, pics.slice(1)]);
   }
   res.setHeader('Cache-Control', 'private, max-age=600');

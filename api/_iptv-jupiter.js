@@ -26,6 +26,16 @@ function pic(x) {
   }
   return '';
 }
+// Püstine plakat (400×600 või 180×270)
+function vpic(x) {
+  for (const k of ['verticalPhotos', 'photos', 'horizontalPhotos', 'squarePhotos']) {
+    for (const p of Array.isArray(x && x[k]) ? x[k] : []) {
+      const t = p && p.photoTypes; if (!t) continue;
+      for (const code of ['80', '60']) if (t[code] && t[code].url) return t[code].url;
+    }
+  }
+  return '';
+}
 const strip = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 const https = (u) => (u && u.startsWith('//') ? 'https:' + u : u || '');
 
@@ -47,7 +57,7 @@ export default async function handler(req, res) {
     for (const r of fp) {
       if (!r || !r.header || !Array.isArray(r.data) || !r.data.length || r.liveBlock) continue;
       const it = r.data.filter(x => x && x.id && x.heading && x.hasActiveMedia !== false).slice(0, 30)
-        .map(x => [String(x.id), strip(x.heading), strip(x.subHeading && x.subHeading !== x.heading ? x.subHeading : ''), pic(x), x.type || '']);
+        .map(x => [String(x.id), strip(x.heading), strip(x.subHeading && x.subHeading !== x.heading ? x.subHeading : ''), pic(x), x.type || '', vpic(x)]);
       if (it.length >= 3) rows.push({ h: strip(r.header), it });
       if (rows.length >= 14) break;
     }

@@ -7,8 +7,9 @@ import logos from './_iptv-logos.js';
 import archive from './_iptv-archive.js';
 import vod from './_iptv-vod.js';
 import jupiter from './_iptv-jupiter.js';
+import movtest from './_iptv-movtest.js';
 
-const H = { playlist, stream, epg, logos, archive, vod, jupiter };
+const H = { playlist, stream, epg, logos, archive, vod, jupiter, movtest };
 
 export default function handler(req, res) {
   const h = H[req.query.f];

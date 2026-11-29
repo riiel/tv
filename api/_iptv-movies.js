@@ -18,8 +18,7 @@ const https = (u) => String(u || '').replace(/^http:\/\//, 'https://');
 const arr = (s) => { try { const a = typeof s === 'string' ? JSON.parse(s) : s; return Array.isArray(a) ? a.map(Number).filter(Boolean) : []; } catch { return []; } };
 
 export default async function handler(req, res) {
-  const dbg = req.query.debug === '1';
-  if (!dbg && !checkPin(req, res)) return;
+  if (!checkPin(req, res)) return;
   const q = new URLSearchParams((process.env.IPTV_AUTH || '').trim().replace(/^\?/, ''));
   const token = q.get('leisertvToken') || '';
   if (!token) return res.status(400).json({ error: 'auth' });
@@ -51,11 +50,6 @@ export default async function handler(req, res) {
     m.push([p.publicViewKey, String(p.name || ''), p.year || 0, Math.round((p.duration || 0) / 60), String(p.imdbRating || ''),
       pics[2] || '', pics[0] || '', desc.slice(0, 400), gn, ch,
       p.expiresInDays == null ? -1 : p.expiresInDays, Date.parse(p.startTime) || 0, pics.slice(1)]);
-  }
-  if (dbg) {
-    // Veaotsing (ilma võtmeteta): esimeste filmide pildiaadressid
-    const raw = list.slice(0, 8).map(it => { const p = it.program || {}; return { n: p.name, img: p.imgUrl, poster: p.imdbPoster, back: p.fanartBackdrop, genres: p.genres }; });
-    return res.status(200).json({ g, raw });
   }
   res.setHeader('Cache-Control', 'private, max-age=600');
   return res.status(200).json({ m });

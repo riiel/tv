@@ -96,7 +96,7 @@
   .osd .vol{width:120px;accent-color:var(--accent)}
   .osd .sp2{flex:1}
   /* Täisekraani kanalinimekiri (läbipaistev paneel vasakul) */
-  .ovl{position:absolute;left:0;top:0;bottom:0;width:min(460px,92vw);background:rgba(13,17,23,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-right:1px solid rgba(240,246,252,.1);display:none;flex-direction:column;z-index:5}
+  .ovl{position:absolute;right:0;top:0;bottom:0;width:min(460px,92vw);background:rgba(13,17,23,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-left:1px solid rgba(240,246,252,.1);display:none;flex-direction:column;z-index:5}
   .ovl.show{display:flex}
   .ovl .oh{display:flex;align-items:center;gap:10px;padding:22px 22px 12px;font-size:20px;font-weight:600}
   .ovl .oh .arr{color:var(--muted);cursor:pointer;padding:4px 8px;border-radius:8px}
@@ -217,7 +217,7 @@
         <kbd>▲ ▼</kbd><span>täisekraanis kanal edasi-tagasi</span>
         <kbd>◀ ▶</kbd><span>grupid ja kanalid</span>
         <kbd>OK</kbd><span>täisekraanis nupud (paus, heli, lemmik) — ◀ ▶ valib</span>
-        <kbd>◀</kbd><span>täisekraanis kanalite nimekiri</span>
+        <kbd>▶</kbd><span>täisekraanis kanalite nimekiri</span>
         <kbd>Tagasi</kbd><span>kanalite nimekirja</span>
       </div>
     </div>
@@ -706,7 +706,7 @@
       else if (k === 'ArrowLeft' || k === 'ArrowRight') {
         e.preventDefault();
         if (osdVisible()) { const n = cbs().length; osdIdx = (osdIdx + (k === 'ArrowLeft' ? -1 : 1) + n) % n; showOsd(); }
-        else if (k === 'ArrowLeft') openOvl();
+        else if (k === 'ArrowRight') openOvl();
         else showOsd();
       }
       else if (back) { e.preventDefault(); exitFull(); }

@@ -219,6 +219,36 @@
     .chhead h1{font-size:26px}
     .chgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 12px}
   }
+  /* Teated (meeldetuletus, jätkamine) */
+  .toast{position:fixed;top:24px;right:24px;z-index:300;width:min(460px,calc(100vw - 32px));display:none;gap:14px;align-items:center;padding:14px 16px;border-radius:14px;background:rgba(13,17,23,.95);border:1px solid rgba(240,246,252,.14);box-shadow:0 12px 40px rgba(0,0,0,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  .toast.show{display:flex}
+  .toast .tl{width:64px;height:44px;border-radius:8px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;font-size:12px;font-weight:700}
+  .toast .tl img{max-width:100%;max-height:100%;object-fit:contain}
+  .toast .tx{flex:1;min-width:0}
+  .toast .tx small{display:block;color:var(--accent);font-size:13px;font-weight:700}
+  .toast .tx b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0}
+  .toast .tx span{color:var(--muted);font-size:13px}
+  .toast .tb{display:flex;flex-direction:column;gap:6px}
+  .toast .tb button{padding:8px 14px;border-radius:9px;border:1px solid rgba(240,246,252,.18);background:rgba(240,246,252,.06);color:var(--text);font-size:14px;cursor:pointer;white-space:nowrap}
+  .toast .tb button.pri{background:var(--accent);border-color:var(--accent);color:#0d1117;font-weight:700}
+  .toast .tb button.pri::after{content:'  OK';font-size:11px;opacity:.7}
+  .card .th .when.live{background:#da3633;color:#fff}
+  .card .th .when.rec{color:var(--accent)}
+  .card .th .when.norec{color:var(--muted)}
+  .chsec{grid-column:1/-1;font-size:21px;font-weight:700;margin:14px 0 -6px}
+  .chsec small{color:var(--muted);font-weight:500;font-size:14px;margin-left:10px}
+  /* Heli / subtiitrid / kvaliteet */
+  .tmenu{position:absolute;right:40px;bottom:190px;z-index:6;width:360px;max-width:calc(100% - 40px);max-height:62%;overflow:auto;padding:10px;border-radius:14px;background:rgba(13,17,23,.95);border:1px solid rgba(240,246,252,.14);box-shadow:0 12px 40px rgba(0,0,0,.5);display:none}
+  .tmenu.show{display:block}
+  .tmenu h4{margin:10px 10px 6px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+  .tmenu .ti{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border-radius:9px;border:2px solid transparent;background:none;color:var(--text);font-size:16px;text-align:left;cursor:pointer}
+  .tmenu .ti::before{content:'';width:18px;flex:none;color:var(--accent);font-weight:700}
+  .tmenu .ti.on::before{content:'✓'}
+  .tmenu .ti:hover{background:rgba(240,246,252,.06)}
+  .tmenu .ti.foc{border-color:var(--accent);background:rgba(31,111,235,.18)}
+  .tmenu p{margin:4px 10px 8px;color:var(--muted);font-size:14px;line-height:1.45}
+  .gp.rem{box-shadow:inset 4px 0 0 var(--gold)}
+  .gp.rem b::before{content:'🔔 ';font-size:12px}
   /* Telekava tabel */
   .guide{position:fixed;inset:0;background:var(--bg);z-index:70;display:none;flex-direction:column}
   .guide.show{display:flex}
@@ -352,6 +382,7 @@
         <div class="ol" id="ovlList"></div>
         <div class="hint">▲▼ vali · OK vaata · ◀ ▶ grupp · Tagasi sulge</div>
       </div>
+      <div class="tmenu" id="tm"></div>
       <div class="osd" id="osd">
         <div class="logo" id="osdLogo"></div>
         <div class="t"><b id="osdName"></b><span id="osdSub"></span><em id="osdNow"></em><span class="ds" id="osdDesc"></span><small id="osdNext"></small><span class="seek" id="osdSeek"><span id="skCur">0:00</span><span class="sb2"><i id="skBar"></i></span><span id="skDur">0:00</span></span></div>
@@ -361,6 +392,7 @@
           <button class="cb" data-a="next" title="Järgmine kanal"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
           <button class="cb" data-a="mute" id="bMute" title="Heli"></button>
           <input class="vol" id="vol" type="range" min="0" max="1" step="0.05" value="1" tabindex="-1" aria-label="Helitugevus">
+          <button class="cb" data-a="tracks" title="Heli, subtiitrid, kvaliteet"><svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> Valikud</button>
           <span class="sp2"></span>
           <button class="cb fav" data-a="fav" id="osdFav" title="Lemmik"></button>
           <button class="cb" data-a="guide" title="Telekava"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg> Kava</button>
@@ -429,8 +461,10 @@
     <button class="iconbtn gclose" id="gClose" title="Sulge"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
   </div>
   <div class="gbody" id="gBody"><div class="gin" id="gIn"></div></div>
-  <div class="ghint">▲▼ kanal · ◀ ▶ saade (rea otsas eelmine/järgmine päev) · OK vaata — ⟲ möödunud saated algusest · hiirega: ratas kanalid, Shift+ratas aeg · Tagasi sulge</div>
+  <div class="ghint">▲▼ kanal · ◀ ▶ saade (rea otsas eelmine/järgmine päev) · OK vaata — ⟲ möödunud saated algusest, tulevasel saatel 🔔 meeldetuletus · hiirega: ratas kanalid, Shift+ratas aeg · Tagasi sulge</div>
 </div>
+
+<div class="toast" id="toast"></div>
 
 <div class="modal" id="lockModal">
   <div class="box" style="width:min(420px,100%)">
@@ -454,6 +488,7 @@
     <label for="sUrl">M3U playlisti link (valikuline)</label>
     <input id="sUrl" type="url" placeholder="http://..." autocomplete="off">
     <label class="chk"><input id="sVod" type="checkbox"> Näita ka filme ja sarju (VOD)</label>
+    <label class="chk"><input id="sRemAuto" type="checkbox"> Meeldetuletuse ajal lülita kanal ise ümber</label>
     <div class="row">
       <button class="btn" id="sCancel">Loobu</button>
       <button class="btn pri" id="sSave">Salvesta</button>
@@ -670,8 +705,9 @@
     playing = c; if (!c.vod) store.set('last', c.url); updateInfo(c);
     if (c.vod && typeof APP.playIptv2 === 'function') {
       // Salvestus: üks "kanal", mida saab kerida
-      const v = c.vod;
-      try { APP.playIptv2(JSON.stringify({ g: 'Salvestus', i: 0, vod: 1, ch: [[v.t, c.logo, c.name + ' · ' + hhmm(v.s) + '–' + hhmm(v.e), c.url, c.i + 1, 0, [[v.s, v.e, v.t, v.d || '']]]] })); } catch (e) {}
+      const v = c.vod, sv = v.k && vposGet(v.k);
+      appVod = c;
+      try { APP.playIptv2(JSON.stringify({ g: 'Salvestus', i: 0, vod: 1, k: v.k || '', pos: sv ? Math.round(sv.pos * 1000) : 0, ch: [[v.t, c.logo, c.name + ' · ' + hhmm(v.s) + '–' + hhmm(v.e), c.url, c.i + 1, 0, [[v.s, v.e, v.t, v.d || '']]]] })); } catch (e) {}
       return;
     }
     if (typeof APP.playIptv2 === 'function') {
@@ -693,6 +729,7 @@
   // Äpp teatab pleierist väljudes viimase kanali ja muudetud lemmikud
   window.iptvFromApp = (str) => {
     let d; try { d = JSON.parse(str); } catch { return; }
+    if (d.vpos && appVod && appVod.vod && appVod.vod.k === d.vpos.k) { vposPut(appVod, d.vpos.pos / 1000, d.vpos.dur / 1000); if (homeOpen) renderHome(); }
     for (const [url, on] of Object.entries(d.fav || {})) on ? favs.add(url) : favs.delete(url);
     store.set('favs', [...favs]); saveFavInfo();
     const c = channels.find(x => x.url === d.last);
@@ -705,6 +742,8 @@
 
   let playToken = 0;
   async function play(c, full = true) {
+    vposSave();
+    $('tm').classList.remove('show');
     if (!c.vod) addHist(c);
     if (APP) return playInApp(c);
     playing = c; if (!c.vod) store.set('last', c.url);
@@ -719,7 +758,7 @@
     for (const cand of list_) {
       if (tok !== playToken) return;
       const ok = await tryPlay(cand, tok);
-      if (ok) { $('spin').classList.remove('show'); return; }
+      if (ok) { $('spin').classList.remove('show'); if (c.vod) vodResume(c); return; }
     }
     if (tok !== playToken) return;
     $('spin').classList.remove('show');
@@ -751,6 +790,9 @@
             if (tok !== playToken) return finish(false);
             hls = new Hls({ lowLatencyMode: false, backBufferLength: 30 });
             hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) finish(false); });
+            hls.on(Hls.Events.MANIFEST_PARSED, applyPrefs);
+            hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, applyAud);
+            hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, applySub);
             hls.loadSource(cand.src); hls.attachMedia(video);
           }
         } else if (cand.k === 'ts') {
@@ -908,6 +950,7 @@
     else if (a === 'fav') toggleFav();
     else if (a === 'list') { openOvl(); return; }
     else if (a === 'guide') { openGuide(); return; }
+    else if (a === 'tracks') { openTm(); return; }
     showOsd(); syncCtrls();
   }
   ['play', 'pause', 'volumechange'].forEach(ev => video.addEventListener(ev, syncCtrls));
@@ -998,6 +1041,15 @@
       if (k === 'ArrowDown' || k === 'Enter') { e.preventDefault(); sel = 0; setZone('list'); }
       else if (k === 'Escape') { $('q').value = ''; render(); setZone('list'); }
       return;
+    }
+    if (zone === 'full' && tmOpen()) {
+      e.preventDefault();
+      const n = tmAct().length;
+      if (k === 'ArrowUp') tmSel = Math.max(0, tmSel - 1);
+      else if (k === 'ArrowDown') tmSel = Math.min(n - 1, tmSel + 1);
+      else if (k === 'Enter') { if (n) tmPick(tmSel); else closeTm(); return; }
+      else if (back || k === 'ArrowLeft') { closeTm(); return; }
+      renderTm(); return;
     }
     if (zone === 'full' && ovlOpen()) {
       e.preventDefault(); ovlTouch();
@@ -1111,7 +1163,15 @@
       h = h.replace(/<div class="ct">.*?<\/div><div class="cs">.*?<\/div>/,
         `<div class="ct"><span class="num">${c.i + 1}</span>${esc(c.name)}${favs.has(c.url) ? '<span class="fv">★</span>' : ''}</div><div class="cs">${p ? hhmm(p[0]) + ' ' + esc(p[2]) : esc(c.group)}</div>`);
       return c === playing ? h.replace('class="card', 'class="card playing') : h;
-    }).join('') : '<p class="hempty">Kanaleid ei leitud.</p>';
+    }).join('') : (q ? '' : '<p class="hempty">Kanaleid ei leitud.</p>');
+    chProgs = [];
+    if (q.length >= 3) {
+      chProgs = progSearch(q);
+      let h = `<div class="chsec">Saated<small>${weekData ? (chProgs.length ? 'eelmised 7 päeva, täna ja homme' : 'ei leidnud ühtegi saadet') : 'otsin 7 päeva kavast…'}</small></div>`;
+      h += chProgs.map((r, i) => progCard(r.c, r.p, i)).join('');
+      if (!list.length) h = '<div class="chsec">Kanaleid ei leitud</div>' + h;
+      $('chGrid').insertAdjacentHTML('beforeend', h);
+    }
     markCh();
   }
   const chTabEls = () => [...document.querySelectorAll('#chTabs .chtab')];
@@ -1170,17 +1230,18 @@
     }
     if (k === 'ArrowLeft') { if (chFoc.c % cols === 0) { zone = 'side'; sideIdx = 1; markHome(); return; } chFoc.c--; }
     else if (k === 'ArrowRight') { if (chFoc.c + 1 < n) chFoc.c++; }
-    else if (k === 'ArrowDown') { if (chFoc.c + cols < n) chFoc.c += cols; }
-    else if (k === 'ArrowUp') { if (chFoc.c - cols >= 0) chFoc.c -= cols; else chFoc = { r: -1, c: Math.max(0, chGroups().findIndex(g => g.key === chKey)) }; }
+    else if (k === 'ArrowDown') { const b = chVert(1); if (b >= 0) chFoc.c = b; }
+    else if (k === 'ArrowUp') { const b = chVert(-1); if (b >= 0) chFoc.c = b; else chFoc = { r: -1, c: Math.max(0, chGroups().findIndex(g => g.key === chKey)) }; }
     else if (k === 'PageDown' || k === 'ChannelDown') chFoc.c = Math.min(n - 1, chFoc.c + cols * 3);
     else if (k === 'PageUp' || k === 'ChannelUp') chFoc.c = Math.max(0, chFoc.c - cols * 3);
-    else if (k === 'Enter') { const c = chItems[chFoc.c]; if (c) { const ix = view.indexOf(c); if (ix >= 0) sel = ix; play(c, true); } return; }
+    else if (k === 'Enter') { openCard(chCards()[chFoc.c]); return; }
     else if (back) { zone = 'side'; sideIdx = 1; markHome(); return; }
     markCh();
   }
   $('chTabs').addEventListener('click', (e) => { const t = e.target.closest('.chtab'); if (t) { chFoc = { r: -1, c: +t.dataset.i }; chPick(+t.dataset.i); } });
-  $('chGrid').addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) playUrl(c.dataset.url); });
-  $('chQ').addEventListener('input', () => { chFoc = { r: -2, c: 0 }; renderCh(); });
+  $('chGrid').addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) openCard(c); });
+  let chQT = null;
+  $('chQ').addEventListener('input', () => { chFoc = { r: -2, c: 0 }; renderCh(); clearTimeout(chQT); chQT = setTimeout(() => { if ($('chQ').value.trim().length >= 3) loadWeek(); }, 350); });
   $('chQ').addEventListener('focus', () => { if (homeView === 'channels') { zone = 'home'; chFoc = { r: -2, c: 0 }; markCh(); } });
 
   // ================= AVALEHT =================
@@ -1198,7 +1259,7 @@
     let th;
     if (pic) th = `<div class="th"><img class="pic" src="${esc(pic)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('nopic');this.remove()"><span class="clogo">${lg}</span>`;
     else th = `<div class="th nopic">${c.logo ? `<img class="big" src="${esc(location.protocol === 'https:' ? c.logo.replace(/^http:/, 'https:') : c.logo)}" alt="" onerror="this.remove()">` : `<span class="bigt">${esc(c.name.slice(0, 3))}</span>`}`;
-    if (opts.soon && p) th += `<span class="when">${hhmm(p[0])}</span>`;
+    if (opts.soon && p) th += `<span class="when">${opts.rem ? '🔔 ' + dayShort(p[0]) + ' ' : ''}${hhmm(p[0])}</span>`;
     if (p && p[0] <= now && now < p[1]) th += `<span class="pb"><i style="width:${Math.round((now - p[0]) / (p[1] - p[0]) * 100)}%"></i></span>`;
     th += '</div>';
     const t = p ? p[2] : c.name;
@@ -1212,7 +1273,11 @@
     const rails = [];
     const live = (list) => list.map(c => ({ c, p: liveProg(c, now) }));
     const hist = store.get('hist', []).map(u => byUrl.get(u)).filter(Boolean);
-    if (hist.length) rails.push({ t: 'Jätka vaatamist', items: live(hist) });
+    const byId = new Map(ok.map(c => [c.id, c]));
+    const vl = vpos.map(v => ({ v, c: byId.get(v.id) })).filter(x => x.c);
+    if (vl.length || hist.length) rails.push({ t: 'Jätka vaatamist', items: [...vl.map(x => ({ c: x.c, h: vodCard(x.v, x.c) })), ...live(hist)] });
+    const rl = rems.filter(r => r.e > now).sort((a, b) => a.s - b.s).map(r => ({ c: byId.get(r.id), p: [r.s, r.e, r.t, '', r.img], soon: true, rem: true })).filter(x => x.c);
+    if (rl.length) rails.push({ t: 'Meeldetuletused', sub: 'sinu valitud saated', items: rl });
     const fv = ok.filter(c => favs.has(c.url));
     if (fv.length) rails.push({ t: 'Lemmikud', items: live(fv) });
     // Varsti algab: lähima tunni saated, piltidega eelisjärjekorras
@@ -1236,7 +1301,7 @@
     if (!channels.length) return;
     if (homeView === 'channels') { renderCh(); return; }
     hRails = buildRails();
-    $('rails').innerHTML = hRails.map((r, ri) => `<section class="rail"><h2>${esc(r.t)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</h2><div class="rtrack" data-r="${ri}">${r.items.map(it => cardHtml(it.c, it.p, it)).join('')}</div></section>`).join('');
+    $('rails').innerHTML = hRails.map((r, ri) => `<section class="rail"><h2>${esc(r.t)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</h2><div class="rtrack" data-r="${ri}">${r.items.map(it => it.h || cardHtml(it.c, it.p, it)).join('')}</div></section>`).join('');
     // Hero: praegused saated piltidega (lemmikud ja Eesti/Sport/Filmid eespool)
     const now = Date.now();
     const ok = channels.filter(c => !ADULT.test(c.group));
@@ -1308,7 +1373,7 @@
       else if (hFoc.r === 0) { hFoc.r = -1; hFoc.c = 0; }
     } else if (k === 'Enter') {
       if (hFoc.r === -1) { if (hFoc.c === 0) heroPlay(); else sideGo('guide'); return; }
-      const el = railEls(hFoc.r)[hFoc.c]; if (el) playUrl(el.dataset.url); return;
+      openCard(railEls(hFoc.r)[hFoc.c]); return;
     }
     markHome();
   }
@@ -1339,7 +1404,7 @@
   }
   $('toHome').addEventListener('click', openHome);
   $('side').addEventListener('click', (e) => { const b = e.target.closest('.sb'); if (b) sideGo(b.dataset.v); });
-  $('rails').addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) playUrl(c.dataset.url); });
+  $('rails').addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) openCard(c); });
   $('heroPlay').addEventListener('click', heroPlay);
   $('heroGuide').addEventListener('click', () => sideGo('guide'));
   $('heroDots').addEventListener('click', () => { heroIdx = (heroIdx + 1) % heroList.length; showHero(); });
@@ -1405,7 +1470,7 @@
       h += `<div class="grw${r.c === playing ? ' on' : ''}" style="width:${W}px"><div class="gch2"><span class="logo">${logoHtml(r.c)}</span><span class="nm">${esc(r.c.name)}</span></div>`;
       r.ps.forEach((p, pi) => {
         const x0 = Math.max(p[0], gT0), x1 = Math.min(p[1], gT1);
-        const cls = p[0] <= now && now < p[1] ? ' live' : p[1] <= now ? (p[5] ? ' rec' : ' past') : '';
+        const cls = p[0] <= now && now < p[1] ? ' live' : p[1] <= now ? (p[5] ? ' rec' : ' past') : hasRem(r.c.id, p[0]) ? ' rem' : '';
         h += `<div class="gp${cls}" data-r="${ri}" data-p="${pi}" style="left:${gx(x0) + 2}px;width:${Math.max(4, (x1 - x0) / 60000 * GPX - 4)}px"><b>${p[5] && p[1] <= now ? '<i class="rc">⟲</i>' : ''}${esc(p[2])}</b><span>${p[2] === 'Kava puudub' ? '' : hhmm(p[0]) + '–' + hhmm(p[1])}</span></div>`;
       });
       h += '</div>';
@@ -1435,7 +1500,9 @@
     const r = gRows[gRow], p = r.ps[gCol], now = Date.now();
     $('gCh').textContent = `${r.c.i + 1}. ${r.c.name} · ${dayLabel(gDay)}`;
     $('gTitle').textContent = p[2];
-    const state = p[0] <= now && now < p[1] ? ' · OTSE' : p[1] <= now ? (p[5] ? ' · Salvestus olemas — OK vaata algusest' : ' · Salvestust pole') : '';
+    const sv = p[5] && vposGet(p[5]);
+    const state = p[0] <= now && now < p[1] ? ' · OTSE' : p[1] <= now ? (p[5] ? (sv ? ` · OK jätka kohast ${tfmt(sv.pos)}` : ' · Salvestus olemas — OK vaata algusest') : ' · Salvestust pole')
+      : hasRem(r.c.id, p[0]) ? ' · 🔔 Meeldetuletus pandud (OK eemaldab)' : ' · OK: pane meeldetuletus';
     $('gTime').textContent = p[2] === 'Kava puudub' ? '' : `${hhmm(p[0])}–${hhmm(p[1])}${state}`;
     $('gDesc').textContent = p[3] || '';
     if (p[4]) { $('gImg').src = p[4]; $('gImg').style.display = ''; } else { $('gImg').removeAttribute('src'); $('gImg').style.display = 'none'; }
@@ -1473,6 +1540,11 @@
       $('guide').classList.remove('show');
       return playVod(r.c, p);
     }
+    if (p && p[0] > now) {
+      toggleRem(r.c, p);
+      const el = gEl(); if (el) el.classList.toggle('rem', hasRem(r.c.id, p[0]));
+      gFocus(false, true); return;
+    }
     $('guide').classList.remove('show');
     const ix = view.indexOf(r.c); if (ix >= 0) sel = ix;
     if (APP) playInApp(r.c); else play(r.c, true);
@@ -1490,7 +1562,7 @@
       if (r.ok) { const j = await r.json(); if (j.url) url = j.url; vodSt = j.ready === false ? (j.st || 503) : 0; }
       else vodSt = r.status;
     } catch {}
-    const v = { name: c.name, logo: c.logo, group: c.group, url, id: c.id, i: c.i, vod: { t: p[2], s: p[0], e: p[1], d: p[3], img: p[4], st: vodSt } };
+    const v = { name: c.name, logo: c.logo, group: c.group, url, id: c.id, i: c.i, vod: { t: p[2], s: p[0], e: p[1], d: p[3], img: p[4], k: p[5], st: vodSt } };
     if (APP) return playInApp(v);
     play(v, true);
   }
@@ -1570,6 +1642,250 @@
   $('ovlNext').addEventListener('click', () => { ovlGroup(1); ovlTouch(); });
   $('ovlList').addEventListener('scroll', ovlTouch, { passive: true });
 
+  // ================= LISAD: teated, meeldetuletused, jätka vaatamist, nädala otsing, heli/subtiitrid =================
+  const dayShort = (t) => {
+    const a = new Date(t); a.setHours(0, 0, 0, 0);
+    const b = new Date(); b.setHours(0, 0, 0, 0);
+    const d = Math.round((a - b) / 864e5);
+    if (d === 0) return 'Täna'; if (d === -1) return 'Eile'; if (d === 1) return 'Homme';
+    return a.toLocaleDateString('et-EE', { weekday: 'short', day: 'numeric', month: 'numeric' });
+  };
+  // --- Teade ekraani nurgas ---
+  let toastO = null, toastT = null;
+  function toast(o) {
+    toastO = o;
+    const c = o.logo;
+    const lg = c ? (c.logo ? `<img src="${esc(location.protocol === 'https:' ? c.logo.replace(/^http:/, 'https:') : c.logo)}" alt="" onerror="this.remove()">` : esc(c.name.slice(0, 4))) : '';
+    $('toast').innerHTML = (c ? `<div class="tl">${lg}</div>` : '') +
+      `<div class="tx">${o.small ? `<small>${esc(o.small)}</small>` : ''}<b>${esc(o.title || '')}</b>${o.sub ? `<span>${esc(o.sub)}</span>` : ''}</div>` +
+      (o.btns ? `<div class="tb">${o.btns.map((b, i) => `<button data-i="${i}" class="${i === 0 ? 'pri' : ''}">${esc(b.t)}</button>`).join('')}</div>` : '');
+    $('toast').classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(hideToast, o.ms || 3500);
+  }
+  function hideToast() { clearTimeout(toastT); toastO = null; $('toast').classList.remove('show'); }
+  function toastBtn(i) { const o = toastO; hideToast(); const b = o && o.btns && o.btns[i]; if (b && b.f) b.f(); }
+  $('toast').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) toastBtn(+b.dataset.i); });
+  // Nuppudega teade püüab OK ja Tagasi kinni
+  addEventListener('keydown', (e) => {
+    if (!toastO || !toastO.btns || !$('toast').classList.contains('show')) return;
+    const k = e.key;
+    if (k === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); toastBtn(0); }
+    else if (k === 'Escape' || k === 'Backspace' || k === 'GoBack' || k === 'BrowserBack') { e.preventDefault(); e.stopImmediatePropagation(); hideToast(); }
+  }, true);
+
+  // --- Meeldetuletused ---
+  let rems = store.get('rem', []).filter(r => r.e > Date.now() - 3600e3);
+  const hasRem = (id, s) => rems.some(r => r.id === id && r.s === s);
+  function toggleRem(c, p) {
+    const on = !hasRem(c.id, p[0]);
+    if (on) rems.push({ id: c.id, s: p[0], e: p[1], t: p[2], img: p[4] || '' });
+    else rems = rems.filter(r => !(r.id === c.id && r.s === p[0]));
+    store.set('rem', rems);
+    toast({ small: on ? '🔔 Meeldetuletus pandud' : 'Meeldetuletus eemaldatud', title: p[2], sub: `${c.name} · ${dayShort(p[0])} ${hhmm(p[0])}`, logo: c, ms: 3000 });
+    if (homeOpen && homeView !== 'channels') renderHome();
+    return on;
+  }
+  function remTick() {
+    const now = Date.now();
+    let ch = false;
+    const r = rems.find(x => !x.f && x.s - now <= 60e3 && now < x.e);
+    if (r) { r.f = 1; ch = true; fireRem(r); }
+    const keep = rems.filter(x => x.e > now - 3600e3);
+    if (keep.length !== rems.length) { rems = keep; ch = true; }
+    if (ch) store.set('rem', rems);
+  }
+  function fireRem(r) {
+    const c = channels.find(x => x.id === r.id); if (!c) return;
+    const now = Date.now();
+    const watch = () => { const ix = view.indexOf(c); if (ix >= 0) sel = ix; if (guideOpen()) $('guide').classList.remove('show'); play(c, true); };
+    if (APP && typeof APP.toast === 'function') { try { APP.toast(`🔔 ${hhmm(r.s)} ${r.t} — ${c.name}`); } catch {} }
+    if (store.get('remAuto', false) && playing !== c) {
+      watch();
+      toast({ small: '🔔 Meeldetuletus', title: r.t, sub: 'Lülitasin kanalile ' + c.name, logo: c, ms: 6000 });
+      return;
+    }
+    toast({ small: (r.s > now ? '🔔 Algab kell ' : '🔔 Algas kell ') + hhmm(r.s), title: r.t, sub: c.name, logo: c, ms: 45000,
+      btns: [{ t: 'Vaata', f: watch }, { t: 'Sulge' }] });
+  }
+  setInterval(remTick, 15000); setTimeout(remTick, 4000);
+
+  // --- Jätka vaatamist (salvestused) ---
+  let vpos = store.get('vpos', []), appVod = null, vsT = 0;
+  const vposGet = (k) => vpos.find(v => v.k === k);
+  function vposPut(c, t, d) {
+    const v = c && c.vod; if (!v || !v.k || !isFinite(d) || d < 60) return;
+    vpos = vpos.filter(x => x.k !== v.k);
+    if (t > 20 && t < d - 90) vpos.unshift({ k: v.k, id: c.id, s: v.s, e: v.e, t: v.t, d: v.d || '', img: v.img || '', pos: t, dur: d, at: Date.now() });
+    vpos = vpos.slice(0, 20); store.set('vpos', vpos);
+  }
+  function vposSave() { if (!APP && playing && playing.vod && video.currentTime > 0) vposPut(playing, video.currentTime, video.duration); }
+  video.addEventListener('timeupdate', () => { if (playing && playing.vod && Date.now() - vsT > 8000) { vsT = Date.now(); vposSave(); } });
+  video.addEventListener('pause', vposSave);
+  video.addEventListener('ended', vposSave);
+  addEventListener('pagehide', vposSave);
+  function vodResume(c) {
+    const sv = c.vod.k && vposGet(c.vod.k);
+    if (!sv || sv.pos < 20) return;
+    const go = () => { try { video.currentTime = sv.pos; } catch {} };
+    if (isFinite(video.duration) && video.duration > 0) go(); else video.addEventListener('loadedmetadata', go, { once: true });
+    toast({ small: 'Salvestus', title: 'Jätkan kohast ' + tfmt(sv.pos), sub: c.vod.t, ms: 7000, btns: [{ t: 'Algusest', f: () => { video.currentTime = 0; } }] });
+  }
+  function vodCard(v, c) {
+    let h = cardHtml(c, [v.s, v.e, v.t, v.d, v.img], {});
+    const pct = Math.max(2, Math.round(v.pos / v.dur * 100));
+    h = h.replace('</div><div class="ct">', `<span class="when rec">⟲ ${dayShort(v.s)} ${hhmm(v.s)}</span><span class="pb"><i style="width:${pct}%"></i></span></div><div class="ct">`);
+    return h.replace('<div class="card"', `<div class="card" data-vod="${esc(v.k)}"`);
+  }
+
+  // --- Kaardi avamine (kanal, salvestus või otsingu saade) ---
+  let chProgs = [];
+  function openCard(el) {
+    if (!el) return;
+    if (el.dataset.vod) {
+      const v = vposGet(el.dataset.vod), c = v && channels.find(x => x.id === v.id);
+      if (c) playVod(c, [v.s, v.e, v.t, v.d, v.img, v.k]);
+      return;
+    }
+    if (el.dataset.pi != null) { const r = chProgs[+el.dataset.pi]; if (r) progAct(r.c, r.p); return; }
+    playUrl(el.dataset.url);
+  }
+  function progAct(c, p) {
+    const now = Date.now();
+    if (p[1] <= now) {
+      if (p[5]) return playVod(c, p);
+      return toast({ small: 'Salvestust pole', title: p[2], sub: `${c.name} · ${dayShort(p[0])} ${hhmm(p[0])}`, logo: c });
+    }
+    if (p[0] > now) { toggleRem(c, p); if (homeView === 'channels') renderCh(); return; }
+    playUrl(c.url);
+  }
+
+  // --- Nädala otsing (7 päeva salvestused + homne kava) ---
+  let weekData = null, weekP = null;
+  function loadWeek() {
+    if (weekP) return weekP;
+    const days = [];
+    for (let off = -7; off <= 1; off++) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + off); days.push(ymd(d)); }
+    weekP = Promise.all(days.map(loadArchive)).then(arr => {
+      weekData = arr;
+      setTimeout(() => { weekP = null; }, 15 * 60e3);
+      if (homeView === 'channels' && $('chQ').value.trim().length >= 3) renderCh();
+      return arr;
+    });
+    return weekP;
+  }
+  function progSearch(q) {
+    const res = [], seen = new Set(), now = Date.now();
+    const ok = channels.filter(c => !ADULT.test(c.group) || adultPin);
+    const byId = new Map(ok.map(c => [c.id, c]));
+    const add = (c, p) => {
+      const key = c.id + '|' + p[2] + '|' + Math.round(p[0] / 6e5);
+      if (seen.has(key)) return; seen.add(key); res.push({ c, p });
+    };
+    for (const a of weekData || []) for (const [id, ps] of Object.entries((a && a.ch) || {})) {
+      const c = byId.get(id); if (!c) continue;
+      for (const p of ps) if (p[2] && p[2].toLowerCase().includes(q)) add(c, p);
+    }
+    for (const c of ok) for (const p of epg[c.id] || []) if (p[2] && p[2].toLowerCase().includes(q)) add(c, p);
+    const st = (p) => p[0] <= now && now < p[1] ? 0 : p[0] > now ? 1 : 2;
+    res.sort((a, b) => st(a.p) - st(b.p) || (st(a.p) === 2 ? b.p[0] - a.p[0] : a.p[0] - b.p[0]));
+    return res.slice(0, 60);
+  }
+  function progCard(c, p, i) {
+    const now = Date.now();
+    let badge;
+    if (p[0] <= now && now < p[1]) badge = '<span class="when live">OTSE</span>';
+    else if (p[0] > now) badge = `<span class="when">${hasRem(c.id, p[0]) ? '🔔 ' : ''}${dayShort(p[0])} ${hhmm(p[0])}</span>`;
+    else { const sv = p[5] && vposGet(p[5]); badge = `<span class="when ${p[5] ? 'rec' : 'norec'}">${p[5] ? '⟲ ' : ''}${dayShort(p[0])} ${hhmm(p[0])}</span>` + (sv ? `<span class="pb"><i style="width:${Math.round(sv.pos / sv.dur * 100)}%"></i></span>` : ''); }
+    let h = cardHtml(c, p, {});
+    h = h.replace('</div><div class="ct">', badge + '</div><div class="ct">');
+    return h.replace('<div class="card"', `<div class="card prog" data-pi="${i}"`);
+  }
+  // Kaartide vahel üles-alla liikumine asukoha järgi (kanalid + saated eri plokkides)
+  function chVert(dir) {
+    const cs = chCards(), cur = cs[chFoc.c]; if (!cur) return -1;
+    const y = cur.offsetTop, x = cur.offsetLeft;
+    let best = -1, bd = 1e15;
+    cs.forEach((el, i) => {
+      const dy = (el.offsetTop - y) * dir; if (dy <= 5) return;
+      const d = dy * 1e5 + Math.abs(el.offsetLeft - x);
+      if (d < bd) { bd = d; best = i; }
+    });
+    return best;
+  }
+
+  // --- Heli, subtiitrid, kvaliteet ---
+  const LANG = { est: 'Eesti', et: 'Eesti', eng: 'Inglise', en: 'Inglise', rus: 'Vene', ru: 'Vene', fin: 'Soome', fi: 'Soome', lav: 'Läti', lv: 'Läti', lit: 'Leedu', lt: 'Leedu',
+    ger: 'Saksa', deu: 'Saksa', de: 'Saksa', swe: 'Rootsi', sv: 'Rootsi', nor: 'Norra', no: 'Norra', dan: 'Taani', da: 'Taani', fre: 'Prantsuse', fra: 'Prantsuse', fr: 'Prantsuse',
+    spa: 'Hispaania', es: 'Hispaania', pol: 'Poola', pl: 'Poola', ukr: 'Ukraina', uk: 'Ukraina', ita: 'Itaalia', it: 'Itaalia' };
+  const langN = (l, n) => { const x = String(l || '').toLowerCase(); return LANG[x] || LANG[x.slice(0, 3)] || LANG[x.slice(0, 2)] || n || l || 'Rada'; };
+  let tmSel = 0, tmList = [];
+  const tmOpen = () => $('tm').classList.contains('show');
+  const tmAct = () => tmList.filter(x => x.f);
+  function tmBuild() {
+    const it = [];
+    if (hls) {
+      const lv = hls.levels || [];
+      if (lv.length > 1) {
+        it.push({ h: 'Kvaliteet' });
+        const auto = hls.autoLevelEnabled, cur = hls.currentLevel;
+        it.push({ t: 'Automaatne' + (auto && lv[cur] && lv[cur].height ? ` (praegu ${lv[cur].height}p)` : ''), on: auto, f: () => { hls.currentLevel = -1; store.set('q', 0); } });
+        lv.map((l, i) => ({ l, i })).sort((a, b) => (b.l.height || 0) - (a.l.height || 0) || (b.l.bitrate || 0) - (a.l.bitrate || 0))
+          .forEach(({ l, i }) => it.push({ t: (l.height ? l.height + 'p' : 'Rada ' + (i + 1)) + (l.bitrate ? ` · ${(l.bitrate / 1e6).toFixed(1)} Mbit/s` : ''), on: !auto && cur === i, f: () => { hls.currentLevel = i; store.set('q', l.height || 0); } }));
+      }
+      const at = hls.audioTracks || [];
+      if (at.length > 1) {
+        it.push({ h: 'Heli' });
+        at.forEach((a, i) => it.push({ t: langN(a.lang, a.name), on: hls.audioTrack === i, f: () => { hls.audioTrack = i; store.set('aud', a.lang || a.name || ''); } }));
+      }
+      const st = hls.subtitleTracks || [];
+      if (st.length) {
+        it.push({ h: 'Subtiitrid' });
+        const off = hls.subtitleTrack === -1 || !hls.subtitleDisplay;
+        it.push({ t: 'Väljas', on: off, f: () => { hls.subtitleTrack = -1; hls.subtitleDisplay = false; store.set('sub', 'off'); } });
+        st.forEach((s2, i) => it.push({ t: langN(s2.lang, s2.name), on: !off && hls.subtitleTrack === i, f: () => { hls.subtitleDisplay = true; hls.subtitleTrack = i; store.set('sub', s2.lang || s2.name || ''); } }));
+      }
+    } else {
+      const tt = [...(video.textTracks || [])].filter(t => /subtitles|captions/.test(t.kind));
+      if (tt.length) {
+        it.push({ h: 'Subtiitrid' });
+        const off = !tt.some(t => t.mode === 'showing');
+        it.push({ t: 'Väljas', on: off, f: () => { tt.forEach(t => t.mode = 'disabled'); store.set('sub', 'off'); } });
+        tt.forEach(t => it.push({ t: langN(t.language, t.label), on: t.mode === 'showing', f: () => { tt.forEach(x => x.mode = x === t ? 'showing' : 'disabled'); store.set('sub', t.language || t.label || ''); } }));
+      }
+    }
+    if (!it.some(x => x.f)) it.push({ h: 'Valikud' }, { p: 'Sellel kanalil pole valitavat heli, subtiitreid ega kvaliteeti. Kui subtiitrid on pildi sisse põletatud, siis neid välja lülitada ei saa.' });
+    else it.push({ p: 'Valik jääb meelde ka teistel kanalitel.' });
+    return it;
+  }
+  function renderTm() {
+    tmList = tmBuild();
+    let n = 0;
+    $('tm').innerHTML = tmList.map(it => it.h ? `<h4>${esc(it.h)}</h4>` : it.p ? `<p>${esc(it.p)}</p>`
+      : `<button class="ti${it.on ? ' on' : ''}${n === tmSel ? ' foc' : ''}" data-n="${n++}">${esc(it.t)}</button>`).join('');
+    const f = $('tm').querySelector('.ti.foc'); if (f) f.scrollIntoView({ block: 'nearest' });
+  }
+  function openTm() { tmList = tmBuild(); tmSel = Math.max(0, tmAct().findIndex(x => x.on)); renderTm(); $('tm').classList.add('show'); $('osd').classList.remove('show'); }
+  function closeTm() { $('tm').classList.remove('show'); showOsd(); }
+  function tmPick(i) { const it = tmAct()[i]; if (!it) return; it.f(); tmSel = i; setTimeout(renderTm, 200); }
+  $('tm').addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('.ti'); if (b) tmPick(+b.dataset.n); });
+  function applyAud() { const a = store.get('aud', ''); if (!a || !hls) return; const i = (hls.audioTracks || []).findIndex(t => (t.lang || t.name) === a); if (i >= 0 && hls.audioTrack !== i) hls.audioTrack = i; }
+  function applySub() {
+    const s2 = store.get('sub', ''); if (!s2 || !hls) return;
+    if (s2 === 'off') { hls.subtitleTrack = -1; hls.subtitleDisplay = false; return; }
+    const i = (hls.subtitleTracks || []).findIndex(t => (t.lang || t.name) === s2);
+    if (i >= 0) { hls.subtitleDisplay = true; hls.subtitleTrack = i; }
+  }
+  function applyPrefs() {
+    if (!hls) return;
+    const q = store.get('q', 0), lv = hls.levels || [];
+    if (q && lv.length > 1) {
+      let best = -1, bh = -1;
+      lv.forEach((l, i) => { const h = l.height || 0; if (h <= q && h > bh) { bh = h; best = i; } });
+      if (best >= 0) hls.currentLevel = best;
+    }
+    applyAud(); applySub();
+  }
+
   // ---------- Lapselukk ----------
   function openLock() {
     $('lockPin').value = ''; $('lockErr').textContent = '';
@@ -1613,6 +1929,7 @@
     $('sPin').value = store.get('pin', '');
     $('sUrl').value = store.get('url', '');
     $('sVod').checked = store.get('vod', false);
+    $('sRemAuto').checked = store.get('remAuto', false);
     $('modal').classList.add('show');
     setTimeout(() => $('sPin').focus(), 50);
   }
@@ -1623,6 +1940,7 @@
     store.set('pin', $('sPin').value.trim());
     store.set('url', $('sUrl').value.trim());
     store.set('vod', $('sVod').checked);
+    store.set('remAuto', $('sRemAuto').checked);
     closeSettings(); load();
   });
   // Pulgaga liikumine seadete aknas

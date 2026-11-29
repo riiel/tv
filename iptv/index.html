@@ -729,6 +729,11 @@
   // Äpp teatab pleierist väljudes viimase kanali ja muudetud lemmikud
   window.iptvFromApp = (str) => {
     let d; try { d = JSON.parse(str); } catch { return; }
+    if (Array.isArray(d.remFired) && d.remFired.length) {
+      for (const k of d.remFired) { const r = rems.find(x => x.id + '@' + x.s === k); if (r) r.f = 1; }
+      store.set('rem', rems);
+    }
+    if (d.play) { const pc = channels.find(x => x.url === d.play); if (pc) setTimeout(() => play(pc, true), 400); }
     if (d.vpos && appVod && appVod.vod && appVod.vod.k === d.vpos.k) { vposPut(appVod, d.vpos.pos / 1000, d.vpos.dur / 1000); if (homeOpen) renderHome(); }
     for (const [url, on] of Object.entries(d.fav || {})) on ? favs.add(url) : favs.delete(url);
     store.set('favs', [...favs]); saveFavInfo();
@@ -859,6 +864,7 @@
     const c = playing || view[sel];
     if (c) { $('iEpg').innerHTML = epgPanel(c); epgOsd(c); }
     if (homeOpen) renderHome();
+    syncAppRems(); syncTvRow();
   }
   async function loadLogos() {
     try {
@@ -972,6 +978,7 @@
     favs.has(playing.url) ? favs.delete(playing.url) : favs.add(playing.url);
     store.set('favs', [...favs]); saveFavInfo();
     updateFavBtn(); renderGroups(); renderRows();
+    syncTvRow();
     showOsd();
   }
 
@@ -1683,6 +1690,7 @@
     store.set('rem', rems);
     toast({ small: on ? '🔔 Meeldetuletus pandud' : 'Meeldetuletus eemaldatud', title: p[2], sub: `${c.name} · ${dayShort(p[0])} ${hhmm(p[0])}`, logo: c, ms: 3000 });
     if (homeOpen && homeView !== 'channels') renderHome();
+    syncAppRems(); syncTvRow();
     return on;
   }
   function remTick() {
@@ -1692,8 +1700,34 @@
     if (r) { r.f = 1; ch = true; fireRem(r); }
     const keep = rems.filter(x => x.e > now - 3600e3);
     if (keep.length !== rems.length) { rems = keep; ch = true; }
-    if (ch) store.set('rem', rems);
+    if (ch) { store.set('rem', rems); syncAppRems(); }
   }
+  // Koduvaate äpp: meeldetuletused pleierile ja Android TV avalehe rida
+  function syncAppRems() {
+    if (!APP || typeof APP.setReminders !== 'function') return;
+    const now = Date.now();
+    const list = rems.filter(r => r.e > now && !r.f).map(r => { const c = channels.find(x => x.id === r.id); return c ? [r.id, c.url, r.s, r.t, c.name] : null; }).filter(Boolean);
+    try { APP.setReminders(JSON.stringify(list)); } catch {}
+  }
+  function syncTvRow() {
+    if (!APP || typeof APP.tvRow !== 'function' || !channels.length) return;
+    const now = Date.now();
+    const ok = channels.filter(c => !ADULT.test(c.group));
+    const lg = (c) => c.logo ? c.logo.replace(/^http:/, 'https:') : '';
+    let list = ok.filter(c => favs.has(c.url));
+    if (list.length < 6) list = list.concat(ok.filter(c => c.group === 'Eesti' && !favs.has(c.url)));
+    const items = [];
+    for (const r of rems.filter(r => r.e > now).sort((a, b) => a.s - b.s).slice(0, 4)) {
+      const c = ok.find(x => x.id === r.id);
+      if (c) items.push([`🔔 ${dayShort(r.s)} ${hhmm(r.s)} · ${r.t}`, c.name, r.img || lg(c), c.id]);
+    }
+    for (const c of list.slice(0, 16)) {
+      const p = liveProg(c, now);
+      items.push([p ? p[2] : c.name, p ? `${c.name} · ${hhmm(p[0])}–${hhmm(p[1])}` : c.group, (p && p[4]) || lg(c), c.id]);
+    }
+    try { APP.tvRow(JSON.stringify(items)); } catch {}
+  }
+  setInterval(syncTvRow, 10 * 60e3);
   function fireRem(r) {
     const c = channels.find(x => x.id === r.id); if (!c) return;
     const now = Date.now();

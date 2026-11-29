@@ -50,11 +50,18 @@
             <TextView android:id="@+id/iptv_b_play" style="@style/IptvBtn" android:text="❚❚  Paus"/>
             <TextView android:id="@+id/iptv_b_next" style="@style/IptvBtn" android:text="▼"/>
             <TextView android:id="@+id/iptv_b_mute" style="@style/IptvBtn" android:text="Heli: sees"/>
+            <TextView android:id="@+id/iptv_b_tracks" style="@style/IptvBtn" android:text="⚙  Valikud"/>
             <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1"/>
             <TextView android:id="@+id/iptv_b_fav" style="@style/IptvBtn" android:textColor="#D29922" android:text="☆  Lisa lemmikuks"/>
             <TextView android:id="@+id/iptv_b_list" style="@style/IptvBtn" android:text="☰  Nimekiri"/>
         </LinearLayout>
     </LinearLayout>
+
+    <!-- Meeldetuletus üleval paremal -->
+    <TextView android:id="@+id/iptv_rem" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_gravity="top|end" android:layout_margin="24dp" android:maxWidth="560dp"
+        android:background="@drawable/iptv_osd_bg" android:padding="18dp" android:lineSpacingExtra="4dp"
+        android:textColor="#E6EDF3" android:textSize="17sp" android:visibility="gone"/>
 
     <!-- Kanalite nimekiri paremal -->
     <LinearLayout android:id="@+id/iptv_ovl" android:layout_width="440dp" android:layout_height="match_parent"

@@ -79,9 +79,46 @@ public class MainActivity extends Activity {
             handler.post(() -> startActivityForResult(
                     new android.content.Intent(MainActivity.this, IptvPlayerActivity.class).putExtra("index", index), REQ_IPTV));
         }
+
+        /** Lühike teade ekraanil (meeldetuletus jms). */
+        @JavascriptInterface
+        public void toast(String text) {
+            handler.post(() -> android.widget.Toast.makeText(MainActivity.this, text, android.widget.Toast.LENGTH_LONG).show());
+        }
+
+        /** Meeldetuletused pleierile: [[kanali id, url, algus, pealkiri, kanali nimi], ...] */
+        @JavascriptInterface
+        public void setReminders(String json) {
+            IptvPlayerActivity.setReminders(json);
+        }
+
+        /** Android TV avalehe rida: [[pealkiri, kirjeldus, pilt, kanali id], ...] */
+        @JavascriptInterface
+        public void tvRow(String json) {
+            TvRow.publish(MainActivity.this, json);
+        }
     }
 
     private static final int REQ_IPTV = 3;
+
+    /** koduvaade://iptv?ch=<id> → /iptv/?ch=<id> (kanal hakkab kohe mängima) */
+    private String deepLink(android.content.Intent i) {
+        Uri d = i == null ? null : i.getData();
+        if (d == null || !"koduvaade".equals(d.getScheme())) return null;
+        String ch = d.getQueryParameter("ch");
+        return HOME_URL + "iptv/" + (ch != null && !ch.isEmpty() ? "?ch=" + Uri.encode(ch) : "");
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String u = deepLink(intent);
+        if (u != null && web != null) {
+            finishActivity(REQ_IPTV);
+            web.loadUrl(u);
+        }
+    }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
@@ -160,7 +197,9 @@ public class MainActivity extends Activity {
             }
         });
 
-        if (savedInstanceState != null) web.restoreState(savedInstanceState);
+        String link = deepLink(getIntent());
+        if (link != null) web.loadUrl(link);
+        else if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(HOME_URL);
         web.requestFocus();
     }

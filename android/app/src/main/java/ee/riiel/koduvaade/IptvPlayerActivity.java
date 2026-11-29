@@ -1,6 +1,10 @@
 package ee.riiel.koduvaade;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.Dialog;
+import android.content.SharedPreferences;
+import android.widget.Toast;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -22,7 +26,12 @@ import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.annotation.OptIn;
+import androidx.media3.common.C;
+import androidx.media3.common.Format;
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.TrackSelectionOverride;
+import androidx.media3.common.TrackSelectionParameters;
+import androidx.media3.common.Tracks;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
@@ -31,6 +40,7 @@ import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.ui.PlayerView;
+import androidx.media3.ui.TrackSelectionDialogBuilder;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -41,6 +51,8 @@ import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -77,6 +89,24 @@ public class IptvPlayerActivity extends Activity {
     static List<Ch> pending = new ArrayList<>();
     static String pendingGroup = "";
     static boolean pendingVod = false;
+    static long pendingPos = 0;
+    static String pendingKey = "";
+
+    /** Meeldetuletused lehelt: {kanali id, url, algus (ms), pealkiri, kanali nimi} */
+    static final List<String[]> REMS = new ArrayList<>();
+    static final Set<String> FIRED = new HashSet<>();
+    static void setReminders(String json) {
+        try {
+            JSONArray a = new JSONArray(json);
+            synchronized (REMS) {
+                REMS.clear();
+                for (int i = 0; i < a.length(); i++) {
+                    JSONArray r = a.getJSONArray(i);
+                    REMS.add(new String[]{ r.optString(0), r.optString(1), String.valueOf(r.optLong(2)), r.optString(3), r.optString(4) });
+                }
+            }
+        } catch (Exception ignored) {}
+    }
 
     /** Loeb lehelt tulnud JSON-i: {"g": grupp, "i": index, "ch": [[nimi, logo, grupp, url, nr, lemmik, [[algus, lõpp, pealkiri, kirjeldus], ...]], ...]} */
     static int load(String json) throws Exception {
@@ -96,6 +126,8 @@ public class IptvPlayerActivity extends Activity {
         pending = list;
         pendingGroup = o.optString("g", "");
         pendingVod = o.optInt("vod", 0) == 1;
+        pendingPos = o.optLong("pos", 0);
+        pendingKey = o.optString("k", "");
         return o.optInt("i", 0);
     }
 
@@ -129,12 +161,22 @@ public class IptvPlayerActivity extends Activity {
     private final Map<String, Boolean> favChanges = new LinkedHashMap<>();
     private GestureDetector gestures;
     private final OvlAdapter ovlAdapter = new OvlAdapter();
+    private long startPos;
+    private String vodKey = "", remUrl, remPlay;
+    private final List<String> firedNow = new ArrayList<>();
+    private TextView remView;
+    private final Runnable hideRem = () -> { if (remView != null) remView.setVisibility(View.GONE); remUrl = null; };
+    private final Runnable remTick = new Runnable() {
+        @Override public void run() { checkRem(); ui.postDelayed(this, 15000); }
+    };
 
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         all = pending;
         vod = pendingVod;
+        startPos = vod ? pendingPos : 0;
+        vodKey = vod ? pendingKey : "";
         if (all == null || all.isEmpty()) { finish(); return; }
         int start = Math.max(0, Math.min(all.size() - 1, getIntent().getIntExtra("index", 0)));
         current = all.get(start);
@@ -154,6 +196,8 @@ public class IptvPlayerActivity extends Activity {
         osd = findViewById(R.id.iptv_osd);
         ovl = findViewById(R.id.iptv_ovl);
         error = findViewById(R.id.iptv_error);
+        remView = findViewById(R.id.iptv_rem);
+        remView.setOnClickListener(v -> acceptRem());
         ovlList = findViewById(R.id.iptv_ovl_list);
         ovlList.setAdapter(ovlAdapter);
         ovlList.setOnItemClickListener((p, v, pos, id) -> {
@@ -168,7 +212,7 @@ public class IptvPlayerActivity extends Activity {
         findViewById(R.id.iptv_ovl_prev).setOnClickListener(v -> switchGroup(-1));
         findViewById(R.id.iptv_ovl_next).setOnClickListener(v -> switchGroup(1));
 
-        int[] ids = { R.id.iptv_b_prev, R.id.iptv_b_play, R.id.iptv_b_next, R.id.iptv_b_mute, R.id.iptv_b_fav, R.id.iptv_b_list };
+        int[] ids = { R.id.iptv_b_prev, R.id.iptv_b_play, R.id.iptv_b_next, R.id.iptv_b_mute, R.id.iptv_b_tracks, R.id.iptv_b_fav, R.id.iptv_b_list };
         for (int i = 0; i < ids.length; i++) {
             TextView b = findViewById(ids[i]);
             final int idx = i;
@@ -249,6 +293,7 @@ public class IptvPlayerActivity extends Activity {
             @Override public void onIsPlayingChanged(boolean playing) { updateBtns(); }
         });
         play(current, null);
+        ui.postDelayed(remTick, 3000);
     }
 
     @Override
@@ -267,6 +312,13 @@ public class IptvPlayerActivity extends Activity {
             JSONObject f = new JSONObject();
             for (Map.Entry<String, Boolean> e : favChanges.entrySet()) f.put(e.getKey(), e.getValue());
             r.put("fav", f);
+            if (vod && player != null && !vodKey.isEmpty()) {
+                JSONObject v = new JSONObject();
+                v.put("k", vodKey); v.put("pos", player.getCurrentPosition()); v.put("dur", player.getDuration());
+                r.put("vpos", v);
+            }
+            if (!firedNow.isEmpty()) r.put("remFired", new JSONArray(firedNow));
+            if (remPlay != null) r.put("play", remPlay);
             setResult(RESULT_OK, new Intent().putExtra("iptv", r.toString()));
         } catch (Exception ignored) {}
         super.finish();
@@ -282,8 +334,14 @@ public class IptvPlayerActivity extends Activity {
         if (!vod) b.setLiveConfiguration(new MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(8000).build());
         if (M3U8.matcher(url).find()) b.setMimeType(MimeTypes.APPLICATION_M3U8);
         error.setVisibility(View.GONE);
+        try { player.setTrackSelectionParameters(trackParams()); } catch (Exception ignored) {}
         player.setMediaItem(b.build());
         player.prepare();
+        if (vod && startPos > 0) {
+            player.seekTo(startPos);
+            Toast.makeText(this, "Jätkan kohast " + tfmt(startPos) + "  (◀ kerib tagasi)", Toast.LENGTH_LONG).show();
+            startPos = 0;
+        }
         player.setPlayWhenReady(true);
         showOsd();
     }
@@ -370,7 +428,7 @@ public class IptvPlayerActivity extends Activity {
         btns.get(0).setText(vod ? "−30 s" : "▲");
         btns.get(2).setText(vod ? "+30 s" : "▼");
         btns.get(3).setText(muted ? "Heli: väljas" : "Heli: sees");
-        btns.get(4).setText(current != null && current.fav ? "★  Lemmik" : "☆  Lisa lemmikuks");
+        btns.get(5).setText(current != null && current.fav ? "★  Lemmik" : "☆  Lisa lemmikuks");
     }
     private void markBtns() {
         boolean vis = osd.getVisibility() == View.VISIBLE;
@@ -382,10 +440,115 @@ public class IptvPlayerActivity extends Activity {
             case 1: if (player != null) player.setPlayWhenReady(!player.getPlayWhenReady()); break;
             case 2: zap(1); return;
             case 3: muted = !muted; if (player != null) player.setVolume(muted ? 0f : 1f); break;
-            case 4: toggleFav(); break;
-            case 5: if (vod) finish(); else openOvl(); return;
+            case 4: showTracks(); return;
+            case 5: toggleFav(); break;
+            case 6: if (vod) finish(); else openOvl(); return;
         }
         showOsd();
+    }
+
+    // ---------- Heli, subtiitrid, kvaliteet ----------
+    private SharedPreferences prefs() { return getSharedPreferences("iptv", MODE_PRIVATE); }
+    private TrackSelectionParameters trackParams() {
+        SharedPreferences sp = prefs();
+        TrackSelectionParameters.Builder b = player.getTrackSelectionParameters().buildUpon().clearOverrides();
+        String aud = sp.getString("aud", ""), sub = sp.getString("sub", "");
+        b.setPreferredAudioLanguage(aud.isEmpty() ? null : aud);
+        if ("off".equals(sub)) b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true);
+        else { b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false); b.setPreferredTextLanguage(sub.isEmpty() ? null : sub); }
+        int q = sp.getInt("q", 0);
+        if (q > 0) b.setMaxVideoSize(Integer.MAX_VALUE, q); else b.clearVideoSizeConstraints();
+        return b.build();
+    }
+    private static int trackCount(Tracks tr, int type) {
+        int n = 0;
+        for (Tracks.Group g : tr.getGroups()) if (g.getType() == type) n += g.length;
+        return n;
+    }
+    private void showTracks() {
+        if (player == null) return;
+        Tracks tr = player.getCurrentTracks();
+        final List<String> names = new ArrayList<>();
+        final List<Integer> types = new ArrayList<>();
+        if (trackCount(tr, C.TRACK_TYPE_VIDEO) > 1) { names.add("Kvaliteet"); types.add(C.TRACK_TYPE_VIDEO); }
+        if (trackCount(tr, C.TRACK_TYPE_AUDIO) > 1) { names.add("Heli"); types.add(C.TRACK_TYPE_AUDIO); }
+        if (trackCount(tr, C.TRACK_TYPE_TEXT) > 0) { names.add("Subtiitrid"); types.add(C.TRACK_TYPE_TEXT); }
+        if (names.isEmpty()) {
+            Toast.makeText(this, "Sellel kanalil pole valitavat heli, subtiitreid ega kvaliteeti.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        ui.removeCallbacks(hideOsd);
+        osd.setVisibility(View.GONE); markBtns();
+        if (names.size() == 1) { openTrackDialog(types.get(0), names.get(0)); return; }
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Valikud")
+                .setItems(names.toArray(new String[0]), (d, w) -> openTrackDialog(types.get(w), names.get(w)))
+                .show();
+    }
+    private void openTrackDialog(int type, String title) {
+        if (player == null) return;
+        TrackSelectionDialogBuilder b = new TrackSelectionDialogBuilder(this, title, player, type);
+        b.setShowDisableOption(type == C.TRACK_TYPE_TEXT);
+        b.setAllowAdaptiveSelections(false);
+        b.setTheme(android.R.style.Theme_DeviceDefault_Dialog_Alert);
+        Dialog dlg = b.build();
+        dlg.setOnDismissListener(x -> ui.postDelayed(this::saveTrackPrefs, 600));
+        dlg.show();
+    }
+    /** Valik jääb meelde ka teistel kanalitel. */
+    private void saveTrackPrefs() {
+        if (player == null) return;
+        TrackSelectionParameters p = player.getTrackSelectionParameters();
+        boolean textOff = p.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT);
+        String aud = "", sub = textOff ? "off" : "";
+        for (Tracks.Group g : player.getCurrentTracks().getGroups()) {
+            for (int i = 0; i < g.length; i++) {
+                if (!g.isTrackSelected(i)) continue;
+                Format f = g.getTrackFormat(i);
+                if (g.getType() == C.TRACK_TYPE_AUDIO && f.language != null) aud = f.language;
+                if (g.getType() == C.TRACK_TYPE_TEXT && !textOff && f.language != null) sub = f.language;
+            }
+        }
+        int q = 0;
+        for (TrackSelectionOverride o : p.overrides.values()) {
+            if (o.getType() == C.TRACK_TYPE_VIDEO && !o.trackIndices.isEmpty())
+                q = o.mediaTrackGroup.getFormat(o.trackIndices.get(0)).height;
+        }
+        prefs().edit().putString("aud", aud).putString("sub", sub).putInt("q", Math.max(0, q)).apply();
+    }
+
+    // ---------- Meeldetuletused ----------
+    private void checkRem() {
+        long now = System.currentTimeMillis();
+        synchronized (REMS) {
+            for (String[] r : REMS) {
+                long s;
+                try { s = Long.parseLong(r[2]); } catch (Exception e) { continue; }
+                String key = r[0] + "@" + r[2];
+                if (FIRED.contains(key) || s - now > 60000 || now > s + 10 * 60000) continue;
+                FIRED.add(key); firedNow.add(key);
+                if (!vod && current != null && r[1].equals(current.url)) continue;   // juba vaatab
+                remUrl = r[1];
+                remView.setText("🔔  " + (s > now ? "Algab " : "Algas ") + HM.format(new Date(s)) + "  ·  " + r[4]
+                        + "\n" + r[3] + "\nOK vaata  ·  Tagasi sulge");
+                remView.setVisibility(View.VISIBLE);
+                ui.removeCallbacks(hideRem);
+                ui.postDelayed(hideRem, 45000);
+                return;
+            }
+        }
+    }
+    private void acceptRem() {
+        String u = remUrl;
+        hideRem.run();
+        ui.removeCallbacks(hideRem);
+        if (u == null) return;
+        if (vod) { remPlay = u; finish(); return; }
+        for (Ch c : all) if (c.url.equals(u)) {
+            if (!inGroup(c, group)) setGroup(ALL);
+            play(c, null);
+            return;
+        }
     }
     private void toggleFav() {
         if (current == null) return;
@@ -446,6 +609,16 @@ public class IptvPlayerActivity extends Activity {
     // ---------- Pult ----------
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        // Meeldetuletus ekraanil: OK lülitab kanalile, Tagasi sulgeb
+        if (remView != null && remView.getVisibility() == View.VISIBLE) {
+            int k = event.getKeyCode();
+            if (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_NUMPAD_ENTER || k == KeyEvent.KEYCODE_BACK) {
+                if (event.getAction() == KeyEvent.ACTION_UP) {
+                    if (k == KeyEvent.KEYCODE_BACK) { ui.removeCallbacks(hideRem); hideRem.run(); } else acceptRem();
+                }
+                return true;
+            }
+        }
         // Nimekiri lahti: ◀ ▶ vahetab gruppi, Tagasi sulgeb; ▲▼ ja OK teeb ListView ise
         if (ovl != null && ovl.getVisibility() == View.VISIBLE) {
             int k = event.getKeyCode();

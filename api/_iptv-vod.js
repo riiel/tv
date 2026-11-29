@@ -10,10 +10,10 @@ function auth() {
 const HDR = (token) => ({ Authorization: token, Accept: 'application/json', 'Content-Type': 'application/json',
   Origin: 'https://www.amazertv.com', Referer: 'https://www.amazertv.com/', 'User-Agent': 'Mozilla/5.0 Koduvaade' });
 
-async function streamUrl(key, a) {
+async function streamUrl(key, a, channelId = null, dvr = false) {
   const r = await fetch('https://www.amazertv.com/api/stream/url', {
     method: 'POST', headers: HDR(a.token),
-    body: JSON.stringify({ userSelectedServerId: null, channelId: null, quality: 'high', dvr: false,
+    body: JSON.stringify({ userSelectedServerId: null, channelId, quality: 'high', dvr,
       email: a.email, streamKey: a.streamKey, failedStreamServerId: null, viewKey: key })
   });
   const txt = await r.text();
@@ -24,6 +24,43 @@ async function streamUrl(key, a) {
 export default async function handler(req, res) {
   const a = auth();
   if (!a.token) return res.status(400).json({ error: 'auth' });
+  if (req.query.f === 'dvrtest') {
+    // Veaotsing: kas otsepilti saab tagasi kerida (dvr) ja kas jooksval saatel on salvestus
+    const out = {};
+    const info = async (u) => {
+      try {
+        const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+        let t = await r.text();
+        if (/#EXT-X-STREAM-INF/.test(t)) {        // master → esimene alamplaylist
+          const sub = t.split('\n').find(l => l && !l.startsWith('#'));
+          if (sub) { const r2 = await fetch(new URL(sub.trim(), r.url), { headers: { 'User-Agent': 'Mozilla/5.0' } }); t = await r2.text(); }
+        }
+        return { st: r.status, segs: (t.match(/#EXTINF/g) || []).length, type: (t.match(/#EXT-X-PLAYLIST-TYPE:(\w+)/) || [])[1] || '', td: (t.match(/#EXT-X-TARGETDURATION:(\d+)/) || [])[1] || '' };
+      } catch (e) { return { err: String(e.message || e) }; }
+    };
+    for (const id of ['eestikanal', 'kanal2']) {
+      for (const dvr of [false, true]) {
+        try {
+          const s = await streamUrl(null, a, id, dvr);
+          const u = s.json && (s.json.url || s.json.streamUrl);
+          out[id + (dvr ? '_dvr' : '')] = { post: s.status, keys: s.json ? Object.keys(s.json) : [], msg: s.json && s.json.message,
+            path: u ? new URL(u).pathname : null, pl: u ? await info(u) : null };
+        } catch (e) { out[id + (dvr ? '_dvr' : '')] = { err: String(e.message || e) }; }
+      }
+    }
+    try {
+      const day = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Tallinn' });
+      const g = await fetch('https://www.amazertv.com/api/guide/forday/' + day, { headers: HDR(a.token) });
+      const data = await g.json();
+      const now = Date.now();
+      out.liveKeys = {};
+      for (const c of data || []) {
+        const p = (c.programs || []).find(x => Date.parse(x.startTime) <= now && now < Date.parse(x.endTime));
+        if (p && ['etv', 'kanal2', 'tv3', 'eestikanal'].includes(c.id)) out.liveKeys[c.id] = { key: !!p.publicViewKey, dvrSupport: c.dvrSupport, fields: Object.keys(p).join(',') };
+      }
+    } catch (e) { out.guideErr = String(e.message || e); }
+    return res.status(200).json(out);
+  }
   if (req.query.f === 'vodtest') {
     const out = {};
     try {

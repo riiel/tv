@@ -265,6 +265,8 @@
   /* Telekava tabel */
   .guide{position:fixed;inset:0;background:var(--bg);z-index:70;display:none;flex-direction:column}
   .guide.show{display:flex}
+  .guide.side2{left:92px;border-left:1px solid rgba(240,246,252,.06)}
+  @media (max-width:820px){ .guide.side2{left:0;bottom:66px;border-left:0} }
   .gtop{display:flex;gap:20px;padding:18px 24px;border-bottom:1px solid var(--line);min-height:150px}
   .gtop .gimg{width:220px;aspect-ratio:16/9;border-radius:10px;object-fit:cover;background:var(--panel2);flex:none}
   .gtop .gtx{flex:1;min-width:0}
@@ -1457,7 +1459,11 @@
     if (v === 'settings') { openSettings(); return; }
   }
   $('toHome').addEventListener('click', openHome);
-  $('side').addEventListener('click', (e) => { const b = e.target.closest('.sb'); if (b) sideGo(b.dataset.v); });
+  $('side').addEventListener('click', (e) => {
+    const b = e.target.closest('.sb'); if (!b) return;
+    if (guideOpen()) { if (b.dataset.v === 'guide') return; gPrevSide = null; closeGuide(); }
+    sideGo(b.dataset.v);
+  });
   $('rails').addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) openCard(c); });
   $('heroPlay').addEventListener('click', heroPlay);
   $('heroGuide').addEventListener('click', heroSecond);
@@ -1493,6 +1499,9 @@
     if (zone === 'full') exitFull();
     gList = channels.filter(c => !ADULT.test(c.group));   // telekavas alati kõik kanalid
     $('guide').classList.add('show');
+    // Avalehelt avades jääb vasak menüü nähtavaks
+    $('guide').classList.toggle('side2', homeOpen);
+    if (homeOpen) { gPrevSide = (SB().find(b => b.classList.contains('on')) || {}).dataset; SB().forEach(b => b.classList.toggle('on', b.dataset.v === 'guide')); }
     showDay(0, 'now');
   }
   async function showDay(off, focusWhere) {
@@ -1545,7 +1554,11 @@
     const j = ps.findIndex(p => p[0] > t);
     return j >= 0 ? j : Math.max(0, ps.length - 1);
   }
-  function closeGuide() { $('guide').classList.remove('show'); setZone(homeOpen ? 'home' : 'list'); if (homeOpen) markHome(); }
+  let gPrevSide = null;
+  function closeGuide() {
+    if (homeOpen && gPrevSide && gPrevSide.v) { const v = gPrevSide.v; SB().forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+    gPrevSide = null;
+    $('guide').classList.remove('show'); setZone(homeOpen ? 'home' : 'list'); if (homeOpen) markHome(); }
   function gEl() { return $('gIn').querySelector(`.gp[data-r="${gRow}"][data-p="${gCol}"]`); }
   function gFocus(center, noScroll) {
     $('gIn').querySelectorAll('.gp.sel').forEach(x => x.classList.remove('sel'));

@@ -1,4 +1,4 @@
-// GET /api/iptv?f=movies&pin=...  → { g: { id: nimi }, m: [[võti, nimi, aasta, kestus min, IMDb, pilt, taust, kirjeldus, [žanrid], kanal, aegub päevades, algusMs]] }
+// GET /api/iptv?f=movies&pin=...  → { m: [[võti, nimi, aasta, kestus min, IMDb, plakat, pilt, kirjeldus, [žanrite nimed], kanal, aegub päevades, algusMs, [varupildid]]] }
 // AmazerTV "Filmid": telest salvestatud filmid (mängivad sama võtmega nagu järelvaatamine, f=vod).
 import { checkPin } from './_iptv.js';
 
@@ -37,10 +37,20 @@ export default async function handler(req, res) {
     seen.add(p.publicViewKey);
     const ch = (it.channel && it.channel.name) || (p.channel && p.channel.name) || '';
     const back = p.fanartBackdrop ? (p.fanartBackdrop.startsWith('http') ? p.fanartBackdrop : BASE + p.fanartBackdrop) : '';
+    const tv = /black\.png$/.test(p.imgUrl || '') ? '' : https(p.imgUrl || '');
+    // Žanr kirjelduse algusest: "USA 2010 draama Lavastaja: ..." → "Draama"
+    const desc = String(p.description || '');
+    let gn = arr(p.genres).map(id => g[id]).filter(Boolean);
+    if (!gn.length) {
+      const mm = desc.match(/\b(?:19|20)\d{2}\s+([a-zõäöüšž][a-zõäöüšž\-]+(?:\s*[\/,]\s*[a-zõäöüšž][a-zõäöüšž\-]+)?)/i);
+      if (mm && !/^(lavastaja|osades|režissöör|rež)$/i.test(mm[1])) gn = mm[1].split(/\s*[\/,]\s*/).map(x => x.charAt(0).toUpperCase() + x.slice(1).toLowerCase());
+    }
+    // Pildid: teleriprogrammi kaader → taustpilt → IMDb plakat (brauser proovib järgmist, kui eelmine ei avane)
+    const pics = [tv, https(back), https(p.imdbPosterFull || p.imdbPoster || '')].filter(Boolean);
     m.push([p.publicViewKey, String(p.name || ''), p.year || 0, Math.round((p.duration || 0) / 60), String(p.imdbRating || ''),
-      https(p.imdbPoster || ''), https(back || p.imgUrl || ''), String(p.description || '').slice(0, 400), arr(p.genres), ch,
-      p.expiresInDays == null ? -1 : p.expiresInDays, Date.parse(p.startTime) || 0]);
+      pics[2] || '', pics[0] || '', desc.slice(0, 400), gn, ch,
+      p.expiresInDays == null ? -1 : p.expiresInDays, Date.parse(p.startTime) || 0, pics.slice(1)]);
   }
   res.setHeader('Cache-Control', 'private, max-age=1800');
-  return res.status(200).json({ g, m });
+  return res.status(200).json({ m });
 }

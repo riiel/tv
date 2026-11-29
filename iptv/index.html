@@ -2061,6 +2061,11 @@
   }
 
   // --- Filmid (AmazerTV) ---
+  window.imgAlt = (el) => {
+    const a = (el.dataset.a || '').split(' ').filter(Boolean);
+    if (a.length) { el.dataset.a = a.slice(1).join(' '); el.src = a[0]; }
+    else { el.parentNode.classList.add('nopic'); el.remove(); }
+  };
   let chMode = 'ch', movData = null, movP = null, movG = '__new';
   function loadMovies() {
     if (movP) return movP;
@@ -2080,17 +2085,18 @@
     if (!movData) return out;
     const cnt = {};
     for (const m of movData.m) for (const g of m[8]) cnt[g] = (cnt[g] || 0) + 1;
-    Object.keys(cnt).filter(g => movData.g[g] && cnt[g] >= 2).sort((a, b) => cnt[b] - cnt[a]).forEach(g => out.push({ key: 'g' + g, name: movData.g[g], n: cnt[g] }));
+    Object.keys(cnt).filter(g => cnt[g] >= 2).sort((a, b) => cnt[b] - cnt[a]).slice(0, 16).forEach(g => out.push({ key: 'g' + g, name: g, n: cnt[g] }));
     return out;
   }
   const durTxt = (min) => !min ? '' : min >= 60 ? `${Math.floor(min / 60)} t ${min % 60} min` : `${min} min`;
   function movCard(m, i) {
-    const img = m[6] || m[5];
+    const alts = (m[12] || []).filter(u => u !== m[6]);
+    const img = m[6] || alts.shift() || '';
     const exp = m[10] >= 0 && m[10] <= 3 ? `<span class="exp">aegub ${m[10] === 0 ? 'täna' : m[10] + ' p'}</span>` : '';
     const sv = vposGet(m[0]);
-    return `<div class="card" data-mi="${i}"><div class="th${img ? '' : ' nopic'}">${img ? `<img class="pic" src="${esc(img)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('nopic');this.remove()">` : '<span class="bigt">FILM</span>'}` +
+    return `<div class="card" data-mi="${i}"><div class="th${img ? '' : ' nopic'}">${img ? `<img class="pic" src="${esc(img)}" data-a="${esc(alts.join(' '))}" alt="" loading="lazy" onerror="imgAlt(this)">` : '<span class="bigt">FILM</span>'}` +
       `${m[4] ? `<span class="imdb">IMDb ${esc(m[4])}</span>` : ''}${exp}${sv ? `<span class="pb"><i style="width:${Math.round(sv.pos / sv.dur * 100)}%"></i></span>` : ''}</div>` +
-      `<div class="ct">${esc(m[1])}</div><div class="cs">${[m[2] || '', durTxt(m[3]), (m[8].map(g => movData && movData.g[g]).filter(Boolean)[0]) || ''].filter(Boolean).join(' · ')}</div></div>`;
+      `<div class="ct">${esc(m[1])}</div><div class="cs">${[m[2] || '', durTxt(m[3]), m[8][0] || ''].filter(Boolean).join(' · ')}</div></div>`;
   }
   function showMovies() {
     chMode = 'mov'; $('chQ').value = '';
@@ -2111,7 +2117,7 @@
     if (q) list = list.filter(([m]) => m[1].toLowerCase().includes(q) || m[7].toLowerCase().includes(q));
     else if (movG === '__top') list = list.filter(([m]) => parseFloat(m[4]) > 0).sort((a, b) => parseFloat(b[0][4]) - parseFloat(a[0][4]));
     else if (movG === '__exp') list = list.filter(([m]) => m[10] >= 0).sort((a, b) => a[0][10] - b[0][10]);
-    else if (movG[0] === 'g') { const g = +movG.slice(1); list = list.filter(([m]) => m[8].includes(g)); }
+    else if (movG[0] === 'g') { const g = movG.slice(1); list = list.filter(([m]) => m[8].includes(g)); }
     $('chGrid').innerHTML = list.length ? list.slice(0, 300).map(([m, i]) => movCard(m, i)).join('') : '<p class="hempty" style="padding:0">Filme ei leitud.</p>';
     markCh();
   }
@@ -2126,8 +2132,9 @@
   function renderMdet() {
     const m = jdet.m;
     const bg = $('heroBg');
-    bg.className = 'bg'; bg.style.backgroundImage = (m[6] || m[5]) ? `url("${m[6] || m[5]}")` : 'none';
-    const gn = m[8].map(g => movData && movData.g[g]).filter(Boolean);
+    const hp = [m[6], ...(m[12] || [])].filter(Boolean);
+    bg.className = 'bg'; bg.style.backgroundImage = hp.length ? hp.map(u => `url("${u}")`).join(', ') : 'none';
+    const gn = m[8];
     $('heroLogo').innerHTML = `<span class="jb" style="background:#58a6ff">FILM</span>${m[4] ? `<span class="jb" style="background:#f5c518">IMDb ${esc(m[4])}</span>` : ''}`;
     $('heroTitle').textContent = m[1];
     $('heroMeta').innerHTML = [m[2] || '', durTxt(m[3]), gn.join(', '), m[10] >= 0 ? `aegub ${m[10] === 0 ? 'täna' : m[10] + ' päeva pärast'}` : ''].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('');
@@ -2153,7 +2160,7 @@
     try { const r = await fetch('/api/iptv?' + qs); if (r.ok) { const j = await r.json(); url = j.url || ''; } } catch {}
     if (!url) return toast({ small: 'Film', title: 'Filmi ei saanud avada', sub: m[1], ms: 3500 });
     const c = { name: m[1], logo: '', group: 'Filmid', url, id: 'mov:' + m[0], i: -1,
-      vod: { t: m[1], s: m[11] || 0, e: (m[11] || 0) + m[3] * 6e4, d: m[7], img: m[6] || m[5], k: m[0], mov: 1, meta: [m[2] || '', m[4] ? 'IMDb ' + m[4] : ''].filter(Boolean).join(' · ') } };
+      vod: { t: m[1], s: m[11] || 0, e: (m[11] || 0) + m[3] * 6e4, d: m[7], img: m[6] || (m[12] || [])[0] || '', k: m[0], mov: 1, meta: [m[2] || '', m[4] ? 'IMDb ' + m[4] : ''].filter(Boolean).join(' · ') } };
     play(c, true);
   }
 

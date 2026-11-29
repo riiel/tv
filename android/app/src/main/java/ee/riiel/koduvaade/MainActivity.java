@@ -68,7 +68,8 @@ public class MainActivity extends Activity {
                 for (int i = 0; i < arr.length(); i++) {
                     org.json.JSONArray a = arr.getJSONArray(i);
                     list.add(new IptvPlayerActivity.Ch(a.optString(0), a.optString(1), a.optString(2),
-                            a.optString(3), a.optInt(4, i + 1), a.optInt(5, 0) == 1));
+                            a.optString(3), a.optInt(4, i + 1), a.optInt(5, 0) == 1,
+                            a.optString(6, ""), a.optString(7, "")));
                 }
             } catch (Exception e) { return; }
             if (list.isEmpty()) return;

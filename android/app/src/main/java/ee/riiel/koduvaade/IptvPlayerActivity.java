@@ -49,9 +49,10 @@ public class IptvPlayerActivity extends Activity {
 
     /** Üks kanal: nimi, logo, grupp, aadress, number, lemmik. */
     static final class Ch {
-        final String name, logo, group, url; final int num; boolean fav;
-        Ch(String name, String logo, String group, String url, int num, boolean fav) {
+        final String name, logo, group, url, now, next; final int num; boolean fav;
+        Ch(String name, String logo, String group, String url, int num, boolean fav, String now, String next) {
             this.name = name; this.logo = logo; this.group = group; this.url = url; this.num = num; this.fav = fav;
+            this.now = now; this.next = next;
         }
     }
 
@@ -202,6 +203,9 @@ public class IptvPlayerActivity extends Activity {
         Ch c = list.get(index);
         ((TextView) findViewById(R.id.iptv_name)).setText(c.name);
         ((TextView) findViewById(R.id.iptv_sub)).setText("Nr " + c.num + "  ·  " + c.group);
+        TextView now = findViewById(R.id.iptv_now), next = findViewById(R.id.iptv_next);
+        now.setText(c.now); now.setVisibility(c.now.isEmpty() ? View.GONE : View.VISIBLE);
+        next.setText(c.next); next.setVisibility(c.next.isEmpty() ? View.GONE : View.VISIBLE);
         TextView ini = findViewById(R.id.iptv_initials);
         ini.setText(initials(c.name));
         loadLogo(c.logo, findViewById(R.id.iptv_logo), ini);

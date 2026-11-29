@@ -29,6 +29,12 @@
                 android:singleLine="true" android:ellipsize="end"/>
             <TextView android:id="@+id/iptv_sub" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:textColor="#8B949E" android:textSize="15sp"/>
+            <TextView android:id="@+id/iptv_now" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:textColor="#E6EDF3" android:textSize="17sp"
+                android:singleLine="true" android:ellipsize="end" android:visibility="gone"/>
+            <TextView android:id="@+id/iptv_next" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textColor="#8B949E" android:textSize="14sp"
+                android:singleLine="true" android:ellipsize="end" android:visibility="gone"/>
         </LinearLayout>
         <TextView android:id="@+id/iptv_fav" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:background="@drawable/iptv_fav_bg" android:paddingLeft="16dp" android:paddingRight="16dp"

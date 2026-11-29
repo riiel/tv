@@ -5,8 +5,9 @@ import stream from './_iptv-stream.js';
 import epg from './_iptv-epg.js';
 import logos from './_iptv-logos.js';
 import archive from './_iptv-archive.js';
+import vod from './_iptv-vod.js';
 
-const H = { playlist, stream, epg, logos, archive };
+const H = { playlist, stream, epg, logos, archive, vod, vodtest: vod };
 
 export default function handler(req, res) {
   const h = H[req.query.f];

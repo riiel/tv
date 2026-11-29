@@ -229,7 +229,7 @@
     showEmpty('Laen kanaleid…');
     let r, data;
     try {
-      r = await fetch('/api/iptv-playlist?' + qs);
+      r = await fetch('/api/iptv?f=playlist&' + qs);
       data = await r.json();
     } catch (e) {
       return showEmpty('Kanalite laadimine ebaõnnestus. Kontrolli internetti ja proovi uuesti.');
@@ -344,7 +344,7 @@
 
   // ---------- Mängimine ----------
   const isHttpOnHttps = (u) => location.protocol === 'https:' && /^http:/i.test(u);
-  const proxied = (u) => '/api/iptv-stream?u=' + encodeURIComponent(u) + (store.get('pin', '') ? '&pin=' + encodeURIComponent(store.get('pin', '')) : '');
+  const proxied = (u) => '/api/iptv?f=stream&u=' + encodeURIComponent(u) + (store.get('pin', '') ? '&pin=' + encodeURIComponent(store.get('pin', '')) : '');
   const kind = (u) => /\.m3u8?(\?|$)/i.test(u) || /m3u8/i.test(u) ? 'hls' : (/\.(mp4|webm|mkv)(\?|$)/i.test(u) ? 'file' : 'ts');
   const xtreamHls = (u) => /\.ts(\?|$)/i.test(u) ? u.replace(/\.ts(\?|$)/i, '.m3u8$1') : (/\/\d+$/.test(u) ? u + '.m3u8' : null);
 
@@ -486,7 +486,7 @@
   }
   async function loadEpg() {
     try {
-      const r = await fetch('/api/iptv-epg');
+      const r = await fetch('/api/iptv?f=epg');
       if (r.ok) epg = await r.json();
     } catch {}
     renderRows();
@@ -495,7 +495,7 @@
   }
   async function loadLogos() {
     try {
-      const r = await fetch('/api/iptv-logos');
+      const r = await fetch('/api/iptv?f=logos');
       if (!r.ok) return;
       const m = await r.json();
       for (const c of channels) if (!c.logo && m[c.id]) c.logo = m[c.id];

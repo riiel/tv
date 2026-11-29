@@ -1,4 +1,4 @@
-// GET /api/iptv-epg → { "<tvg-id>": [[algusMs, lõppMs, "Saade"], ...], ... }
+// GET /api/iptv?f=epg → { "<tvg-id>": [[algusMs, lõppMs, "Saade"], ...], ... }
 // Telekava järgmiseks ~14 tunniks. Allikad: Telia TV (Eesti kanalid jm) ja Sky UK.
 // Vastus jääb Verceli vahemällu 15 minutiks, nii et allikaid ei koormata.
 import MAP from './_epgmap.js';

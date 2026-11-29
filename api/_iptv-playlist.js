@@ -1,4 +1,4 @@
-// GET /api/iptv-playlist?pin=1234[&url=...][&vod=1]
+// GET /api/iptv?f=playlist&pin=1234[&url=...][&vod=1]
 // Laeb M3U playlisti serveris (CORS-i ja http/https probleemide vältimiseks),
 // teeb sellest kompaktse JSON-i ja pakib gzip-iga.
 // Allikas: ?url=... → Verceli IPTV_M3U_URL → oma nimekiri (_kanalid.js) + võti IPTV_AUTH.

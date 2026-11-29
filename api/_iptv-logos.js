@@ -1,4 +1,4 @@
-// GET /api/iptv-logos → { "<tvg-id>": "https://...logo.png", ... }
+// GET /api/iptv?f=logos → { "<tvg-id>": "https://...logo.png", ... }
 // Logod tulevad avalikust iptv-org kanalite andmebaasist. Vahemälus nädal aega.
 import TEMPLATE from './_kanalid.js';
 import MAP from './_epgmap.js';

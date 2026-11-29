@@ -1,4 +1,4 @@
-// GET /api/iptv-stream?u=<voo aadress>&pin=1234
+// GET /api/iptv?f=stream&u=<voo aadress>&pin=1234
 // HLS-proksi veebilehe jaoks: https-lehel ei tohi brauser laadida http-voogu
 // ja paljud IPTV serverid ei luba CORS-i. Playlistid (.m3u8) kirjutatakse ümber nii,
 // et ka segmendid tulevad läbi selle proksi.
@@ -13,7 +13,7 @@ function rewrite(text, base, pin) {
   const wrap = (ref) => {
     let abs;
     try { abs = new URL(ref, base).href; } catch { return ref; }
-    return '/api/iptv-stream?u=' + encodeURIComponent(abs) + p;
+    return '/api/iptv?f=stream&u=' + encodeURIComponent(abs) + p;
   };
   return text.split(/\r?\n/).map((line) => {
     const t = line.trim();

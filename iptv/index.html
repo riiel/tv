@@ -385,7 +385,7 @@
   <div class="gtop">
     <img class="gimg" id="gImg" alt="">
     <div class="gtx"><span class="gch" id="gCh"></span><b id="gTitle"></b><span class="gtm" id="gTime"></span><p id="gDesc"></p></div>
-    <div class="gday"><button class="iconbtn" id="gPrevDay" title="Eelmine päev"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><span id="gDay">Täna</span><button class="iconbtn" id="gNextDay" title="Järgmine päev"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button></div>
+    <div class="gday"><button class="iconbtn" id="gPrevDay" title="Eelmine päev"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><span id="gDay">Täna</span><button class="iconbtn" id="gNextDay" title="Järgmine päev"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button><button class="btn" id="gNow" style="padding:8px 14px;font-size:14px">Nüüd</button></div>
     <button class="iconbtn gclose" id="gClose" title="Sulge"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
   </div>
   <div class="gbody" id="gBody"><div class="gin" id="gIn"></div></div>
@@ -1337,6 +1337,14 @@
     play(v, true);
   }
   $('gPrevDay').addEventListener('click', () => showDay(gDay - 1, 'keep'));
+  $('gNow').addEventListener('click', () => showDay(0, 'now'));
+  // Hiirerattaga kerib ajas (vasak-parem), Shiftiga kanalite vahel
+  $('gBody').addEventListener('wheel', (e) => {
+    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    if (e.target.closest('.gch2')) return;      // kanalite tulbal kerib tavaliselt üles-alla
+    e.preventDefault();
+    $('gBody').scrollLeft += e.deltaY * 1.5;
+  }, { passive: false });
   $('gNextDay').addEventListener('click', () => showDay(gDay + 1, 'keep'));
   $('gClose').addEventListener('click', closeGuide);
 

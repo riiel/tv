@@ -1308,7 +1308,7 @@
     const pic = p && p[4];
     const lg = c.logo ? `<img src="${esc(location.protocol === 'https:' ? c.logo.replace(/^http:/, 'https:') : c.logo)}" alt="" onerror="this.remove()">` : esc(c.name);
     let th;
-    if (pic) th = `<div class="th"><img class="pic" src="${esc(pic)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('nopic');this.remove()"><span class="clogo">${lg}</span>`;
+    if (pic) th = `<div class="th"><img class="pic" src="${esc(pic)}" data-l="${esc(c.logo ? (location.protocol === 'https:' ? c.logo.replace(/^http:/, 'https:') : c.logo) : '')}" alt="" loading="lazy" onerror="picFail(this)"><span class="clogo">${lg}</span>`;
     else th = `<div class="th nopic">${c.logo ? `<img class="big" src="${esc(location.protocol === 'https:' ? c.logo.replace(/^http:/, 'https:') : c.logo)}" alt="" onerror="this.remove()">` : `<span class="bigt">${esc(c.name.slice(0, 3))}</span>`}`;
     if (opts.soon && p) th += `<span class="when">${opts.rem ? '🔔 ' + dayShort(p[0]) + ' ' : ''}${hhmm(p[0])}</span>`;
     if (p && p[0] <= now && now < p[1]) th += `<span class="pb"><i style="width:${Math.round((now - p[0]) / (p[1] - p[0]) * 100)}%"></i></span>`;
@@ -1834,7 +1834,9 @@
   function vodCard(v, c) {
     if (/^(jup|mov):/.test(v.id)) {
       const pct = Math.max(2, Math.round(v.pos / v.dur * 100)), mv = /^mov:/.test(v.id);
-      return `<div class="card" data-vod="${esc(v.k)}"><div class="th${v.img ? '' : ' nopic'}">${v.img ? `<img class="pic" src="${esc(v.img)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('nopic');this.remove()">` : `<span class="bigt">${mv ? 'FILM' : 'ERR'}</span>`}<span class="jb">${mv ? 'FILM' : 'JUPITER'}</span><span class="pb"><i style="width:${pct}%"></i></span></div><div class="ct">${esc(v.t)}</div><div class="cs">${mv ? 'Film' : 'ERR Jupiter'} · jätka ${tfmt(v.pos)}</div></div>`;
+      const mm = mv && movData && movData.m.find(x => x[0] === v.k);
+      const ims = [...new Set((mm ? [mm[6], ...(mm[12] || []), mm[5]] : [v.img]).filter(Boolean))];
+      return `<div class="card" data-vod="${esc(v.k)}"><div class="th${ims.length ? '' : ' nopic'}">${ims.length ? `<img class="pic" src="${esc(ims[0])}" data-a="${esc(ims.slice(1).join(' '))}" alt="" loading="lazy" onerror="imgAlt(this)">` : `<span class="bigt">${mv ? 'FILM' : 'ERR'}</span>`}<span class="jb">${mv ? 'FILM' : 'JUPITER'}</span><span class="pb"><i style="width:${pct}%"></i></span></div><div class="ct">${esc(v.t)}</div><div class="cs">${mv ? 'Film' : 'ERR Jupiter'} · jätka ${tfmt(v.pos)}</div></div>`;
     }
     let h = cardHtml(c, [v.s, v.e, v.t, v.d, v.img], {});
     const pct = Math.max(2, Math.round(v.pos / v.dur * 100));
@@ -2082,6 +2084,13 @@
   }
 
   // --- Filmid (AmazerTV) ---
+  // Saate pilt ei avane → kanali logo suurelt
+  window.picFail = (el) => {
+    const th = el.parentNode, l = el.dataset.l;
+    th.classList.add('nopic');
+    if (l) { el.dataset.l = ''; el.className = 'big'; el.onerror = () => el.remove(); el.src = l; const cl = th.querySelector('.clogo'); if (cl) cl.remove(); }
+    else el.remove();
+  };
   window.imgAlt = (el) => {
     const a = (el.dataset.a || '').split(' ').filter(Boolean);
     if (a.length) { el.dataset.a = a.slice(1).join(' '); el.src = a[0]; }

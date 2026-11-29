@@ -61,3 +61,11 @@ export function parseM3U(text, { includeVod = false } = {}) {
   }
   return out;
 }
+
+// Täiskasvanute kanalid: nähtavad ainult õige lapselukukoodiga (?apin=...).
+// Kood on Verceli muutujas IPTV_ADULT_PIN (kui seda pole, siis IPTV_PIN).
+export const ADULT = /täiskasvan|adult|xxx|18\+/i;
+export function adultOk(req) {
+  const need = process.env.IPTV_ADULT_PIN || process.env.IPTV_PIN;
+  return !!need && String((req.query && req.query.apin) || '') === String(need);
+}

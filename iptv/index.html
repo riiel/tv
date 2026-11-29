@@ -197,6 +197,19 @@
   </section>
 </div>
 
+<div class="modal" id="lockModal">
+  <div class="box" style="width:min(420px,100%)">
+    <h3>Lukus grupp</h3>
+    <p>Täiskasvanute kanalite nägemiseks sisesta kood. Lukk läheb tagasi peale, kui leht uuesti avatakse.</p>
+    <input id="lockPin" type="password" inputmode="numeric" autocomplete="off" placeholder="Kood" style="width:100%;background:var(--panel2);border:2px solid var(--line);border-radius:10px;padding:12px;color:var(--text);font-size:22px;letter-spacing:.3em;outline:none">
+    <p id="lockErr" style="color:#f85149;margin:10px 0 0;min-height:20px"></p>
+    <div class="row">
+      <button class="btn" id="lockCancel">Loobu</button>
+      <button class="btn pri" id="lockOk">Ava</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="modal">
   <div class="box">
     <h3>IPTV seaded</h3>
@@ -206,7 +219,6 @@
     <label for="sUrl">M3U playlisti link (valikuline)</label>
     <input id="sUrl" type="url" placeholder="http://..." autocomplete="off">
     <label class="chk"><input id="sVod" type="checkbox"> Näita ka filme ja sarju (VOD)</label>
-    <label class="chk"><input id="sAdult" type="checkbox"> Näita täiskasvanute kanaleid (ainult selles seadmes)</label>
     <div class="row">
       <button class="btn" id="sCancel">Loobu</button>
       <button class="btn pri" id="sSave">Salvesta</button>
@@ -218,6 +230,8 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const ADULT = /täiskasvan|adult|xxx|18\+/i;
+  const LOCK = '<svg viewBox="0 0 24 24" style="width:16px;height:16px"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  let adultPin = '', adultLocked = false;   // kood on ainult mälus: leht uuesti avades on grupp jälle lukus
   const APP = (window.KoduvaadeApp && typeof KoduvaadeApp.playIptv === 'function') ? KoduvaadeApp : null;
   const store = {
     get(k, d) { try { const v = localStorage.getItem('iptv.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -247,6 +261,7 @@
     if (pin) qs.set('pin', pin);
     if (url) qs.set('url', url);
     if (vod) qs.set('vod', '1');
+    if (adultPin) qs.set('apin', adultPin);
     showEmpty('Laen kanaleid…');
     let r, data;
     try {
@@ -259,8 +274,10 @@
     if (data.error === 'nourl') { showEmpty('Playlisti link puudub. Lisa see seadetes või Vercelis (IPTV_M3U_URL).'); return openSettings(); }
     if (!r.ok) return showEmpty('Playlisti ei saanud kätte (' + (data.error || r.status) + ').');
     channels = data.ch.map((c, i) => ({ name: c[0], logo: c[1], group: c[2], url: c[3], id: c[4], i }));
-    // Täiskasvanute kanalid on vaikimisi peidus (seadetes saab sisse lülitada, iga seade eraldi)
-    if (!store.get('adult', false)) channels = channels.filter(c => !ADULT.test(c.group));
+    // Täiskasvanute kanalid tulevad serverist ainult õige koodiga
+    adultLocked = !!data.locked;
+    const wrong = !!adultPin && !data.adult;
+    if (wrong) adultPin = '';
     buildGroups();
     loadEpg(); loadLogos();
     const last = store.get('last', '');
@@ -272,6 +289,7 @@
       $('iName').textContent = lastCh.name;
       $('iSub').textContent = 'Viimati vaadatud — vajuta OK, et mängida.';
     }
+    return { wrong };
   }
 
   function buildGroups() {
@@ -282,9 +300,11 @@
     }
     groups = [
       { key: '__fav', name: 'Lemmikud', items: null },
-      { key: '__all', name: 'Kõik kanalid', items: channels },
-      ...[...map].map(([k, items]) => ({ key: 'g:' + k, name: k, items }))
+      { key: '__all', name: 'Kõik kanalid', items: channels.filter(c => !ADULT.test(c.group)) },
+      ...[...map].map(([k, items]) => ({ key: 'g:' + k, name: k, items })),
+      ...(adultLocked ? [{ key: '__lock', name: 'Täiskasvanud', items: [], locked: true }] : [])
     ];
+    if (curGroup === '__lock' || (!adultPin && /^g:/.test(curGroup) && ADULT.test(curGroup))) curGroup = '__all';
     if (!groups.some(g => g.key === curGroup)) curGroup = favs.size ? '__fav' : '__all';
     gsel = groups.findIndex(g => g.key === curGroup);
   }
@@ -298,7 +318,7 @@
     const g = groups.find(x => x.key === curGroup) || groups[1];
     const q = $('q').value.trim().toLowerCase();
     let items = groupItems(g);
-    if (q) items = channels.filter(c => c.name.toLowerCase().includes(q));
+    if (q) items = channels.filter(c => c.name.toLowerCase().includes(q) && (!ADULT.test(c.group) || ADULT.test(g.name)));
     view = items;
     if (sel >= view.length) sel = Math.max(0, view.length - 1);
     $('ctitle').textContent = q ? 'Otsing' : g.name;
@@ -312,7 +332,7 @@
 
   function renderGroups() {
     $('groups').innerHTML = groups.map((g, i) => {
-      const n = g.key === '__fav' ? favs.size : g.items.length;
+      const n = g.locked ? LOCK : g.key === '__fav' ? favs.size : g.items.length;
       return `<div class="grp${g.key === curGroup ? ' on' : ''}${i === gsel ? ' sel' : ''}" data-i="${i}">${esc(g.name)}<span class="cnt">${n}</span></div>`;
     }).join('');
     const s = $('groups').querySelector('.sel');
@@ -507,7 +527,7 @@
   }
   async function loadEpg() {
     try {
-      const r = await fetch('/api/iptv?f=epg');
+      const r = await fetch('/api/iptv?f=epg' + (adultPin ? '&apin=' + encodeURIComponent(adultPin) : ''));
       if (r.ok) epg = await r.json();
     } catch {}
     renderRows();
@@ -625,6 +645,7 @@
 
   // ---------- Pult / klaviatuur ----------
   addEventListener('keydown', (e) => {
+    if ($('lockModal').classList.contains('show')) return;
     if ($('modal').classList.contains('show')) {
       if (e.key === 'Escape') closeSettings();
       return;
@@ -671,7 +692,9 @@
   });
 
   function pickGroup(i) {
-    gsel = i; curGroup = groups[i].key; store.set('group', curGroup);
+    if (groups[i].locked) { gsel = i; openLock(); return; }
+    gsel = i; curGroup = groups[i].key;
+    if (!ADULT.test(groups[i].name)) store.set('group', curGroup);
     $('q').value = ''; sel = 0; list.scrollTop = 0; render();
   }
 
@@ -701,12 +724,44 @@
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && zone === 'full') exitFull(); });
   addEventListener('resize', () => { if (view.length) { spacer.style.height = view.length * rowH() + 'px'; renderRows(); } });
 
+  // ---------- Lapselukk ----------
+  function openLock() {
+    $('lockPin').value = ''; $('lockErr').textContent = '';
+    $('lockModal').classList.add('show');
+    setTimeout(() => $('lockPin').focus(), 50);
+  }
+  function closeLock() { $('lockModal').classList.remove('show'); setZone('groups'); }
+  async function tryUnlock() {
+    const v = $('lockPin').value.trim();
+    if (!v) return;
+    adultPin = v;
+    $('lockErr').textContent = 'Kontrollin…';
+    const r = await load();
+    if (r && r.wrong) { $('lockErr').textContent = 'Vale kood.'; $('lockPin').value = ''; $('lockPin').focus(); return; }
+    $('lockModal').classList.remove('show');
+    const gi = groups.findIndex(g => ADULT.test(g.name) && !g.locked);
+    if (gi >= 0) { pickGroup(gi); setZone('list'); }
+  }
+  $('lockOk').addEventListener('click', tryUnlock);
+  $('lockCancel').addEventListener('click', closeLock);
+  $('lockPin').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); tryUnlock(); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); $('lockOk').focus(); }
+  });
+  $('lockModal').addEventListener('keydown', (e) => {
+    const f = [$('lockPin'), $('lockCancel'), $('lockOk')];
+    const i = f.indexOf(document.activeElement);
+    if (e.key === 'ArrowRight' && i > 0) { e.preventDefault(); f[Math.min(2, i + 1)].focus(); }
+    if (e.key === 'ArrowLeft' && i > 1) { e.preventDefault(); f[i - 1].focus(); }
+    if (e.key === 'ArrowUp' && i > 0) { e.preventDefault(); $('lockPin').focus(); }
+    if (e.key === 'Escape') closeLock();
+  });
+
   // ---------- Seaded ----------
   function openSettings() {
     $('sPin').value = store.get('pin', '');
     $('sUrl').value = store.get('url', '');
     $('sVod').checked = store.get('vod', false);
-    $('sAdult').checked = store.get('adult', false);
     $('modal').classList.add('show');
     setTimeout(() => $('sPin').focus(), 50);
   }
@@ -717,7 +772,6 @@
     store.set('pin', $('sPin').value.trim());
     store.set('url', $('sUrl').value.trim());
     store.set('vod', $('sVod').checked);
-    store.set('adult', $('sAdult').checked);
     closeSettings(); load();
   });
   // Pulgaga liikumine seadete aknas

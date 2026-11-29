@@ -3,7 +3,7 @@
 // teeb sellest kompaktse JSON-i ja pakib gzip-iga.
 // Allikas: ?url=... → Verceli IPTV_M3U_URL → oma nimekiri (_kanalid.js) + võti IPTV_AUTH.
 import { gzipSync } from 'zlib';
-import { UA, checkPin, safeUrl, parseM3U } from './_iptv.js';
+import { UA, checkPin, safeUrl, parseM3U, ADULT, adultOk } from './_iptv.js';
 import TEMPLATE from './_kanalid.js';
 
 export default async function handler(req, res) {
@@ -28,8 +28,13 @@ export default async function handler(req, res) {
   }
   if (!text.includes('#EXTINF')) return res.status(502).json({ error: 'notm3u' });
 
-  const ch = parseM3U(text, { includeVod: req.query.vod === '1' });
-  const body = gzipSync(Buffer.from(JSON.stringify({ n: ch.length, ch })));
+  let ch = parseM3U(text, { includeVod: req.query.vod === '1' });
+  // Täiskasvanute grupp ainult õige koodiga; muidu ainult teade, et lukus grupp on olemas
+  const hasAdult = ch.some(c => ADULT.test(c[2]));
+  const unlocked = hasAdult && adultOk(req);
+  if (hasAdult && !unlocked) ch = ch.filter(c => !ADULT.test(c[2]));
+  if (req.query.apin && !unlocked) res.setHeader('X-Adult', 'wrong');
+  const body = gzipSync(Buffer.from(JSON.stringify({ n: ch.length, ch, locked: hasAdult && !unlocked, adult: unlocked })));
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Content-Encoding', 'gzip');
   res.setHeader('Cache-Control', 'private, max-age=600');

@@ -2,6 +2,12 @@
 // Telekava järgmiseks ~14 tunniks. Allikad: Telia TV (Eesti kanalid jm) ja Sky UK.
 // Vastus jääb Verceli vahemällu 15 minutiks, nii et allikaid ei koormata.
 import MAP from './_epgmap.js';
+import TEMPLATE from './_kanalid.js';
+import { ADULT, adultOk } from './_iptv.js';
+
+// Täiskasvanute kanalite id-d (nende kava näidatakse ainult koodiga)
+const ADULT_IDS = new Set(TEMPLATE.split('\n').filter(l => l.startsWith('#EXTINF') && ADULT.test((l.match(/group-title="([^"]*)"/) || [])[1] || ''))
+  .map(l => (l.match(/tvg-id="([^"]*)"/) || [])[1]));
 
 const BACK = 3 * 3600e3, AHEAD = 14 * 3600e3;
 
@@ -126,6 +132,7 @@ export default async function handler(req, res) {
   await Promise.all([telia(now, out).catch(() => {}), sky(now, out).catch(() => {})]);
   const dbg = [];
   await amazer(out, dbg).catch(() => {});
+  if (!adultOk(req)) for (const id of Object.keys(out)) if (ADULT_IDS.has(id)) delete out[id];
   if (req.query.debug) return res.status(200).json({ amazer: dbg, channels: Object.keys(out).length });
   for (const id of Object.keys(out)) {
     const seen = new Set();

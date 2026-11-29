@@ -9,6 +9,7 @@
   <script src="https://cdn.jsdelivr.net/npm/d3-array@3/dist/d3-array.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/d3-geo@3/dist/d3-geo.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+  <script src="/iptv/tvmatch.js"></script>
   <style>
     /* VAIKIMISI TEEMA: MIDNIGHT INDIGO */
     :root, [data-theme="indigo"] {
@@ -1163,6 +1164,7 @@
       x: '<path d="M18 6 6 18M6 6l12 12"/>',
       music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
       sunset: '<path d="M12 10V2M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M16 6l-4 4-4-4M16 18a4 4 0 0 0-8 0"/>',
+      tv: '<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M8 2l4 4 4-4M10 10l4 2.5-4 2.5z"/>',
       trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
       alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>'
     };
@@ -2782,12 +2784,13 @@
       $('alert-count').textContent = alertList.length > 1 ? `${alertIndex + 1}/${alertList.length}` : '';
       // Spordihoiatusele saab vajutada (ka puldiga): avab spordilehe
       const pill = $('alert-pill');
-      pill.classList.toggle('clickable', a.action === 'sport');
-      if (a.action === 'sport') { pill.setAttribute('role', 'button'); pill.tabIndex = 0; }
+      pill.classList.toggle('clickable', a.action === 'sport' || a.action === 'tv');
+      if (a.action === 'sport' || a.action === 'tv') { pill.setAttribute('role', 'button'); pill.tabIndex = 0; }
       else { pill.removeAttribute('role'); pill.removeAttribute('tabindex'); }
     }
     $('alert-pill').addEventListener('click', () => {
       const a = alertList[alertIndex % Math.max(1, alertList.length)];
+      if (a && a.action === 'tv' && a.tv && window.TVMatch) { location.href = TVMatch.link(a.tv); return; }
       if (a && a.action === 'sport' && typeof showSport === 'function') showSport(true);
     });
 
@@ -2827,16 +2830,24 @@
           if (today < e.date || today > e.end) continue;
           const color = SPORT_COLOR[e.team] || '#58a6ff';
           if (e.score) out.push({ prio: 34, color, icon: 'trophy', action: 'sport', text: `${e.title}: Tänak ${e.score}` });
-          else out.push({ prio: 60, color, icon: 'trophy', action: 'sport', text: today === e.date ? `Täna algab ${e.title} (WRC)` : `WRC: ${e.title} käib` });
+          else {
+            const m = window.TVMatch ? TVMatch.find(e, now, TVE) : null;
+            out.push({ prio: m ? 70 : 60, color, icon: m ? 'tv' : 'trophy', action: m ? 'tv' : 'sport', tv: m && m.id,
+              text: m ? `WRC praegu TV-s: ${m.name}` : today === e.date ? `Täna algab ${e.title} (WRC)` : `WRC: ${e.title} käib` });
+          }
           continue;
         }
         if (e.date !== today || !e.title) continue;
         const color = SPORT_COLOR[e.team] || '#58a6ff';
         const start = e.time ? Date.parse(`${e.date}T${e.time}:00${tallinnOffset(e.date)}`) : NaN;
         const end = start + (SPORT_DUR[e.team] || 120) * 60000;
+        // Kui mäng on IPTV kavas, vajutus avab kohe õige kanali
+        const m = Number.isFinite(start) && window.TVMatch ? TVMatch.find(e, start, TVE) : null;
+        const tvx = m ? { action: 'tv', tv: m.id, icon: 'tv' } : {};
+        const on = m ? ` · ${m.name}` : '';
         if (e.score) out.push({ prio: 34, color, icon: 'trophy', action: 'sport', text: `Tulemus: ${e.title} ${e.score}` });
-        else if (Number.isFinite(start) && now >= start && now < end) out.push({ prio: 88, color, icon: 'trophy', action: 'sport', text: `Käib praegu: ${e.title}` });
-        else if (!Number.isFinite(start) || now < start) out.push({ prio: 46, color, icon: 'trophy', action: 'sport', text: `Täna${e.time ? ' kell ' + e.time : ''}: ${e.title}` });
+        else if (Number.isFinite(start) && now >= start && now < end) out.push({ prio: 88, color, icon: 'trophy', action: 'sport', text: `Käib praegu: ${e.title}${on}`, ...tvx });
+        else if (!Number.isFinite(start) || now < start) out.push({ prio: 46, color, icon: 'trophy', action: 'sport', text: `Täna${e.time ? ' kell ' + e.time : ''}: ${e.title}${on}`, ...tvx });
       }
       return out;
     }
@@ -2844,8 +2855,24 @@
     setInterval(loadSportEvents, 10 * 60 * 1000);
     setInterval(updateAlerts, 60 * 1000);   // "täna" -> "käib praegu" õigel minutil
 
+    // --- PRAEGU TV-s: IPTV lemmikkanalite praegune saade (lemmikud märgitakse /iptv/ lehel) ---
+    var TVE = {};
+    function loadTvGuide() { if (window.TVMatch) TVMatch.load().then(x => { TVE = x || {}; updateAlerts(); }); }
+    setTimeout(loadTvGuide, 3000);
+    setInterval(loadTvGuide, 10 * 60 * 1000);
+    function tvAlerts() {
+      let favs = [];
+      try { favs = JSON.parse(localStorage.getItem('iptv.favInfo') || '[]') || []; } catch (e) {}
+      const now = Date.now(), out = [];
+      for (const f of favs.slice(0, 3)) {
+        const p = (TVE[f.id] || []).find(x => x[0] <= now && now < x[1]);
+        if (p) out.push({ prio: 12, color: '#58a6ff', icon: 'tv', action: 'tv', tv: f.id, text: `${f.name}: ${p[2]}` });
+      }
+      return out;
+    }
+
     function updateAlerts() {
-      alertList = [...sportAlerts(), ...auroraAlerts(), ...weatherAlerts, ...electricityAlerts()].sort((a, b) => b.prio - a.prio);
+      alertList = [...sportAlerts(), ...auroraAlerts(), ...weatherAlerts, ...electricityAlerts(), ...tvAlerts()].sort((a, b) => b.prio - a.prio);
       showAlert();
     }
 

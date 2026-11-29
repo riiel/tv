@@ -352,7 +352,7 @@
     const wrong = !!adultPin && !data.adult;
     if (wrong) adultPin = '';
     buildGroups();
-    loadEpg(); loadLogos();
+    loadEpg(); loadLogos(); saveFavInfo();
     const last = store.get('last', '');
     const lastCh = channels.find(c => c.url === last);
     render();
@@ -362,8 +362,20 @@
       $('iName').textContent = lastCh.name;
       $('iSub').textContent = 'Viimati vaadatud — vajuta OK, et mängida.';
     }
+    // Link spordilehelt / koduvaatest: /iptv/?ch=<kanal> → mängi see kanal kohe
+    const want = new URLSearchParams(location.search).get('ch');
+    if (want && !wantDone) {
+      wantDone = true;
+      try { history.replaceState(history.state, '', location.pathname); } catch {}
+      const c = channels.find(x => x.id === want);
+      if (c) {
+        const ix = view.indexOf(c); if (ix >= 0) { sel = ix; scrollToSel(); }
+        setTimeout(() => play(c, true), 300);
+      }
+    }
     return { wrong };
   }
+  let wantDone = false;
 
   function buildGroups() {
     const map = new Map();
@@ -512,7 +524,7 @@
   window.iptvFromApp = (str) => {
     let d; try { d = JSON.parse(str); } catch { return; }
     for (const [url, on] of Object.entries(d.fav || {})) on ? favs.add(url) : favs.delete(url);
-    store.set('favs', [...favs]);
+    store.set('favs', [...favs]); saveFavInfo();
     const c = channels.find(x => x.url === d.last);
     if (c) {
       playing = c; store.set('last', c.url); updateInfo(c);
@@ -697,10 +709,12 @@
     osdIdx = cbs().indexOf(b); act(b.dataset.a);
   });
   stage.addEventListener('mousemove', () => { if (zone === 'full') showOsd(); });
+  // Koduvaade loeb lemmikute nimed ja id-d ("Praegu TV-s")
+  function saveFavInfo() { store.set('favInfo', channels.filter(c => favs.has(c.url) && !ADULT.test(c.group)).map(c => ({ id: c.id, name: c.name }))); }
   function toggleFav() {
     if (!playing) return;
     favs.has(playing.url) ? favs.delete(playing.url) : favs.add(playing.url);
-    store.set('favs', [...favs]);
+    store.set('favs', [...favs]); saveFavInfo();
     updateFavBtn(); renderGroups(); renderRows();
     showOsd();
   }

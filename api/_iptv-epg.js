@@ -150,6 +150,13 @@ export default async function handler(req, res) {
       .filter(p => p[1] > now - 3600e3 && p[0] < now + AHEAD && !seen.has(p[0]) && seen.add(p[0]))
       .sort((a, b) => a[0] - b[0]);
   }
+  // Kanalite nimed (spordilehe ja koduvaate jaoks, mis playlisti ei loe)
+  out.__names = {};
+  for (const l of TEMPLATE.split('\n')) {
+    if (!l.startsWith('#EXTINF')) continue;
+    const id = (l.match(/tvg-id="([^"]*)"/) || [])[1];
+    if (id && !ADULT_IDS.has(id)) out.__names[id] = l.slice(l.lastIndexOf(',') + 1).trim();
+  }
   res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=3600');
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.status(200).json(out);

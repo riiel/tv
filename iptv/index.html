@@ -1280,7 +1280,7 @@
   }
   function closeGuide() { $('guide').classList.remove('show'); setZone(homeOpen ? 'home' : 'list'); if (homeOpen) markHome(); }
   function gEl() { return $('gIn').querySelector(`.gp[data-r="${gRow}"][data-p="${gCol}"]`); }
-  function gFocus(center) {
+  function gFocus(center, noScroll) {
     $('gIn').querySelectorAll('.gp.sel').forEach(x => x.classList.remove('sel'));
     const el = gEl(); if (!el) return;
     el.classList.add('sel');
@@ -1291,6 +1291,7 @@
     $('gTime').textContent = p[2] === 'Kava puudub' ? '' : `${hhmm(p[0])}–${hhmm(p[1])}${state}`;
     $('gDesc').textContent = p[3] || '';
     if (p[4]) { $('gImg').src = p[4]; $('gImg').style.display = ''; } else { $('gImg').removeAttribute('src'); $('gImg').style.display = 'none'; }
+    if (noScroll) return;
     // Keri nii, et valitud saade oleks nähtav (kanalitulba ja ajarea taga mitte)
     const b = $('gBody');
     const x0 = el.offsetLeft, x1 = x0 + el.offsetWidth, y0 = el.parentNode.offsetTop, y1 = y0 + 64;
@@ -1336,6 +1337,17 @@
     if (APP) return playInApp(v);
     play(v, true);
   }
+  // Hiirega: kursor näitab saate infot, klõps paneb kohe mängima
+  $('gIn').addEventListener('click', (e) => {
+    const el = e.target.closest('.gp'); if (!el) return;
+    gRow = +el.dataset.r; gCol = +el.dataset.p; gFocus(false, true);
+    gPlay();
+  });
+  let gHover = null;
+  $('gIn').addEventListener('mouseover', (e) => {
+    const el = e.target.closest('.gp'); if (!el || el === gHover) return;
+    gHover = el; gRow = +el.dataset.r; gCol = +el.dataset.p; gFocus(false, true);
+  });
   $('gPrevDay').addEventListener('click', () => showDay(gDay - 1, 'keep'));
   $('gNow').addEventListener('click', () => showDay(0, 'now'));
   // Hiirerattaga kerib ajas (vasak-parem), Shiftiga kanalite vahel

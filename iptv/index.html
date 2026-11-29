@@ -163,12 +163,13 @@
 <div class="modal" id="modal">
   <div class="box">
     <h3>IPTV seaded</h3>
-    <p>Kui playlisti link on Vercelis seatud (IPTV_M3U_URL), piisab ainult PIN-ist. Linki saad siia panna ka ainult selle seadme jaoks.</p>
+    <p>Kanalid tulevad sinu lehelt, siia piisab PIN-ist. Teise playlisti lingi saad panna ainult selle seadme jaoks.</p>
     <label for="sPin">PIN</label>
     <input id="sPin" type="password" inputmode="numeric" autocomplete="off">
     <label for="sUrl">M3U playlisti link (valikuline)</label>
     <input id="sUrl" type="url" placeholder="http://..." autocomplete="off">
     <label class="chk"><input id="sVod" type="checkbox"> Näita ka filme ja sarju (VOD)</label>
+    <label class="chk"><input id="sAdult" type="checkbox"> Näita täiskasvanute kanaleid (ainult selles seadmes)</label>
     <div class="row">
       <button class="btn" id="sCancel">Loobu</button>
       <button class="btn pri" id="sSave">Salvesta</button>
@@ -179,6 +180,7 @@
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
+  const ADULT = /täiskasvan|adult|xxx|18\+/i;
   const APP = (window.KoduvaadeApp && typeof KoduvaadeApp.playIptv === 'function') ? KoduvaadeApp : null;
   const store = {
     get(k, d) { try { const v = localStorage.getItem('iptv.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -220,6 +222,8 @@
     if (data.error === 'nourl') { showEmpty('Playlisti link puudub. Lisa see seadetes või Vercelis (IPTV_M3U_URL).'); return openSettings(); }
     if (!r.ok) return showEmpty('Playlisti ei saanud kätte (' + (data.error || r.status) + ').');
     channels = data.ch.map((c, i) => ({ name: c[0], logo: c[1], group: c[2], url: c[3], id: c[4], i }));
+    // Täiskasvanute kanalid on vaikimisi peidus (seadetes saab sisse lülitada, iga seade eraldi)
+    if (!store.get('adult', false)) channels = channels.filter(c => !ADULT.test(c.group));
     buildGroups();
     const last = store.get('last', '');
     const lastCh = channels.find(c => c.url === last);
@@ -562,6 +566,7 @@
     $('sPin').value = store.get('pin', '');
     $('sUrl').value = store.get('url', '');
     $('sVod').checked = store.get('vod', false);
+    $('sAdult').checked = store.get('adult', false);
     $('modal').classList.add('show');
     setTimeout(() => $('sPin').focus(), 50);
   }
@@ -572,6 +577,7 @@
     store.set('pin', $('sPin').value.trim());
     store.set('url', $('sUrl').value.trim());
     store.set('vod', $('sVod').checked);
+    store.set('adult', $('sAdult').checked);
     closeSettings(); load();
   });
   // Pulgaga liikumine seadete aknas

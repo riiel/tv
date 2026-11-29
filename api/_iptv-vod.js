@@ -56,7 +56,15 @@ export default async function handler(req, res) {
       out.liveKeys = {};
       for (const c of data || []) {
         const p = (c.programs || []).find(x => Date.parse(x.startTime) <= now && now < Date.parse(x.endTime));
-        if (p && ['etv', 'kanal2', 'tv3', 'eestikanal'].includes(c.id)) out.liveKeys[c.id] = { key: !!p.publicViewKey, dvrSupport: c.dvrSupport, fields: Object.keys(p).join(',') };
+        if (p && ['etv', 'kanal2', 'tv3', 'eestikanal'].includes(c.id)) {
+          const o = out.liveKeys[c.id] = { key: !!p.publicViewKey, rec: p.isRecorded, min: Math.round((now - Date.parse(p.startTime)) / 6e4) };
+          // Kas jooksva saate salvestus on juba mängitav (algusest vaatamine)?
+          if (p.publicViewKey) {
+            const sv = await streamUrl(p.publicViewKey, a);
+            const u = sv.json && (sv.json.url || sv.json.streamUrl);
+            o.post = sv.status; o.pl = u ? await info(u) : null;
+          }
+        }
       }
     } catch (e) { out.guideErr = String(e.message || e); }
     return res.status(200).json(out);

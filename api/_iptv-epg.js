@@ -75,10 +75,32 @@ async function sky(now, out) {
   }
 }
 
+// AmazerTV enda kava: ainult praegune ja järgmine saade, aga katab kanaleid,
+// mida Telia/Sky ei kata (nt Duo7). Kanalite id-d on samad mis playlistis.
+async function amazer(out) {
+  const auth = (process.env.IPTV_AUTH || '').trim().replace(/^\?/, '');
+  const base = 'https://www.amazertv.com/api/channelsShowsList';
+  const hdr = { Referer: 'https://www.amazertv.com/', Accept: 'application/json' };
+  let data = await getJson(base, hdr);
+  if (!Array.isArray(data) && auth) data = await getJson(base + '?' + auth, hdr);
+  if (!Array.isArray(data)) return;
+  for (const row of data) {
+    const id = row && row.channel && row.channel.id;
+    if (!id || (out[id] && out[id].length)) continue;   // Telia/Sky kava on pikem, see jääb eelisele
+    const list = [];
+    for (const p of [row.program, row.nextProgram]) {
+      const s = p && Date.parse(p.startTime), e = p && Date.parse(p.endTime);
+      if (s && e && p.name) list.push([s, e, p.name]);
+    }
+    if (list.length) out[id] = list;
+  }
+}
+
 export default async function handler(req, res) {
   const now = Date.now();
   const out = {};
   await Promise.all([telia(now, out).catch(() => {}), sky(now, out).catch(() => {})]);
+  await amazer(out).catch(() => {});
   for (const id of Object.keys(out)) {
     const seen = new Set();
     out[id] = out[id]

@@ -13,7 +13,7 @@ const clean = (v, d = 0) => {
 export default async function handler(req, res) {
   const a = auth();
   const out = {};
-  for (const path of ['/api/movies?limit=3&offset=0&programName=&sortBy=added', '/api/genres', '/api/movies/genres', '/api/vod/movies?limit=3']) {
+  for (const path of ['/api/guide/movies?limit=2&offset=0&programName=&sortBy=added', '/api/guide/genres', '/api/genres']) {
     try {
       const r = await fetch('https://www.amazertv.com' + path, { headers: HDR(a.token) });
       const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch {}

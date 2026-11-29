@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/iptv_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#000000">
+
+    <androidx.media3.ui.PlayerView android:id="@+id/iptv_player"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:focusable="false"/>
+
+    <TextView android:id="@+id/iptv_error" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_gravity="center" android:gravity="center" android:padding="24dp"
+        android:textColor="#8B949E" android:textSize="18sp" android:visibility="gone"/>
+
+    <LinearLayout android:id="@+id/iptv_osd" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_gravity="bottom" android:background="@drawable/iptv_osd_bg"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:paddingLeft="36dp" android:paddingRight="36dp" android:paddingTop="48dp" android:paddingBottom="30dp"
+        android:visibility="gone">
+        <FrameLayout android:layout_width="86dp" android:layout_height="60dp" android:background="@drawable/iptv_logo_bg">
+            <TextView android:id="@+id/iptv_initials" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:gravity="center" android:textColor="#8B949E" android:textSize="16sp" android:textStyle="bold"/>
+            <ImageView android:id="@+id/iptv_logo" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:padding="4dp" android:scaleType="fitCenter" android:importantForAccessibility="no"/>
+        </FrameLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginLeft="18dp">
+            <TextView android:id="@+id/iptv_name" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textColor="#E6EDF3" android:textSize="26sp" android:textStyle="bold"
+                android:singleLine="true" android:ellipsize="end"/>
+            <TextView android:id="@+id/iptv_sub" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textColor="#8B949E" android:textSize="15sp"/>
+        </LinearLayout>
+        <TextView android:id="@+id/iptv_fav" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:background="@drawable/iptv_fav_bg" android:paddingLeft="16dp" android:paddingRight="16dp"
+            android:paddingTop="10dp" android:paddingBottom="10dp" android:textColor="#D29922"
+            android:textSize="16sp" android:focusable="false"/>
+    </LinearLayout>
+</FrameLayout>

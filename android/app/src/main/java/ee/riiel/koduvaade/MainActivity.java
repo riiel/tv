@@ -58,6 +58,37 @@ public class MainActivity extends Activity {
                 if (was && !playing && inBackground) sleepPage();
             });
         }
+
+        /** /iptv/ leht: mängi kanal äpi enda pleieris (nimekiri JSON-ina: [nimi, logo, grupp, url, nr, lemmik]). */
+        @JavascriptInterface
+        public void playIptv(String json, int index) {
+            java.util.List<IptvPlayerActivity.Ch> list = new java.util.ArrayList<>();
+            try {
+                org.json.JSONArray arr = new org.json.JSONArray(json);
+                for (int i = 0; i < arr.length(); i++) {
+                    org.json.JSONArray a = arr.getJSONArray(i);
+                    list.add(new IptvPlayerActivity.Ch(a.optString(0), a.optString(1), a.optString(2),
+                            a.optString(3), a.optInt(4, i + 1), a.optInt(5, 0) == 1));
+                }
+            } catch (Exception e) { return; }
+            if (list.isEmpty()) return;
+            handler.post(() -> {
+                IptvPlayerActivity.pending = list;
+                startActivityForResult(new android.content.Intent(MainActivity.this, IptvPlayerActivity.class)
+                        .putExtra("index", index), REQ_IPTV);
+            });
+        }
+    }
+
+    private static final int REQ_IPTV = 3;
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_IPTV || data == null) return;
+        String r = data.getStringExtra("iptv");
+        if (r == null) return;
+        web.evaluateJavascript("window.iptvFromApp && iptvFromApp(" + org.json.JSONObject.quote(r) + ")", null);
     }
 
     private boolean hasLocationPermission() {

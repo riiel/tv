@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<link rel="icon" href="/koduvaade-favicon.svg">
+<title>IPTV · Koduvaade</title>
+<style>
+  /* Grafiit Pro toonid — kohanda vajadusel koduvaate värvidega samaks */
+  /* Grafiit Pro (samad toonid mis koduvaates) */
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2129; --line:rgba(240,246,252,.10);
+    --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --accent2:rgba(31,111,235,.18); --gold:#d29922;
+    --row:68px; --radius:14px;
+    --font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--font);overflow:hidden}
+  button{font:inherit;color:inherit}
+  svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+  .app{display:grid;grid-template-columns:250px minmax(0,1fr) 44%;height:100vh;gap:14px;padding:18px}
+  .col{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  .head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);font-weight:600;font-size:15px;letter-spacing:.02em;color:var(--muted);text-transform:uppercase}
+  .head .sp{flex:1}
+  .pagesw{display:flex;gap:.8em;text-transform:none;letter-spacing:0;font-size:15px}
+  .pagesw a{color:var(--muted);text-decoration:none}
+  .pagesw a[aria-current="page"]{color:var(--text)}
+  .pagesw a:hover{color:var(--text)}
+  .iconbtn{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);cursor:pointer;text-decoration:none;color:var(--text)}
+
+  /* Grupid */
+  #groups{overflow-y:auto;padding:8px;flex:1}
+  .grp{display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:10px;cursor:pointer;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:2px solid transparent}
+  .grp .cnt{margin-left:auto;color:var(--muted);font-size:13px}
+  .grp.on{background:var(--accent2);color:var(--accent)}
+  .zone-groups .grp.sel{border-color:var(--accent)}
+
+  /* Kanalid */
+  .search{margin:10px 12px 6px;display:flex;align-items:center;gap:8px;background:var(--panel2);border:2px solid var(--line);border-radius:10px;padding:0 12px}
+  .search input{flex:1;background:none;border:0;color:var(--text);font-size:17px;padding:11px 0;outline:none}
+  .search:focus-within{border-color:var(--accent)}
+  #list{position:relative;overflow-y:auto;flex:1;padding:0 8px 8px}
+  #list .spacer{position:relative}
+  .ch{position:absolute;left:0;right:0;height:calc(var(--row) - 6px);display:flex;align-items:center;gap:12px;padding:0 12px;border-radius:10px;cursor:pointer;border:2px solid transparent}
+  .ch .num{width:42px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;font-size:14px}
+  .ch .logo{width:56px;height:40px;border-radius:7px;background:var(--panel2);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;font-size:13px;font-weight:700;color:var(--muted)}
+  .ch .logo img{max-width:100%;max-height:100%;object-fit:contain}
+  .ch .nm{flex:1;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ch .fav{color:var(--gold)}
+  .ch.playing .nm{color:var(--accent)}
+  .ch:hover{background:var(--panel2)}
+  .zone-list .ch.sel{border-color:var(--accent);background:var(--panel2)}
+  .empty{padding:30px;color:var(--muted);text-align:center;line-height:1.5}
+
+  /* Pleier */
+  .pcol{gap:0}
+  #stage{position:relative;background:#000;aspect-ratio:16/9;width:100%}
+  #stage video{width:100%;height:100%;display:block;background:#000}
+  #stage.full{position:fixed;inset:0;aspect-ratio:auto;z-index:50}
+  .osd{position:absolute;left:0;right:0;bottom:0;padding:28px 34px;background:linear-gradient(transparent,rgba(0,0,0,.85));display:flex;align-items:center;gap:18px;opacity:0;transition:opacity .25s;pointer-events:none}
+  .osd.show{opacity:1;pointer-events:auto}
+  .osd .logo{width:84px;height:58px;border-radius:9px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
+  .osd .logo img{max-width:100%;max-height:100%;object-fit:contain}
+  .osd .t{flex:1;min-width:0}
+  .osd .t b{display:block;font-size:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .osd .t span{color:var(--muted);font-size:15px}
+  .osd .favbtn{display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;border:2px solid var(--gold);background:rgba(0,0,0,.4);color:var(--gold);cursor:pointer;font-size:16px}
+  .msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--muted);font-size:17px;line-height:1.5;background:rgba(0,0,0,.6)}
+  .msg.show{display:flex}
+  .inapp #stage{display:none}
+  .spin{position:absolute;top:50%;left:50%;width:46px;height:46px;margin:-23px;border:4px solid rgba(255,255,255,.15);border-top-color:var(--accent);border-radius:50%;animation:sp 1s linear infinite;display:none}
+  .spin.show{display:block}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .info{padding:16px 18px;overflow-y:auto}
+  .info h2{margin:0 0 4px;font-size:22px}
+  .info p{margin:0;color:var(--muted);font-size:15px;line-height:1.5}
+  .keys{margin-top:16px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;color:var(--muted);font-size:14px}
+  .keys kbd{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-family:inherit;color:var(--text);text-align:center}
+
+  /* Seaded */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:80;padding:20px}
+  .modal.show{display:flex}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;width:min(560px,100%)}
+  .box h3{margin:0 0 6px;font-size:22px}
+  .box p{color:var(--muted);margin:0 0 16px;font-size:14px;line-height:1.5}
+  .box label{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px}
+  .box input[type=text],.box input[type=password],.box input[type=url]{width:100%;background:var(--panel2);border:2px solid var(--line);border-radius:10px;padding:12px;color:var(--text);font-size:17px;outline:none}
+  .box input:focus{border-color:var(--accent)}
+  .chk{display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--text);font-size:15px}
+  .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+  .btn{padding:11px 20px;border-radius:10px;border:2px solid var(--line);background:var(--panel2);cursor:pointer;font-size:16px}
+  .btn.pri{background:#1f6feb;border-color:#1f6feb;color:#fff;font-weight:600}
+  .btn:focus{outline:none;border-color:var(--text)}
+
+  /* Telefon */
+  @media (max-width: 820px){
+    :root{--row:62px}
+    .app{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr);padding:0;gap:0;height:100dvh}
+    .col{border-radius:0;border-left:0;border-right:0}
+    .pcol{order:-1;border-top:0}
+    .pcol .info{display:none}
+    .gcol{border-top:0}
+    .gcol .head{display:none}
+    #groups{display:flex;overflow-x:auto;overflow-y:hidden;padding:8px;gap:6px;flex:none}
+    .grp{padding:8px 14px;font-size:15px;background:var(--panel2);flex:none}
+    .grp .cnt{display:none}
+    .ccol .head{display:none}
+    .ch .nm{font-size:16px}
+    .osd{padding:16px}
+    .osd .t b{font-size:19px}
+  }
+  @media (max-width: 820px) and (orientation: landscape){
+    .app{grid-template-columns:44% 1fr;grid-template-rows:auto minmax(0,1fr)}
+    .pcol{grid-row:1 / span 2}
+    .gcol{grid-column:2}
+    .ccol{grid-column:2}
+  }
+</style>
+</head>
+<body>
+<div class="app zone-list" id="app">
+  <section class="col gcol">
+    <div class="head">
+      <nav class="pagesw sp" aria-label="Lehed"><a href="/">Koduvaade</a><a href="/sport/">Sport</a><a href="/iptv/" aria-current="page">IPTV</a></nav>
+      <button class="iconbtn" id="gear" title="Seaded"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+    <div id="groups"></div>
+  </section>
+
+  <section class="col ccol">
+    <div class="head"><span class="sp" id="ctitle">Kanalid</span><span id="ccount"></span></div>
+    <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="text" placeholder="Otsi kanalit" autocomplete="off"></div>
+    <div id="list"><div class="spacer" id="spacer"></div></div>
+  </section>
+
+  <section class="col pcol">
+    <div id="stage">
+      <video id="v" playsinline></video>
+      <div class="spin" id="spin"></div>
+      <div class="msg" id="msg"></div>
+      <div class="osd" id="osd">
+        <div class="logo" id="osdLogo"></div>
+        <div class="t"><b id="osdName"></b><span id="osdSub"></span></div>
+        <button class="favbtn" id="osdFav"></button>
+      </div>
+    </div>
+    <div class="info">
+      <h2 id="iName">Vali kanal</h2>
+      <p id="iSub">Kanal hakkab mängima siin. OK-nupp avab täisekraani.</p>
+      <div class="keys">
+        <kbd>OK</kbd><span>mängi / täisekraan</span>
+        <kbd>▲ ▼</kbd><span>täisekraanis kanal edasi-tagasi</span>
+        <kbd>◀ ▶</kbd><span>grupid ja kanalid</span>
+        <kbd>OK ×2</kbd><span>täisekraanis lemmikuks</span>
+        <kbd>Tagasi</kbd><span>kanalite nimekirja</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h3>IPTV seaded</h3>
+    <p>Kui playlisti link on Vercelis seatud (IPTV_M3U_URL), piisab ainult PIN-ist. Linki saad siia panna ka ainult selle seadme jaoks.</p>
+    <label for="sPin">PIN</label>
+    <input id="sPin" type="password" inputmode="numeric" autocomplete="off">
+    <label for="sUrl">M3U playlisti link (valikuline)</label>
+    <input id="sUrl" type="url" placeholder="http://..." autocomplete="off">
+    <label class="chk"><input id="sVod" type="checkbox"> Näita ka filme ja sarju (VOD)</label>
+    <div class="row">
+      <button class="btn" id="sCancel">Loobu</button>
+      <button class="btn pri" id="sSave">Salvesta</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const APP = (window.KoduvaadeApp && typeof KoduvaadeApp.playIptv === 'function') ? KoduvaadeApp : null;
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('iptv.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('iptv.' + k, JSON.stringify(v)); } catch {} }
+  };
+  const ICON_STAR = '<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
+  const ICON_STAR_ON = ICON_STAR.replace('<path', '<path fill="currentColor"');
+
+  let channels = [];            // {name, logo, group, url, id, i}
+  let groups = [];              // {key, name, items}
+  let curGroup = store.get('group', '__all');
+  let view = [];                // praegu nähtavad kanalid
+  let sel = 0, gsel = 0;
+  let zone = 'list';            // groups | list | search | full
+  let playing = null;
+  let favs = new Set(store.get('favs', []));
+  let hls = null, ts = null, osdTimer = null;
+
+  const app = $('app'), list = $('list'), spacer = $('spacer'), video = $('v'), stage = $('stage');
+  const rowH = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--row')) || 68;
+  const isPhone = () => matchMedia('(max-width: 820px)').matches;
+
+  // ---------- Laadimine ----------
+  async function load() {
+    const pin = store.get('pin', ''), url = store.get('url', ''), vod = store.get('vod', false);
+    const qs = new URLSearchParams();
+    if (pin) qs.set('pin', pin);
+    if (url) qs.set('url', url);
+    if (vod) qs.set('vod', '1');
+    showEmpty('Laen kanaleid…');
+    let r, data;
+    try {
+      r = await fetch('/api/iptv-playlist?' + qs);
+      data = await r.json();
+    } catch (e) {
+      return showEmpty('Kanalite laadimine ebaõnnestus. Kontrolli internetti ja proovi uuesti.');
+    }
+    if (r.status === 401) { showEmpty('Sisesta PIN seadetes.'); return openSettings(); }
+    if (data.error === 'nourl') { showEmpty('Playlisti link puudub. Lisa see seadetes või Vercelis (IPTV_M3U_URL).'); return openSettings(); }
+    if (!r.ok) return showEmpty('Playlisti ei saanud kätte (' + (data.error || r.status) + ').');
+    channels = data.ch.map((c, i) => ({ name: c[0], logo: c[1], group: c[2], url: c[3], id: c[4], i }));
+    buildGroups();
+    const last = store.get('last', '');
+    const lastCh = channels.find(c => c.url === last);
+    render();
+    if (lastCh) {
+      const ix = view.indexOf(lastCh);
+      if (ix >= 0) { sel = ix; scrollToSel(); }
+      $('iName').textContent = lastCh.name;
+      $('iSub').textContent = 'Viimati vaadatud — vajuta OK, et mängida.';
+    }
+  }
+
+  function buildGroups() {
+    const map = new Map();
+    for (const c of channels) {
+      if (!map.has(c.group)) map.set(c.group, []);
+      map.get(c.group).push(c);
+    }
+    groups = [
+      { key: '__fav', name: 'Lemmikud', items: null },
+      { key: '__all', name: 'Kõik kanalid', items: channels },
+      ...[...map].map(([k, items]) => ({ key: 'g:' + k, name: k, items }))
+    ];
+    if (!groups.some(g => g.key === curGroup)) curGroup = favs.size ? '__fav' : '__all';
+    gsel = groups.findIndex(g => g.key === curGroup);
+  }
+
+  function groupItems(g) {
+    return g.key === '__fav' ? channels.filter(c => favs.has(c.url)) : g.items;
+  }
+
+  // ---------- Joonistamine ----------
+  function render() {
+    const g = groups.find(x => x.key === curGroup) || groups[1];
+    const q = $('q').value.trim().toLowerCase();
+    let items = groupItems(g);
+    if (q) items = channels.filter(c => c.name.toLowerCase().includes(q));
+    view = items;
+    if (sel >= view.length) sel = Math.max(0, view.length - 1);
+    $('ctitle').textContent = q ? 'Otsing' : g.name;
+    $('ccount').textContent = view.length;
+    renderGroups();
+    spacer.style.height = view.length * rowH() + 'px';
+    list.scrollTop = Math.min(list.scrollTop, Math.max(0, view.length * rowH() - list.clientHeight));
+    if (!view.length) showEmpty(g.key === '__fav' && !q ? 'Lemmikuid veel pole. Täisekraanis vajuta kaks korda OK, et kanal lemmikuks lisada.' : 'Kanaleid ei leitud.');
+    else renderRows();
+  }
+
+  function renderGroups() {
+    $('groups').innerHTML = groups.map((g, i) => {
+      const n = g.key === '__fav' ? favs.size : g.items.length;
+      return `<div class="grp${g.key === curGroup ? ' on' : ''}${i === gsel ? ' sel' : ''}" data-i="${i}">${esc(g.name)}<span class="cnt">${n}</span></div>`;
+    }).join('');
+    const s = $('groups').querySelector('.sel');
+    if (s && zone === 'groups') s.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  function showEmpty(t) {
+    spacer.style.height = '0px';
+    spacer.innerHTML = `<div class="empty">${esc(t)}</div>`;
+  }
+
+  function renderRows() {
+    const h = rowH();
+    const top = list.scrollTop, bot = top + list.clientHeight;
+    const a = Math.max(0, Math.floor(top / h) - 6), b = Math.min(view.length, Math.ceil(bot / h) + 6);
+    let html = '';
+    for (let i = a; i < b; i++) {
+      const c = view[i];
+      html += `<div class="ch${i === sel ? ' sel' : ''}${playing === c ? ' playing' : ''}" data-i="${i}" style="top:${i * h}px">
+        <span class="num">${c.i + 1}</span>
+        <span class="logo">${logoHtml(c)}</span>
+        <span class="nm">${esc(c.name)}</span>
+        ${favs.has(c.url) ? '<span class="fav">' + ICON_STAR_ON + '</span>' : ''}
+      </div>`;
+    }
+    spacer.innerHTML = html;
+  }
+
+  function logoHtml(c) {
+    const ini = esc(c.name.replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase());
+    if (!c.logo) return ini;
+    const src = location.protocol === 'https:' ? c.logo.replace(/^http:/, 'https:') : c.logo;
+    return `<img src="${esc(src)}" loading="lazy" alt="" onerror="this.replaceWith(document.createTextNode('${ini}'))">`;
+  }
+
+  function scrollToSel() {
+    const h = rowH(), y = sel * h;
+    if (y < list.scrollTop) list.scrollTop = y;
+    else if (y + h > list.scrollTop + list.clientHeight) list.scrollTop = y + h - list.clientHeight;
+    renderRows();
+  }
+
+  function setZone(z) {
+    zone = z;
+    app.classList.remove('zone-groups', 'zone-list', 'zone-search');
+    if (z !== 'full') app.classList.add('zone-' + z);
+    if (z === 'search') $('q').focus(); else if (document.activeElement === $('q')) $('q').blur();
+    renderGroups(); renderRows();
+  }
+
+  // ---------- Mängimine ----------
+  const isHttpOnHttps = (u) => location.protocol === 'https:' && /^http:/i.test(u);
+  const proxied = (u) => '/api/iptv-stream?u=' + encodeURIComponent(u) + (store.get('pin', '') ? '&pin=' + encodeURIComponent(store.get('pin', '')) : '');
+  const kind = (u) => /\.m3u8?(\?|$)/i.test(u) || /m3u8/i.test(u) ? 'hls' : (/\.(mp4|webm|mkv)(\?|$)/i.test(u) ? 'file' : 'ts');
+  const xtreamHls = (u) => /\.ts(\?|$)/i.test(u) ? u.replace(/\.ts(\?|$)/i, '.m3u8$1') : (/\/\d+$/.test(u) ? u + '.m3u8' : null);
+
+  // Proovime järjest: otse → proksiga → (Xtream .ts → .m3u8)
+  function candidates(u) {
+    const out = [];
+    const k = kind(u);
+    if (k === 'hls' || k === 'file') {
+      if (!isHttpOnHttps(u)) out.push({ src: u, k });
+      out.push({ src: proxied(u), k });
+    } else {
+      if (!isHttpOnHttps(u)) out.push({ src: u, k: 'ts' });
+      const h = xtreamHls(u);
+      if (h) { if (!isHttpOnHttps(h)) out.push({ src: h, k: 'hls' }); out.push({ src: proxied(h), k: 'hls' }); }
+    }
+    return out;
+  }
+
+  function stopPlayer() {
+    if (hls) { hls.destroy(); hls = null; }
+    if (ts) { try { ts.destroy(); } catch {} ts = null; }
+    video.removeAttribute('src'); video.load();
+  }
+
+  const loadScript = (src) => new Promise((ok, bad) => {
+    if (document.querySelector(`script[src="${src}"]`)) return ok();
+    const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s);
+  });
+
+  // Koduvaate Android-äpis mängib kanalid äpi enda pleier (otse, kõik vormingud, ilma proksita)
+  function playInApp(c) {
+    playing = c; store.set('last', c.url); updateInfo(c);
+    const src = view.includes(c) ? view : channels;
+    const data = src.map(x => [x.name, x.logo, x.group, x.url, x.i + 1, favs.has(x.url) ? 1 : 0]);
+    try { APP.playIptv(JSON.stringify(data), src.indexOf(c)); } catch (e) {}
+  }
+  // Äpp teatab pleierist väljudes viimase kanali ja muudetud lemmikud
+  window.iptvFromApp = (str) => {
+    let d; try { d = JSON.parse(str); } catch { return; }
+    for (const [url, on] of Object.entries(d.fav || {})) on ? favs.add(url) : favs.delete(url);
+    store.set('favs', [...favs]);
+    const c = channels.find(x => x.url === d.last);
+    if (c) {
+      playing = c; store.set('last', c.url); updateInfo(c);
+    }
+    render();
+    if (c) { const ix = view.indexOf(c); if (ix >= 0) { sel = ix; scrollToSel(); } }
+  };
+
+  let playToken = 0;
+  async function play(c, full = true) {
+    if (APP) return playInApp(c);
+    playing = c; store.set('last', c.url);
+    const tok = ++playToken;
+    updateInfo(c);
+    if (full) enterFull();
+    showOsd();
+    $('msg').classList.remove('show');
+    $('spin').classList.add('show');
+    stopPlayer();
+    const list_ = candidates(c.url);
+    for (const cand of list_) {
+      if (tok !== playToken) return;
+      const ok = await tryPlay(cand, tok);
+      if (ok) { $('spin').classList.remove('show'); return; }
+    }
+    if (tok !== playToken) return;
+    $('spin').classList.remove('show');
+    $('msg').innerHTML = 'Seda kanalit ei saa brauseris mängida.<br>Ava see Koduvaate äpis (Shield / telefon) — seal mängivad kõik kanalid.';
+    $('msg').classList.add('show');
+  }
+
+  function tryPlay(cand, tok) {
+    return new Promise(async (resolve) => {
+      stopPlayer();
+      let done = false;
+      const finish = (v) => { if (done) return; done = true; clearTimeout(t); video.onplaying = null; video.onerror = null; resolve(v); };
+      const t = setTimeout(() => finish(false), 15000);
+      video.onplaying = () => finish(true);
+      video.onerror = () => finish(false);
+      try {
+        if (cand.k === 'hls') {
+          if (video.canPlayType('application/vnd.apple.mpegurl') && !window.MediaSource) {
+            video.src = cand.src;
+          } else {
+            await loadScript('https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js');
+            if (tok !== playToken) return finish(false);
+            hls = new Hls({ lowLatencyMode: false, backBufferLength: 30 });
+            hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) finish(false); });
+            hls.loadSource(cand.src); hls.attachMedia(video);
+          }
+        } else if (cand.k === 'ts') {
+          await loadScript('https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js');
+          if (tok !== playToken || !mpegts.isSupported()) return finish(false);
+          ts = mpegts.createPlayer({ type: 'mpegts', isLive: true, url: cand.src }, { enableStashBuffer: false, liveBufferLatencyChasing: true });
+          ts.on(mpegts.Events.ERROR, () => finish(false));
+          ts.attachMediaElement(video); ts.load();
+        } else {
+          video.src = cand.src;
+        }
+        const p = video.play(); if (p && p.catch) p.catch(() => {});
+      } catch { finish(false); }
+    });
+  }
+
+  function updateInfo(c) {
+    $('iName').textContent = c.name;
+    $('iSub').textContent = `Nr ${c.i + 1} · ${c.group}`;
+    $('osdName').textContent = c.name;
+    $('osdSub').textContent = `Nr ${c.i + 1} · ${c.group}`;
+    $('osdLogo').innerHTML = logoHtml(c);
+    updateFavBtn();
+    renderRows();
+  }
+  function updateFavBtn() {
+    const on = playing && favs.has(playing.url);
+    $('osdFav').innerHTML = (on ? ICON_STAR_ON + ' Lemmik' : ICON_STAR + ' Lisa lemmikuks');
+  }
+  function toggleFav() {
+    if (!playing) return;
+    favs.has(playing.url) ? favs.delete(playing.url) : favs.add(playing.url);
+    store.set('favs', [...favs]);
+    updateFavBtn(); renderGroups(); renderRows();
+    showOsd();
+  }
+
+  function showOsd() {
+    $('osd').classList.add('show');
+    clearTimeout(osdTimer);
+    osdTimer = setTimeout(() => $('osd').classList.remove('show'), 4500);
+  }
+  const osdVisible = () => $('osd').classList.contains('show');
+
+  function enterFull() {
+    if (APP) { if (playing) playInApp(playing); return; }
+    if (zone === 'full') return;
+    stage.classList.add('full');
+    setZone('full');
+    history.pushState({ iptvFull: 1 }, '');
+  }
+  function exitFull(fromPop) {
+    if (zone !== 'full') return;
+    stage.classList.remove('full');
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    setZone('list');
+    if (playing) { const ix = view.indexOf(playing); if (ix >= 0) { sel = ix; scrollToSel(); } }
+    if (!fromPop && history.state && history.state.iptvFull) history.back();
+  }
+  addEventListener('popstate', () => exitFull(true));
+
+  function zap(d) {
+    if (!view.length) return;
+    let ix = view.indexOf(playing);
+    ix = ix < 0 ? 0 : (ix + d + view.length) % view.length;
+    sel = ix;
+    play(view[ix], false);
+  }
+
+  // ---------- Pult / klaviatuur ----------
+  addEventListener('keydown', (e) => {
+    if ($('modal').classList.contains('show')) {
+      if (e.key === 'Escape') closeSettings();
+      return;
+    }
+    const k = e.key;
+    const back = k === 'Escape' || k === 'Backspace' || k === 'GoBack' || k === 'BrowserBack';
+    if (zone === 'search') {
+      if (k === 'ArrowDown' || k === 'Enter') { e.preventDefault(); sel = 0; setZone('list'); }
+      else if (k === 'Escape') { $('q').value = ''; render(); setZone('list'); }
+      return;
+    }
+    if (zone === 'full') {
+      if (k === 'ArrowUp' || k === 'ChannelUp' || k === 'PageUp') { e.preventDefault(); zap(-1); }
+      else if (k === 'ArrowDown' || k === 'ChannelDown' || k === 'PageDown') { e.preventDefault(); zap(1); }
+      else if (k === 'Enter' || k === ' ') { e.preventDefault(); osdVisible() ? toggleFav() : showOsd(); }
+      else if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); showOsd(); }
+      else if (back) { e.preventDefault(); exitFull(); }
+      else if (k === 'MediaPlayPause') { video.paused ? video.play() : video.pause(); }
+      return;
+    }
+    if (zone === 'groups') {
+      if (k === 'ArrowUp') { e.preventDefault(); gsel = Math.max(0, gsel - 1); renderGroups(); }
+      else if (k === 'ArrowDown') { e.preventDefault(); gsel = Math.min(groups.length - 1, gsel + 1); renderGroups(); }
+      else if (k === 'Enter' || k === 'ArrowRight') { e.preventDefault(); pickGroup(gsel); setZone('list'); }
+      return;
+    }
+    // list
+    if (k === 'ArrowUp') { e.preventDefault(); if (sel === 0) setZone('search'); else { sel--; scrollToSel(); } }
+    else if (k === 'ArrowDown') { e.preventDefault(); if (sel < view.length - 1) { sel++; scrollToSel(); } }
+    else if (k === 'PageDown' || k === 'ChannelDown') { e.preventDefault(); sel = Math.min(view.length - 1, sel + 8); scrollToSel(); }
+    else if (k === 'PageUp' || k === 'ChannelUp') { e.preventDefault(); sel = Math.max(0, sel - 8); scrollToSel(); }
+    else if (k === 'ArrowLeft') { e.preventDefault(); gsel = Math.max(0, groups.findIndex(g => g.key === curGroup)); setZone('groups'); }
+    else if (k === 'ArrowRight' && playing) { e.preventDefault(); enterFull(); showOsd(); }
+    else if (k === 'Enter' && view[sel]) {
+      e.preventDefault();
+      if (playing === view[sel]) { enterFull(); showOsd(); } else play(view[sel], true);
+    }
+  });
+
+  function pickGroup(i) {
+    gsel = i; curGroup = groups[i].key; store.set('group', curGroup);
+    $('q').value = ''; sel = 0; list.scrollTop = 0; render();
+  }
+
+  // ---------- Hiir / puude ----------
+  list.addEventListener('scroll', () => requestAnimationFrame(renderRows), { passive: true });
+  list.addEventListener('click', (e) => {
+    const row = e.target.closest('.ch'); if (!row) return;
+    sel = +row.dataset.i; setZone('list');
+    const c = view[sel];
+    if (isPhone()) { if (playing !== c) play(c, false); }
+    else if (playing === c) { enterFull(); } else play(c, false);
+  });
+  $('groups').addEventListener('click', (e) => {
+    const g = e.target.closest('.grp'); if (!g) return;
+    pickGroup(+g.dataset.i); setZone('list');
+  });
+  $('q').addEventListener('input', () => { sel = 0; list.scrollTop = 0; render(); });
+  $('q').addEventListener('focus', () => { if (zone !== 'search') { zone = 'search'; app.className = 'app zone-search'; } });
+  stage.addEventListener('click', (e) => {
+    if (e.target.closest('#osdFav')) { toggleFav(); return; }
+    if (!playing) return;
+    if (zone === 'full') { osdVisible() ? exitFull() : showOsd(); }
+    else {
+      enterFull(); showOsd();
+      if (isPhone() && stage.requestFullscreen) stage.requestFullscreen().then(() => {
+        try { screen.orientation.lock('landscape'); } catch {}
+      }).catch(() => {});
+    }
+  });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && zone === 'full' && isPhone()) exitFull(); });
+  addEventListener('resize', () => { if (view.length) { spacer.style.height = view.length * rowH() + 'px'; renderRows(); } });
+
+  // ---------- Seaded ----------
+  function openSettings() {
+    $('sPin').value = store.get('pin', '');
+    $('sUrl').value = store.get('url', '');
+    $('sVod').checked = store.get('vod', false);
+    $('modal').classList.add('show');
+    setTimeout(() => $('sPin').focus(), 50);
+  }
+  function closeSettings() { $('modal').classList.remove('show'); }
+  $('gear').addEventListener('click', openSettings);
+  $('sCancel').addEventListener('click', closeSettings);
+  $('sSave').addEventListener('click', () => {
+    store.set('pin', $('sPin').value.trim());
+    store.set('url', $('sUrl').value.trim());
+    store.set('vod', $('sVod').checked);
+    closeSettings(); load();
+  });
+  // Pulgaga liikumine seadete aknas
+  $('modal').addEventListener('keydown', (e) => {
+    const f = [...$('modal').querySelectorAll('input,button')];
+    const i = f.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || (e.key === 'ArrowRight' && document.activeElement.tagName === 'BUTTON')) { e.preventDefault(); f[Math.min(f.length - 1, i + 1)].focus(); }
+    if (e.key === 'ArrowUp' || (e.key === 'ArrowLeft' && document.activeElement.tagName === 'BUTTON')) { e.preventDefault(); f[Math.max(0, i - 1)].focus(); }
+  });
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
+
+  if (APP) { document.body.classList.add('inapp'); $('iSub').textContent = 'OK avab kanali täisekraanil.'; }
+  setZone('list');
+  load();
+})();
+</script>
+</body>
+</html>

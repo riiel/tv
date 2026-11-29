@@ -1,0 +1,63 @@
+// Ühised abifunktsioonid IPTV API-dele (alakriipsuga fail ei ole Vercelis eraldi aadress).
+
+export const UA = 'VLC/3.0.20 LibVLC/3.0.20';
+
+// PIN kaitseb sinu playlisti: kui Vercelis on IPTV_PIN seatud, peab päring selle kaasa saatma.
+export function checkPin(req, res) {
+  const need = process.env.IPTV_PIN;
+  if (!need) return true;
+  const got = (req.query && req.query.pin) || req.headers['x-iptv-pin'];
+  if (String(got || '') === String(need)) return true;
+  res.status(401).json({ error: 'pin' });
+  return false;
+}
+
+// Lubame ainult tavalisi http/https aadresse, mitte kohalikku võrku.
+export function safeUrl(raw) {
+  let u;
+  try { u = new URL(raw); } catch { return null; }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+  const h = u.hostname.toLowerCase();
+  if (h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal') ||
+      /^127\./.test(h) || /^10\./.test(h) || /^192\.168\./.test(h) ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(h) || /^169\.254\./.test(h) ||
+      h === '0.0.0.0' || h === '[::1]' || h.startsWith('[fc') || h.startsWith('[fd')) return null;
+  const allow = (process.env.IPTV_ALLOWED_HOSTS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+  if (allow.length && !allow.some(a => h === a || h.endsWith('.' + a))) return null;
+  return u;
+}
+
+const attr = (line, name) => {
+  const m = line.match(new RegExp(name + '="([^"]*)"', 'i'));
+  return m ? m[1].trim() : '';
+};
+
+const VOD_RE = /\/(movie|movies|series|vod)\//i;
+
+// M3U → kompaktne massiiv [nimi, logo, grupp, url, tvgId]
+export function parseM3U(text, { includeVod = false } = {}) {
+  const lines = text.split(/\r?\n/);
+  const out = [];
+  let cur = null, grp = '';
+  for (let raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith('#EXTINF')) {
+      const q = line.lastIndexOf('"');
+      const comma = line.indexOf(',', q >= 0 ? q : 0);
+      const name = (comma >= 0 ? line.slice(comma + 1) : '').trim() || attr(line, 'tvg-name');
+      cur = { name, logo: attr(line, 'tvg-logo'), group: attr(line, 'group-title'), id: attr(line, 'tvg-id') };
+      grp = '';
+    } else if (line.startsWith('#EXTGRP:')) {
+      grp = line.slice(8).trim();
+    } else if (line.startsWith('#')) {
+      continue;
+    } else if (cur) {
+      if (includeVod || !VOD_RE.test(line)) {
+        out.push([cur.name || 'Kanal', cur.logo, cur.group || grp || 'Muu', line, cur.id]);
+      }
+      cur = null;
+    }
+  }
+  return out;
+}

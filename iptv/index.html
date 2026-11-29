@@ -1371,7 +1371,7 @@
   }
   function openGuide() {
     if (zone === 'full') exitFull();
-    gList = view.length ? view : channels.filter(c => !ADULT.test(c.group));
+    gList = channels.filter(c => !ADULT.test(c.group));   // telekavas alati kõik kanalid
     $('guide').classList.add('show');
     showDay(0, 'now');
   }
@@ -1397,7 +1397,7 @@
     });
     const g = groups.find(x => x.key === curGroup);
     const W = gx(gT1);
-    let h = `<div class="grul" style="width:${W}px"><span class="gcorner">${esc(g && !g.guide ? g.name : 'Kanalid')}</span>`;
+    let h = `<div class="grul" style="width:${W}px"><span class="gcorner">Kõik kanalid (${gRows.length})</span>`;
     for (let t = gT0; t <= gT1; t += 1800e3) h += `<span style="left:${gx(t) + 6}px">${hhmm(t)}</span>`;
     h += '</div>';
     gRows.forEach((r, ri) => {

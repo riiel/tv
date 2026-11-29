@@ -189,6 +189,36 @@
     .card{width:230px}
     .card.chan{width:150px}
   }
+  /* Kanalite vaade (sama stiil mis avalehel) */
+  .chv{display:none;padding:96px 56px 60px}
+  .home.channels #hHome{display:none}
+  .home.channels .chv{display:block}
+  .chhead{display:flex;align-items:center;gap:28px;margin-bottom:22px}
+  .chhead h1{margin:0;font-size:34px;letter-spacing:-.02em}
+  .chsearch{flex:1;max-width:520px;display:flex;align-items:center;gap:10px;background:rgba(240,246,252,.07);border:2px solid transparent;border-radius:12px;padding:0 14px}
+  .chsearch svg{width:20px;height:20px;color:var(--muted)}
+  .chsearch input{flex:1;background:none;border:0;outline:none;color:var(--text);font-size:17px;padding:12px 0}
+  .chsearch.foc,.chsearch:focus-within{border-color:var(--accent)}
+  .chtabs{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 18px;scrollbar-width:none;scroll-behavior:smooth}
+  .chtabs::-webkit-scrollbar{display:none}
+  .chtab{flex:none;display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;background:rgba(240,246,252,.07);color:#c9d1d9;font-size:15px;font-weight:600;cursor:pointer;border:2px solid transparent}
+  .chtab small{color:var(--muted);font-weight:500}
+  .chtab:hover{background:rgba(240,246,252,.12)}
+  .chtab.on{background:#f0f6fc;color:#0d1117}
+  .chtab.on small{color:#57606a}
+  .chtab.foc{border-color:var(--accent)}
+  .chtab svg{width:15px;height:15px}
+  .chgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:26px 18px}
+  .chgrid .card{width:auto}
+  .chgrid .card .ct .num{color:var(--muted);font-weight:500;margin-right:8px;font-variant-numeric:tabular-nums}
+  .chgrid .card .fv{color:var(--gold);margin-left:6px}
+  .chgrid .card.playing .th{border-color:var(--accent)}
+  @media (max-width:820px){
+    .chv{padding:22px 16px 30px}
+    .chhead{flex-direction:column;align-items:stretch;gap:12px}
+    .chhead h1{font-size:26px}
+    .chgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 12px}
+  }
   /* Telekava tabel */
   .guide{position:fixed;inset:0;background:var(--bg);z-index:70;display:none;flex-direction:column}
   .guide.show{display:flex}
@@ -366,6 +396,7 @@
   </nav>
   <div class="hscroll" id="hScroll">
     <div class="htop"><a href="/">Koduvaade</a><a href="/sport/">Sport</a><a href="/iptv/" aria-current="page">IPTV</a><span class="clk" id="hClock"></span></div>
+    <div id="hHome">
     <section class="hero" id="hero">
       <div class="bg" id="heroBg"></div>
       <div class="hc">
@@ -378,6 +409,15 @@
       <div class="hdots" id="heroDots"></div>
     </section>
     <div class="rails" id="rails"></div>
+    </div>
+    <div class="chv" id="chv">
+      <div class="chhead">
+        <h1>Kanalid</h1>
+        <div class="chsearch" id="chSearchBox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="chQ" type="text" placeholder="Otsi kanalit või saadet" autocomplete="off"></div>
+      </div>
+      <div class="chtabs" id="chTabs"></div>
+      <div class="chgrid" id="chGrid"></div>
+    </div>
   </div>
 </div>
 
@@ -1041,6 +1081,101 @@
   addEventListener('resize', () => { if (view.length) { spacer.style.height = view.length * rowH() + 'px'; renderRows(); } });
 
 
+
+  // ================= KANALITE VAADE (avalehe stiilis) =================
+  let homeView = 'home', chKey = '__all', chFoc = { r: 0, c: 0 }, chItems = [];
+  function chGroups() {
+    return groups.filter(g => !g.guide && (g.key !== '__fav' || favs.size));
+  }
+  function renderCh() {
+    const gs = chGroups();
+    if (!gs.some(g => g.key === chKey)) chKey = '__all';
+    $('chTabs').innerHTML = gs.map((g, i) => `<button class="chtab${g.key === chKey ? ' on' : ''}" data-i="${i}">${g.locked ? LOCK : ''}${esc(g.name)}${g.locked ? '' : `<small>${g.key === '__fav' ? favs.size : g.items.length}</small>`}</button>`).join('');
+    const q = $('chQ').value.trim().toLowerCase();
+    const g = gs.find(x => x.key === chKey);
+    const now = Date.now();
+    let list = g ? (g.key === '__fav' ? channels.filter(c => favs.has(c.url)) : g.items) : [];
+    if (q) list = channels.filter(c => (!ADULT.test(c.group) || adultPin) && (c.name.toLowerCase().includes(q) || ((liveProg(c, now) || [])[2] || '').toLowerCase().includes(q)));
+    chItems = list;
+    $('chGrid').innerHTML = list.length ? list.map(c => {
+      const p = liveProg(c, now);
+      let h = cardHtml(c, p, {});
+      // Kanali vaates: pealkiri = kanal, alamrida = praegune saade
+      h = h.replace(/<div class="ct">.*?<\/div><div class="cs">.*?<\/div>/,
+        `<div class="ct"><span class="num">${c.i + 1}</span>${esc(c.name)}${favs.has(c.url) ? '<span class="fv">★</span>' : ''}</div><div class="cs">${p ? hhmm(p[0]) + ' ' + esc(p[2]) : esc(c.group)}</div>`);
+      return c === playing ? h.replace('class="card', 'class="card playing') : h;
+    }).join('') : '<p class="hempty">Kanaleid ei leitud.</p>';
+    markCh();
+  }
+  const chTabEls = () => [...document.querySelectorAll('#chTabs .chtab')];
+  const chCards = () => [...document.querySelectorAll('#chGrid .card')];
+  function chCols() {
+    const cs = chCards(); if (cs.length < 2) return 1;
+    const t = cs[0].offsetTop; let n = 0;
+    for (const c of cs) { if (c.offsetTop !== t) break; n++; }
+    return Math.max(1, n);
+  }
+  function markCh() {
+    document.querySelectorAll('#chv .foc').forEach(e => e.classList.remove('foc'));
+    if (zone !== 'home' || homeView !== 'channels') return;
+    if (chFoc.r === -2) { $('chSearchBox').classList.add('foc'); return; }
+    if (chFoc.r === -1) { const t = chTabEls()[chFoc.c]; if (t) { t.classList.add('foc'); t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } $('hScroll').scrollTop = 0; return; }
+    const el = chCards()[chFoc.c]; if (!el) return;
+    el.classList.add('foc');
+    const sc = $('hScroll'), top = el.offsetTop - 120;
+    if (el.offsetTop < sc.scrollTop + 80 || el.offsetTop + el.offsetHeight > sc.scrollTop + sc.clientHeight) sc.scrollTop = Math.max(0, top);
+  }
+  function chPick(i) {
+    const g = chGroups()[i]; if (!g) return;
+    if (g.locked) { openLock(); return; }
+    chKey = g.key; $('chQ').value = ''; renderCh();
+  }
+  function showChannels(focusSearch) {
+    homeView = 'channels'; $('home').classList.add('channels');
+    SB().forEach(b => b.classList.toggle('on', b.dataset.v === (focusSearch ? 'search' : 'channels')));
+    zone = 'home';
+    const ix = playing ? chGroups().findIndex(g => g.key === chKey) : -1;
+    renderCh();
+    chFoc = focusSearch ? { r: -2, c: 0 } : { r: -1, c: Math.max(0, chGroups().findIndex(g => g.key === chKey)) };
+    if (!focusSearch && playing) { const pi = chItems.indexOf(playing); if (pi >= 0) chFoc = { r: 0, c: pi }; }
+    $('hScroll').scrollTop = 0;
+    markCh();
+    if (focusSearch) setTimeout(() => $('chQ').focus(), 30);
+  }
+  function chKey_(e, k, back) {
+    // Otsingulahter: tähed lähevad lahtrisse
+    if (chFoc.r === -2) {
+      if (k === 'ArrowDown' || k === 'Enter') { e.preventDefault(); $('chQ').blur(); chFoc = { r: -1, c: Math.max(0, chGroups().findIndex(g => g.key === chKey)) }; if (k === 'Enter' && chItems.length) chFoc = { r: 0, c: 0 }; markCh(); }
+      else if (k === 'Escape' || k === 'ArrowLeft' && !$('chQ').value) { e.preventDefault(); $('chQ').blur(); zone = 'side'; sideIdx = 1; markHome(); }
+      return;
+    }
+    e.preventDefault();
+    const n = chCards().length, cols = chCols();
+    if (chFoc.r === -1) {
+      const tn = chTabEls().length;
+      if (k === 'ArrowLeft') { if (chFoc.c > 0) { chFoc.c--; } else { zone = 'side'; sideIdx = 1; markHome(); return; } }
+      else if (k === 'ArrowRight') chFoc.c = Math.min(tn - 1, chFoc.c + 1);
+      else if (k === 'ArrowUp') { chFoc = { r: -2, c: 0 }; markCh(); $('chQ').focus(); return; }
+      else if (k === 'ArrowDown') { if (n) chFoc = { r: 0, c: 0 }; }
+      else if (k === 'Enter') { chPick(chFoc.c); chFoc = { r: -1, c: chFoc.c }; }
+      else if (back) { zone = 'side'; sideIdx = 1; markHome(); return; }
+      markCh(); return;
+    }
+    if (k === 'ArrowLeft') { if (chFoc.c % cols === 0) { zone = 'side'; sideIdx = 1; markHome(); return; } chFoc.c--; }
+    else if (k === 'ArrowRight') { if (chFoc.c + 1 < n) chFoc.c++; }
+    else if (k === 'ArrowDown') { if (chFoc.c + cols < n) chFoc.c += cols; }
+    else if (k === 'ArrowUp') { if (chFoc.c - cols >= 0) chFoc.c -= cols; else chFoc = { r: -1, c: Math.max(0, chGroups().findIndex(g => g.key === chKey)) }; }
+    else if (k === 'PageDown' || k === 'ChannelDown') chFoc.c = Math.min(n - 1, chFoc.c + cols * 3);
+    else if (k === 'PageUp' || k === 'ChannelUp') chFoc.c = Math.max(0, chFoc.c - cols * 3);
+    else if (k === 'Enter') { const c = chItems[chFoc.c]; if (c) { const ix = view.indexOf(c); if (ix >= 0) sel = ix; play(c, true); } return; }
+    else if (back) { zone = 'side'; sideIdx = 1; markHome(); return; }
+    markCh();
+  }
+  $('chTabs').addEventListener('click', (e) => { const t = e.target.closest('.chtab'); if (t) { chFoc = { r: -1, c: +t.dataset.i }; chPick(+t.dataset.i); } });
+  $('chGrid').addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) playUrl(c.dataset.url); });
+  $('chQ').addEventListener('input', () => { chFoc = { r: -2, c: 0 }; renderCh(); });
+  $('chQ').addEventListener('focus', () => { if (homeView === 'channels') { zone = 'home'; chFoc = { r: -2, c: 0 }; markCh(); } });
+
   // ================= AVALEHT =================
   let homeOpen = true, hFoc = { r: -1, c: 0 }, sideIdx = 0, heroList = [], heroIdx = 0, heroTimer = null, hRails = [];
   const SB = () => [...document.querySelectorAll('#side .sb')];
@@ -1092,6 +1227,7 @@
   }
   function renderHome() {
     if (!channels.length) return;
+    if (homeView === 'channels') { renderCh(); return; }
     hRails = buildRails();
     $('rails').innerHTML = hRails.map((r, ri) => `<section class="rail"><h2>${esc(r.t)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</h2><div class="rtrack" data-r="${ri}">${r.items.map(it => cardHtml(it.c, it.p, it)).join('')}</div></section>`).join('');
     // Hero: praegused saated piltidega (lemmikud ja Eesti/Sport/Filmid eespool)
@@ -1125,6 +1261,7 @@
     document.querySelectorAll('#home .foc').forEach(e => e.classList.remove('foc'));
     if (zone === 'side') { SB()[sideIdx] && SB()[sideIdx].classList.add('foc'); return; }
     if (zone !== 'home') return;
+    if (homeView === 'channels') return markCh();
     if (hFoc.r === -1) { (hFoc.c ? $('heroGuide') : $('heroPlay')).classList.add('foc'); $('hScroll').scrollTop = 0; return; }
     const el = railEls(hFoc.r)[hFoc.c]; if (!el) return;
     el.classList.add('foc');
@@ -1136,6 +1273,10 @@
     if (top < sc.scrollTop || sec.offsetTop + sec.offsetHeight > sc.scrollTop + sc.clientHeight) sc.scrollTop = Math.max(0, top);
   }
   function homeKey(e, k, back) {
+    if (zone === 'home' && homeView === 'channels') {
+      if ((k === 'Guide' || k === 'TV') && chFoc.r !== -2) { e.preventDefault(); openGuide(); return; }
+      return chKey_(e, k, back);
+    }
     e.preventDefault();
     if (k === 'g' || k === 'G' || k === 'Guide' || k === 'TV') { openGuide(); return; }
     if (zone === 'side') {
@@ -1183,9 +1324,9 @@
     setZone(to || 'list');
   }
   function sideGo(v) {
-    if (v === 'home') { hFoc = { r: -1, c: 0 }; zone = 'home'; markHome(); return; }
-    if (v === 'channels') { closeHome('list'); return; }
-    if (v === 'search') { closeHome('search'); return; }
+    if (v === 'home') { homeView = 'home'; $('home').classList.remove('channels'); SB().forEach(b => b.classList.toggle('on', b.dataset.v === 'home')); hFoc = { r: -1, c: 0 }; zone = 'home'; $('hScroll').scrollTop = 0; renderHome(); markHome(); return; }
+    if (v === 'channels') { showChannels(false); return; }
+    if (v === 'search') { showChannels(true); return; }
     if (v === 'guide') { openGuide(); return; }
     if (v === 'settings') { openSettings(); return; }
   }
@@ -1427,7 +1568,7 @@
     $('lockModal').classList.add('show');
     setTimeout(() => $('lockPin').focus(), 50);
   }
-  function closeLock() { $('lockModal').classList.remove('show'); setZone('groups'); }
+  function closeLock() { $('lockModal').classList.remove('show'); if (homeOpen) { zone = 'home'; markHome(); } else setZone('groups'); }
   async function tryUnlock() {
     const v = $('lockPin').value.trim();
     if (!v) return;
@@ -1437,6 +1578,11 @@
     if (r && r.wrong) { $('lockErr').textContent = 'Vale kood.'; $('lockPin').value = ''; $('lockPin').focus(); return; }
     $('lockModal').classList.remove('show');
     const gi = groups.findIndex(g => ADULT.test(g.name) && !g.locked);
+    if (homeOpen) {
+      if (gi >= 0) chKey = groups[gi].key;
+      zone = 'home'; showChannels(false);
+      return;
+    }
     if (gi >= 0) { pickGroup(gi); setZone('list'); }
   }
   $('lockOk').addEventListener('click', tryUnlock);

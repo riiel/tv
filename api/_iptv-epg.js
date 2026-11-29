@@ -34,7 +34,10 @@ function teliaParse(data, out, byTelia) {
       if (!p) continue;
       const s = Date.parse(p.startAt), e = Date.parse(p.endAt);
       if (!s || !e) continue;
-      for (const id of ids) (out[id] = out[id] || []).push([s, e, it.name || '']);
+      const im = it.images && it.images.webGuideItemLarge;
+      const img = im ? (/^https?:/.test(im) ? im : 'https://inet-static.mw.elion.ee' + im) : '';
+      const desc = it.description || it.shortDescription || p.description || '';
+      for (const id of ids) (out[id] = out[id] || []).push([s, e, it.name || '', desc, img]);
     }
   }
 }
@@ -75,7 +78,8 @@ async function sky(now, out) {
       for (const ev of sch.events || []) {
         const s = ev.st * 1000, e = s + (ev.d || 0) * 1000;
         if (!s || !e) continue;
-        for (const id of ids) (out[id] = out[id] || []).push([s, e, ev.t || '']);
+        const img = ev.programmeuuid ? `https://images.metadata.sky.com/pd-image/${ev.programmeuuid}/16-9/640` : '';
+        for (const id of ids) (out[id] = out[id] || []).push([s, e, ev.t || '', ev.sy || '', img]);
       }
     }
   }
@@ -116,13 +120,19 @@ async function amazer(out, dbg) {
   if (!Array.isArray(data)) return;
   for (const row of data) {
     const id = row && row.channel && row.channel.id;
-    if (!id || (out[id] && out[id].length)) continue;   // Telia/Sky kava on pikem, see jääb eelisele
-    const list = [];
+    if (!id) continue;
     for (const p of [row.program, row.nextProgram]) {
-      const s = p && Date.parse(p.startTime), e = p && Date.parse(p.endTime);
-      if (s && e && p.name) list.push([s, e, p.name]);
+      const st = p && Date.parse(p.startTime), en = p && Date.parse(p.endTime);
+      if (!st || !en || !p.name) continue;
+      const img = (p.imgUrl || '').replace(/^http:/, 'https:').replace(/.*\/black\.png$/, '');
+      const have = (out[id] || []).find(x => x[0] === st);
+      if (have) {                       // Telia/Sky saade olemas → lisa puuduv kirjeldus/pilt
+        if (!have[3]) have[3] = p.description || '';
+        if (!have[4]) have[4] = img;
+      } else if (!out[id] || !out[id].length || !out[id].some(x => x[0] < en && x[1] > st)) {
+        (out[id] = out[id] || []).push([st, en, p.name, p.description || '', img]);
+      }
     }
-    if (list.length) out[id] = list;
   }
 }
 

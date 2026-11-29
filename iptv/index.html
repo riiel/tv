@@ -59,6 +59,8 @@
   .epg{margin-top:14px}
   .epg .now{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
   .epg .now b{display:block;font-size:18px;margin:2px 0 8px}
+  .epg .now .pic{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;margin:4px 0 10px;background:#000}
+  .epg .now .ds{color:var(--muted);font-size:14px;line-height:1.45;margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
   .epg .bar{height:4px;background:rgba(240,246,252,.1);border-radius:2px;overflow:hidden}
   .epg .bar i{display:block;height:100%;background:var(--accent)}
   .epg .er{display:flex;gap:12px;padding:8px 4px;border-bottom:1px solid var(--line);font-size:15px}
@@ -66,6 +68,8 @@
   .epg .lbl{color:var(--muted);font-size:13px}
   .osd .t em{display:block;font-style:normal;color:var(--text);font-size:17px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .osd .t em i{font-style:normal;color:var(--accent);margin-right:8px}
+  .osd .t .ds{display:none;color:#c9d1d9;font-size:14px;line-height:1.4;margin-top:4px;max-width:900px;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #stage.full .osd .t .ds{display:-webkit-box}
   .osd .t small{display:block;color:var(--muted);font-size:14px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ch.playing .nm{color:var(--accent)}
   .ch:hover{background:var(--panel2)}
@@ -95,6 +99,36 @@
   .osd .cb svg{width:22px;height:22px}
   .osd .vol{width:120px;accent-color:var(--accent)}
   .osd .sp2{flex:1}
+  /* Telekava tabel */
+  .guide{position:fixed;inset:0;background:var(--bg);z-index:70;display:none;flex-direction:column}
+  .guide.show{display:flex}
+  .gtop{display:flex;gap:20px;padding:18px 24px;border-bottom:1px solid var(--line);min-height:150px}
+  .gtop .gimg{width:220px;aspect-ratio:16/9;border-radius:10px;object-fit:cover;background:var(--panel2);flex:none}
+  .gtop .gtx{flex:1;min-width:0}
+  .gtop .gtx .gch{color:var(--muted);font-size:14px}
+  .gtop .gtx b{display:block;font-size:24px;margin:4px 0}
+  .gtop .gtx .gtm{color:var(--accent);font-size:15px;font-variant-numeric:tabular-nums}
+  .gtop .gtx p{color:var(--muted);margin:8px 0 0;font-size:15px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .gtop .gclose{align-self:flex-start}
+  .gbody{flex:1;overflow:auto;position:relative}
+  .gin{position:relative}
+  .grul{position:sticky;top:0;z-index:3;height:34px;background:var(--bg);border-bottom:1px solid var(--line)}
+  .grul span{position:absolute;top:8px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .grul .gcorner{position:sticky;left:0;display:block;width:230px;height:34px;background:var(--bg);font-size:14px;color:var(--text);padding:8px 14px;font-weight:600}
+  .grw{position:relative;height:64px;border-bottom:1px solid rgba(240,246,252,.05)}
+  .gch2{position:sticky;left:0;z-index:3;width:230px;height:63px;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--panel);border-right:1px solid var(--line)}
+  .gch2 .logo{width:50px;height:34px;border-radius:6px;background:var(--panel2);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;font-size:12px;font-weight:700;color:var(--muted)}
+  .gch2 .logo img{max-width:100%;max-height:100%;object-fit:contain}
+  .gch2 .nm{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .grw.on .gch2 .nm{color:var(--accent)}
+  .gp{position:absolute;top:4px;height:55px;padding:6px 10px;border-radius:8px;background:var(--panel);border:2px solid transparent;overflow:hidden;cursor:pointer}
+  .gp:hover{background:var(--panel2)}
+  .gp.live{background:#1a2230}
+  .gp.sel{border-color:var(--accent);background:rgba(31,111,235,.28);z-index:1}
+  .gp b{display:block;font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gp span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .gnow{position:absolute;top:0;bottom:0;width:2px;background:#f85149;z-index:1;pointer-events:none}
+  .ghint{padding:8px 24px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
   /* Täisekraani kanalinimekiri (läbipaistev paneel vasakul) */
   .ovl{position:absolute;right:0;top:0;bottom:0;width:min(460px,92vw);background:rgba(13,17,23,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-left:1px solid rgba(240,246,252,.1);display:none;flex-direction:column;z-index:5}
   .ovl.show{display:flex}
@@ -195,7 +229,7 @@
       </div>
       <div class="osd" id="osd">
         <div class="logo" id="osdLogo"></div>
-        <div class="t"><b id="osdName"></b><span id="osdSub"></span><em id="osdNow"></em><small id="osdNext"></small></div>
+        <div class="t"><b id="osdName"></b><span id="osdSub"></span><em id="osdNow"></em><span class="ds" id="osdDesc"></span><small id="osdNext"></small></div>
         <div class="ctrls" id="ctrls">
           <button class="cb" data-a="prev" title="Eelmine kanal"><svg viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></svg></button>
           <button class="cb" data-a="play" id="bPlay" title="Paus / mängi"></button>
@@ -204,6 +238,7 @@
           <input class="vol" id="vol" type="range" min="0" max="1" step="0.05" value="1" tabindex="-1" aria-label="Helitugevus">
           <span class="sp2"></span>
           <button class="cb fav" data-a="fav" id="osdFav" title="Lemmik"></button>
+          <button class="cb" data-a="guide" title="Telekava"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg> Kava</button>
           <button class="cb" data-a="list" title="Kanalite nimekiri"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg> Nimekiri</button>
         </div>
       </div>
@@ -222,6 +257,16 @@
       </div>
     </div>
   </section>
+</div>
+
+<div class="guide" id="guide">
+  <div class="gtop">
+    <img class="gimg" id="gImg" alt="">
+    <div class="gtx"><span class="gch" id="gCh"></span><b id="gTitle"></b><span class="gtm" id="gTime"></span><p id="gDesc"></p></div>
+    <button class="iconbtn gclose" id="gClose" title="Sulge"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+  </div>
+  <div class="gbody" id="gBody"><div class="gin" id="gIn"></div></div>
+  <div class="ghint">▲▼ kanal · ◀ ▶ saade · OK vaata kanalit · Tagasi sulge</div>
 </div>
 
 <div class="modal" id="lockModal">
@@ -258,6 +303,7 @@
   const $ = (id) => document.getElementById(id);
   const ADULT = /täiskasvan|adult|xxx|18\+/i;
   const LOCK = '<svg viewBox="0 0 24 24" style="width:16px;height:16px"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  const CAL = '<svg viewBox="0 0 24 24" style="width:16px;height:16px"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
   let adultPin = '', adultLocked = false;   // kood on ainult mälus: leht uuesti avades on grupp jälle lukus
   const APP = (window.KoduvaadeApp && typeof KoduvaadeApp.playIptv === 'function') ? KoduvaadeApp : null;
   const store = {
@@ -326,12 +372,13 @@
       map.get(c.group).push(c);
     }
     groups = [
+      { key: '__guide', name: 'Telekava', items: [], guide: true },
       { key: '__fav', name: 'Lemmikud', items: null },
       { key: '__all', name: 'Kõik kanalid', items: channels.filter(c => !ADULT.test(c.group)) },
       ...[...map].map(([k, items]) => ({ key: 'g:' + k, name: k, items })),
       ...(adultLocked ? [{ key: '__lock', name: 'Täiskasvanud', items: [], locked: true }] : [])
     ];
-    if (curGroup === '__lock' || (!adultPin && /^g:/.test(curGroup) && ADULT.test(curGroup))) curGroup = '__all';
+    if (curGroup === '__lock' || curGroup === '__guide' || (!adultPin && /^g:/.test(curGroup) && ADULT.test(curGroup))) curGroup = '__all';
     if (!groups.some(g => g.key === curGroup)) curGroup = favs.size ? '__fav' : '__all';
     gsel = groups.findIndex(g => g.key === curGroup);
   }
@@ -359,7 +406,7 @@
 
   function renderGroups() {
     $('groups').innerHTML = groups.map((g, i) => {
-      const n = g.locked ? LOCK : g.key === '__fav' ? favs.size : g.items.length;
+      const n = g.guide ? CAL : g.locked ? LOCK : g.key === '__fav' ? favs.size : g.items.length;
       return `<div class="grp${g.key === curGroup ? ' on' : ''}${i === gsel ? ' sel' : ''}" data-i="${i}">${esc(g.name)}<span class="cnt">${n}</span></div>`;
     }).join('');
     const s = $('groups').querySelector('.sel');
@@ -541,7 +588,9 @@
     let h = '';
     if (p.now) {
       const pct = Math.max(0, Math.min(100, (Date.now() - p.now[0]) / (p.now[1] - p.now[0]) * 100));
-      h += `<div class="now"><span class="lbl">Praegu ${hhmm(p.now[0])}–${hhmm(p.now[1])}</span><b>${esc(p.now[2])}</b><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+      const pic = p.now[4] ? `<img class="pic" src="${esc(p.now[4])}" alt="" loading="lazy" onerror="this.remove()">` : '';
+      const ds = p.now[3] ? `<p class="ds">${esc(p.now[3])}</p>` : '';
+      h += `<div class="now"><span class="lbl">Praegu ${hhmm(p.now[0])}–${hhmm(p.now[1])}</span><b>${esc(p.now[2])}</b>${pic}<div class="bar"><i style="width:${pct}%"></i></div>${ds}</div>`;
     }
     h += p.next.slice(0, 8).map(x => `<div class="er"><span>${hhmm(x[0])}</span><span>${esc(x[2])}</span></div>`).join('');
     return h;
@@ -549,6 +598,7 @@
   function epgOsd(c) {
     const p = progs(c);
     $('osdNow').innerHTML = p.now ? `<i>${hhmm(p.now[0])}</i>${esc(p.now[2])}` : '';
+    $('osdDesc').textContent = (p.now && p.now[3]) || '';
     const n = p.next[0];
     $('osdNext').textContent = n ? `Järgmisena ${hhmm(n[0])} ${n[2]}` : '';
   }
@@ -574,6 +624,17 @@
   setInterval(loadEpg, 15 * 60 * 1000);
   setInterval(() => { renderRows(); const c = playing || view[sel]; if (c) { $('iEpg').innerHTML = epgPanel(c); epgOsd(c); } }, 60 * 1000);
 
+  // Nimekirjas liikudes näita valitud kanali kava (pilt mängib edasi)
+  let prevTimer = null;
+  function previewInfo() {
+    clearTimeout(prevTimer);
+    prevTimer = setTimeout(() => {
+      const c = view[sel]; if (!c) return;
+      $('iName').textContent = c.name;
+      $('iSub').textContent = `Nr ${c.i + 1} · ${c.group}` + (c === playing ? '' : ' · OK mängib');
+      $('iEpg').innerHTML = epgPanel(c);
+    }, 120);
+  }
   function updateInfo(c) {
     $('iName').textContent = c.name;
     $('iSub').textContent = `Nr ${c.i + 1} · ${c.group}`;
@@ -611,6 +672,7 @@
     else if (a === 'next') zap(1);
     else if (a === 'fav') toggleFav();
     else if (a === 'list') { openOvl(); return; }
+    else if (a === 'guide') { openGuide(); return; }
     showOsd(); syncCtrls();
   }
   ['play', 'pause', 'volumechange'].forEach(ev => video.addEventListener(ev, syncCtrls));
@@ -680,6 +742,19 @@
     }
     const k = e.key;
     const back = k === 'Escape' || k === 'Backspace' || k === 'GoBack' || k === 'BrowserBack';
+    if (guideOpen()) {
+      e.preventDefault();
+      if (k === 'ArrowUp') gMove(-1, 0);
+      else if (k === 'ArrowDown') gMove(1, 0);
+      else if (k === 'PageUp' || k === 'ChannelUp') gMove(-8, 0);
+      else if (k === 'PageDown' || k === 'ChannelDown') gMove(8, 0);
+      else if (k === 'ArrowLeft') gMove(0, -1);
+      else if (k === 'ArrowRight') gMove(0, 1);
+      else if (k === 'Enter') gPlay();
+      else if (back) closeGuide();
+      return;
+    }
+    if ((k === 'Guide' || k === 'TV' || ((k === 'g' || k === 'G') && document.activeElement.tagName !== 'INPUT')) && zone !== 'search') { e.preventDefault(); openGuide(); return; }
     if (zone === 'search') {
       if (k === 'ArrowDown' || k === 'Enter') { e.preventDefault(); sel = 0; setZone('list'); }
       else if (k === 'Escape') { $('q').value = ''; render(); setZone('list'); }
@@ -720,8 +795,8 @@
       return;
     }
     // list
-    if (k === 'ArrowUp') { e.preventDefault(); if (sel === 0) setZone('search'); else { sel--; scrollToSel(); } }
-    else if (k === 'ArrowDown') { e.preventDefault(); if (sel < view.length - 1) { sel++; scrollToSel(); } }
+    if (k === 'ArrowUp') { e.preventDefault(); if (sel === 0) setZone('search'); else { sel--; scrollToSel(); previewInfo(); } }
+    else if (k === 'ArrowDown') { e.preventDefault(); if (sel < view.length - 1) { sel++; scrollToSel(); previewInfo(); } }
     else if (k === 'PageDown' || k === 'ChannelDown') { e.preventDefault(); sel = Math.min(view.length - 1, sel + 8); scrollToSel(); }
     else if (k === 'PageUp' || k === 'ChannelUp') { e.preventDefault(); sel = Math.max(0, sel - 8); scrollToSel(); }
     else if (k === 'ArrowLeft') { e.preventDefault(); gsel = Math.max(0, groups.findIndex(g => g.key === curGroup)); setZone('groups'); }
@@ -734,6 +809,7 @@
 
   function pickGroup(i) {
     if (groups[i].locked) { gsel = i; openLock(); return; }
+    if (groups[i].guide) { gsel = i; openGuide(); return; }
     gsel = i; curGroup = groups[i].key;
     if (!ADULT.test(groups[i].name)) store.set('group', curGroup);
     $('q').value = ''; sel = 0; list.scrollTop = 0; render();
@@ -765,6 +841,98 @@
   });
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && zone === 'full') exitFull(); });
   addEventListener('resize', () => { if (view.length) { spacer.style.height = view.length * rowH() + 'px'; renderRows(); } });
+
+  // ---------- Telekava tabel ----------
+  const GPX = 6, GCH = 230;          // 6 px minutis, kanalitulba laius
+  let gT0 = 0, gT1 = 0, gRow = 0, gCol = 0, gRows = [];
+  const guideOpen = () => $('guide').classList.contains('show');
+  const gx = (t) => GCH + (t - gT0) / 60000 * GPX;
+  function openGuide() {
+    const now = Date.now();
+    gT0 = Math.floor(now / 1800e3) * 1800e3 - 1800e3;
+    gT1 = gT0 + 15 * 3600e3;
+    if (zone === 'full') exitFull();
+    const g = groups.find(x => x.key === curGroup);
+    const list = view.length ? view : channels.filter(c => !ADULT.test(c.group));
+    gRows = list.map(c => {
+      let ps = (epg[c.id] || []).filter(p => p[1] > gT0 && p[0] < gT1);
+      if (!ps.length) ps = [[gT0, gT1, 'Kava puudub', '', '']];
+      return { c, ps };
+    });
+    const W = gx(gT1);
+    let h = `<div class="grul" style="width:${W}px"><span class="gcorner">${esc(g && !g.guide ? g.name : 'Kanalid')}</span>`;
+    for (let t = gT0; t <= gT1; t += 1800e3) h += `<span style="left:${gx(t) + 6}px">${hhmm(t)}</span>`;
+    h += '</div>';
+    gRows.forEach((r, ri) => {
+      h += `<div class="grw${r.c === playing ? ' on' : ''}" style="width:${W}px"><div class="gch2"><span class="logo">${logoHtml(r.c)}</span><span class="nm">${esc(r.c.name)}</span></div>`;
+      r.ps.forEach((p, pi) => {
+        const a = Math.max(p[0], gT0), b = Math.min(p[1], gT1);
+        const live = p[0] <= now && now < p[1];
+        h += `<div class="gp${live ? ' live' : ''}" data-r="${ri}" data-p="${pi}" style="left:${gx(a) + 2}px;width:${Math.max(4, (b - a) / 60000 * GPX - 4)}px"><b>${esc(p[2])}</b><span>${p[2] === 'Kava puudub' ? '' : hhmm(p[0]) + '–' + hhmm(p[1])}</span></div>`;
+      });
+      h += '</div>';
+    });
+    h += `<div class="gnow" style="left:${gx(now)}px;height:${34 + gRows.length * 65}px"></div>`;
+    $('gIn').innerHTML = h;
+    $('gIn').style.width = W + 'px';
+    $('guide').classList.add('show');
+    gRow = Math.max(0, gRows.findIndex(r => r.c === playing));
+    gCol = gNowCol(gRow, now);
+    gFocus(true);
+  }
+  function gNowCol(ri, t) {
+    const ps = gRows[ri] ? gRows[ri].ps : [];
+    const i = ps.findIndex(p => p[0] <= t && t < p[1]);
+    if (i >= 0) return i;
+    const j = ps.findIndex(p => p[0] > t);
+    return j >= 0 ? j : Math.max(0, ps.length - 1);
+  }
+  function closeGuide() { $('guide').classList.remove('show'); setZone('list'); }
+  function gEl() { return $('gIn').querySelector(`.gp[data-r="${gRow}"][data-p="${gCol}"]`); }
+  function gFocus(center) {
+    $('gIn').querySelectorAll('.gp.sel').forEach(x => x.classList.remove('sel'));
+    const el = gEl(); if (!el) return;
+    el.classList.add('sel');
+    const r = gRows[gRow], p = r.ps[gCol];
+    $('gCh').textContent = `${r.c.i + 1}. ${r.c.name}`;
+    $('gTitle').textContent = p[2];
+    $('gTime').textContent = p[2] === 'Kava puudub' ? '' : `${hhmm(p[0])}–${hhmm(p[1])}`;
+    $('gDesc').textContent = p[3] || '';
+    if (p[4]) { $('gImg').src = p[4]; $('gImg').style.display = ''; } else { $('gImg').removeAttribute('src'); $('gImg').style.display = 'none'; }
+    // Keri nii, et valitud saade oleks nähtav (kanalitulba ja ajarea taga mitte)
+    const b = $('gBody');
+    const x0 = el.offsetLeft, x1 = x0 + el.offsetWidth, y0 = el.parentNode.offsetTop, y1 = y0 + 64;
+    if (center) { b.scrollTop = Math.max(0, y0 - b.clientHeight / 2); b.scrollLeft = Math.max(0, gx(Date.now()) - GCH - 120); }
+    if (x0 - GCH < b.scrollLeft) b.scrollLeft = Math.max(0, x0 - GCH - 20);
+    else if (x1 > b.scrollLeft + b.clientWidth) b.scrollLeft = Math.min(x0 - GCH - 20, x1 - b.clientWidth + 20);
+    if (y0 - 34 < b.scrollTop) b.scrollTop = y0 - 34;
+    else if (y1 > b.scrollTop + b.clientHeight) b.scrollTop = y1 - b.clientHeight;
+  }
+  function gMove(dr, dc) {
+    if (!gRows.length) return;
+    if (dr) {
+      const p = gRows[gRow].ps[gCol];
+      const t = Math.max(p[0], Math.min(Date.now(), p[1] - 1), gT0);
+      gRow = Math.max(0, Math.min(gRows.length - 1, gRow + dr));
+      gCol = gNowCol(gRow, t);
+    } else {
+      gCol = Math.max(0, Math.min(gRows[gRow].ps.length - 1, gCol + dc));
+    }
+    gFocus(false);
+  }
+  function gPlay() {
+    const r = gRows[gRow]; if (!r) return;
+    $('guide').classList.remove('show');
+    const ix = view.indexOf(r.c); if (ix >= 0) sel = ix;
+    if (APP) playInApp(r.c); else play(r.c, true);
+  }
+  $('gIn').addEventListener('click', (e) => {
+    const el = e.target.closest('.gp'); if (!el) return;
+    const r = +el.dataset.r, c = +el.dataset.p;
+    if (r === gRow && c === gCol) return gPlay();
+    gRow = r; gCol = c; gFocus(false);
+  });
+  $('gClose').addEventListener('click', closeGuide);
 
   // ---------- Täisekraani kanalinimekiri ----------
   let ovlSel = 0, ovlTimer = null;

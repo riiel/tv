@@ -59,25 +59,25 @@ public class MainActivity extends Activity {
             });
         }
 
-        /** /iptv/ leht: mängi kanal äpi enda pleieris (nimekiri JSON-ina: [nimi, logo, grupp, url, nr, lemmik]). */
+        /** /iptv/ leht (vana kuju): [[nimi, logo, grupp, url, nr, lemmik], ...] */
         @JavascriptInterface
         public void playIptv(String json, int index) {
-            java.util.List<IptvPlayerActivity.Ch> list = new java.util.ArrayList<>();
             try {
-                org.json.JSONArray arr = new org.json.JSONArray(json);
-                for (int i = 0; i < arr.length(); i++) {
-                    org.json.JSONArray a = arr.getJSONArray(i);
-                    list.add(new IptvPlayerActivity.Ch(a.optString(0), a.optString(1), a.optString(2),
-                            a.optString(3), a.optInt(4, i + 1), a.optInt(5, 0) == 1,
-                            a.optString(6, ""), a.optString(7, "")));
-                }
-            } catch (Exception e) { return; }
-            if (list.isEmpty()) return;
-            handler.post(() -> {
-                IptvPlayerActivity.pending = list;
-                startActivityForResult(new android.content.Intent(MainActivity.this, IptvPlayerActivity.class)
-                        .putExtra("index", index), REQ_IPTV);
-            });
+                org.json.JSONObject o = new org.json.JSONObject();
+                o.put("ch", new org.json.JSONArray(json));
+                o.put("i", index);
+                playIptv2(o.toString());
+            } catch (Exception ignored) {}
+        }
+
+        /** /iptv/ leht: {"g": grupp, "i": index, "ch": [[nimi, logo, grupp, url, nr, lemmik, [[algus, lõpp, pealkiri, kirjeldus], ...]], ...]} */
+        @JavascriptInterface
+        public void playIptv2(String json) {
+            final int index;
+            try { index = IptvPlayerActivity.load(json); } catch (Exception e) { return; }
+            if (IptvPlayerActivity.pending.isEmpty()) return;
+            handler.post(() -> startActivityForResult(
+                    new android.content.Intent(MainActivity.this, IptvPlayerActivity.class).putExtra("index", index), REQ_IPTV));
         }
     }
 

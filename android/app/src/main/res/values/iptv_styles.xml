@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="IptvBtn">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">46dp</item>
+        <item name="android:layout_marginRight">10dp</item>
+        <item name="android:minWidth">52dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingLeft">16dp</item>
+        <item name="android:paddingRight">16dp</item>
+        <item name="android:background">@drawable/iptv_btn_bg</item>
+        <item name="android:textColor">#E6EDF3</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:focusable">false</item>
+    </style>
+</resources>

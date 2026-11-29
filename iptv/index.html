@@ -492,6 +492,16 @@
   // Koduvaate Android-äpis mängib kanalid äpi enda pleier (otse, kõik vormingud, ilma proksita)
   function playInApp(c) {
     playing = c; store.set('last', c.url); updateInfo(c);
+    if (typeof APP.playIptv2 === 'function') {
+      // Uus äpp: kõik kanalid + grupp + kava (äpp vahetab ise gruppe ja näitab nimekirja)
+      const now = Date.now();
+      const g = groups.find(x => x.key === curGroup);
+      const gname = $('q').value.trim() ? 'Kõik kanalid' : g && g.key === '__fav' ? 'Lemmikud' : g && /^g:/.test(g.key) ? g.name : 'Kõik kanalid';
+      const data = channels.map(x => [x.name, x.logo, x.group, x.url, x.i + 1, favs.has(x.url) ? 1 : 0,
+        (epg[x.id] || []).filter(p => p[1] > now).slice(0, 12).map(p => [p[0], p[1], p[2], p[3] || ''])]);
+      try { APP.playIptv2(JSON.stringify({ g: gname, i: channels.indexOf(c), ch: data })); } catch (e) {}
+      return;
+    }
     const src = view.includes(c) ? view : channels;
     const data = src.map(x => { const p = progs(x); const n = p.next[0];
       return [x.name, x.logo, x.group, x.url, x.i + 1, favs.has(x.url) ? 1 : 0,

@@ -10,10 +10,15 @@ import android.os.Looper;
 import android.util.LruCache;
 import android.view.GestureDetector;
 import android.view.KeyEvent;
+import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.widget.AbsListView;
+import android.widget.BaseAdapter;
 import android.widget.ImageView;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.annotation.OptIn;
@@ -27,65 +32,115 @@ import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.ui.PlayerView;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * IPTV pleier: /iptv/ leht annab kanalite nimekirja (KoduvaadeApp.playIptv) ja see mängib
- * kanali täisekraanil ExoPlayeriga. Mängib otse nii HLS (.m3u8) kui ka MPEG-TS (.ts) vooge.
- * Pult: ▲▼ kanal, OK info / teist korda lemmik, Tagasi = kanalite nimekiri.
+ * IPTV pleier: /iptv/ leht annab kanalite nimekirja (KoduvaadeApp.playIptv2) ja see mängib
+ * kanali täisekraanil ExoPlayeriga (HLS ja MPEG-TS otse).
+ * Pult: ▲▼ kanal, OK nupuriba (◀ ▶ valib nupu), ▶ kanalite nimekiri paremal, Tagasi sulgeb.
  */
 @OptIn(markerClass = UnstableApi.class)
 public class IptvPlayerActivity extends Activity {
 
-    /** Üks kanal: nimi, logo, grupp, aadress, number, lemmik. */
-    static final class Ch {
-        final String name, logo, group, url, now, next; final int num; boolean fav;
-        Ch(String name, String logo, String group, String url, int num, boolean fav, String now, String next) {
-            this.name = name; this.logo = logo; this.group = group; this.url = url; this.num = num; this.fav = fav;
-            this.now = now; this.next = next;
-        }
+    /** Üks saade: algus, lõpp (ms), pealkiri, kirjeldus. */
+    static final class Prog {
+        final long s, e; final String t, d;
+        Prog(long s, long e, String t, String d) { this.s = s; this.e = e; this.t = t; this.d = d; }
     }
 
-    /** Nimekiri antakse otse edasi (Intenti jaoks võib see liiga suur olla). */
+    /** Üks kanal. */
+    static final class Ch {
+        final String name, logo, group, url; final int num; boolean fav;
+        final List<Prog> progs = new ArrayList<>();
+        Ch(String name, String logo, String group, String url, int num, boolean fav) {
+            this.name = name; this.logo = logo; this.group = group; this.url = url; this.num = num; this.fav = fav;
+        }
+        Prog now(long t) { for (Prog p : progs) if (p.s <= t && t < p.e) return p; return null; }
+        Prog next(long t) { for (Prog p : progs) if (p.s > t) return p; return null; }
+    }
+
+    /** Andmed antakse otse edasi (Intenti jaoks võib nimekiri liiga suur olla). */
     static List<Ch> pending = new ArrayList<>();
+    static String pendingGroup = "";
+
+    /** Loeb lehelt tulnud JSON-i: {"g": grupp, "i": index, "ch": [[nimi, logo, grupp, url, nr, lemmik, [[algus, lõpp, pealkiri, kirjeldus], ...]], ...]} */
+    static int load(String json) throws Exception {
+        JSONObject o = new JSONObject(json);
+        JSONArray arr = o.getJSONArray("ch");
+        List<Ch> list = new ArrayList<>();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONArray a = arr.getJSONArray(i);
+            Ch c = new Ch(a.optString(0), a.optString(1), a.optString(2), a.optString(3), a.optInt(4, i + 1), a.optInt(5, 0) == 1);
+            JSONArray ps = a.optJSONArray(6);
+            if (ps != null) for (int j = 0; j < ps.length(); j++) {
+                JSONArray p = ps.optJSONArray(j);
+                if (p != null) c.progs.add(new Prog(p.optLong(0), p.optLong(1), p.optString(2, ""), p.optString(3, "")));
+            }
+            list.add(c);
+        }
+        pending = list;
+        pendingGroup = o.optString("g", "");
+        return o.optInt("i", 0);
+    }
+
     static final String UA = "VLC/3.0.20 LibVLC/3.0.20";
+    static final String ALL = "Kõik kanalid", FAVS = "Lemmikud";
 
     private static final Pattern TS = Pattern.compile("\\.ts(\\?|$)", Pattern.CASE_INSENSITIVE);
-    private static final Pattern M3U8 = Pattern.compile("m3u8?(\\?|$)|m3u8", Pattern.CASE_INSENSITIVE);
+    private static final Pattern M3U8 = Pattern.compile("m3u8", Pattern.CASE_INSENSITIVE);
     private static final Pattern NUM_END = Pattern.compile("/\\d+$");
     private static final LruCache<String, Bitmap> LOGOS = new LruCache<String, Bitmap>(8 * 1024 * 1024) {
         @Override protected int sizeOf(String k, Bitmap v) { return v.getByteCount(); }
     };
+    private static final SimpleDateFormat HM = new SimpleDateFormat("HH:mm", Locale.getDefault());
 
-    private List<Ch> list;
-    private int index;
-    private boolean triedHls;
+    private List<Ch> all;               // kõik kanalid
+    private List<Ch> list;              // praegune grupp (selle järgi vahetub kanal ▲▼)
+    private final List<String> groups = new ArrayList<>();
+    private String group = ALL;
+    private Ch current;
+    private boolean triedHls, muted;
     private ExoPlayer player;
     private PlayerView playerView;
-    private View osd;
+    private View osd, ovl;
     private TextView error;
+    private ListView ovlList;
+    private final List<TextView> btns = new ArrayList<>();
+    private int btnIdx = 1;
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private final Runnable hideOsd = () -> osd.setVisibility(View.GONE);
+    private final Runnable hideOsd = () -> { osd.setVisibility(View.GONE); markBtns(); };
+    private final Runnable hideOvl = this::closeOvl;
     private final Map<String, Boolean> favChanges = new LinkedHashMap<>();
     private GestureDetector gestures;
+    private final OvlAdapter ovlAdapter = new OvlAdapter();
 
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        list = pending;
-        if (list == null || list.isEmpty()) { finish(); return; }
-        index = saved != null ? saved.getInt("index") : getIntent().getIntExtra("index", 0);
-        index = Math.max(0, Math.min(list.size() - 1, index));
+        all = pending;
+        if (all == null || all.isEmpty()) { finish(); return; }
+        int start = Math.max(0, Math.min(all.size() - 1, getIntent().getIntExtra("index", 0)));
+        current = all.get(start);
+        if (saved != null) {
+            String u = saved.getString("url");
+            for (Ch c : all) if (c.url.equals(u)) current = c;
+        }
+        buildGroups();
+        setGroup(groups.contains(pendingGroup) && inGroup(current, pendingGroup) ? pendingGroup : ALL);
 
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setContentView(R.layout.iptv_player);
@@ -94,33 +149,85 @@ public class IptvPlayerActivity extends Activity {
         playerView.setUseController(false);
         playerView.setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS);
         osd = findViewById(R.id.iptv_osd);
+        ovl = findViewById(R.id.iptv_ovl);
         error = findViewById(R.id.iptv_error);
-        findViewById(R.id.iptv_fav).setOnClickListener(v -> toggleFav());
+        ovlList = findViewById(R.id.iptv_ovl_list);
+        ovlList.setAdapter(ovlAdapter);
+        ovlList.setOnItemClickListener((p, v, pos, id) -> {
+            Ch c = list.get(pos);
+            closeOvl();
+            if (c != current) play(c, null); else showOsd();
+        });
+        ovlList.setOnScrollListener(new AbsListView.OnScrollListener() {
+            @Override public void onScrollStateChanged(AbsListView v, int s) { touchOvl(); }
+            @Override public void onScroll(AbsListView v, int a, int b, int c) { }
+        });
+        findViewById(R.id.iptv_ovl_prev).setOnClickListener(v -> switchGroup(-1));
+        findViewById(R.id.iptv_ovl_next).setOnClickListener(v -> switchGroup(1));
+
+        int[] ids = { R.id.iptv_b_prev, R.id.iptv_b_play, R.id.iptv_b_next, R.id.iptv_b_mute, R.id.iptv_b_fav, R.id.iptv_b_list };
+        for (int i = 0; i < ids.length; i++) {
+            TextView b = findViewById(ids[i]);
+            final int idx = i;
+            b.setOnClickListener(v -> { btnIdx = idx; act(idx); });
+            btns.add(b);
+        }
 
         gestures = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(MotionEvent e) { return true; }
             @Override public boolean onSingleTapConfirmed(MotionEvent e) {
-                if (osd.getVisibility() == View.VISIBLE) osd.setVisibility(View.GONE); else showOsd();
+                if (ovl.getVisibility() == View.VISIBLE) closeOvl();
+                else if (osd.getVisibility() == View.VISIBLE) { osd.setVisibility(View.GONE); markBtns(); }
+                else showOsd();
                 return true;
             }
             @Override public boolean onFling(MotionEvent e1, MotionEvent e2, float vx, float vy) {
                 if (Math.abs(vy) > Math.abs(vx) && Math.abs(vy) > 800) { zap(vy < 0 ? 1 : -1); return true; }
+                if (Math.abs(vx) > 800 && vx < 0) { openOvl(); return true; }
                 return false;
             }
         });
         findViewById(R.id.iptv_root).setOnTouchListener((v, ev) -> gestures.onTouchEvent(ev));
     }
 
+    // ---------- Grupid ----------
+    private void buildGroups() {
+        groups.clear();
+        boolean anyFav = false;
+        for (Ch c : all) if (c.fav) anyFav = true;
+        if (anyFav) groups.add(FAVS);
+        groups.add(ALL);
+        for (Ch c : all) if (!groups.contains(c.group)) groups.add(c.group);
+    }
+    private boolean inGroup(Ch c, String g) {
+        return ALL.equals(g) || (FAVS.equals(g) ? c.fav : g.equals(c.group));
+    }
+    private void setGroup(String g) {
+        group = g;
+        List<Ch> l = new ArrayList<>();
+        for (Ch c : all) if (inGroup(c, g)) l.add(c);
+        if (l.isEmpty()) { group = ALL; l = new ArrayList<>(all); }
+        list = l;
+    }
+    private void switchGroup(int d) {
+        buildGroups();
+        int i = groups.indexOf(group);
+        i = ((i < 0 ? 0 : i) + d + groups.size()) % groups.size();
+        setGroup(groups.get(i));
+        refreshOvl(true);
+        touchOvl();
+    }
+
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        out.putInt("index", index);
+        if (current != null) out.putString("url", current.url);
     }
 
     @Override
     protected void onStart() {
         super.onStart();
-        if (list == null || list.isEmpty()) return;
+        if (all == null || all.isEmpty()) return;
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
                 .setUserAgent(UA)
                 .setAllowCrossProtocolRedirects(true)
@@ -129,14 +236,16 @@ public class IptvPlayerActivity extends Activity {
         player = new ExoPlayer.Builder(this)
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(this).setDataSourceFactory(http))
                 .build();
+        player.setVolume(muted ? 0f : 1f);
         playerView.setPlayer(player);
         player.addListener(new Player.Listener() {
             @Override public void onPlayerError(PlaybackException e) { handleError(e); }
             @Override public void onPlaybackStateChanged(int state) {
                 if (state == Player.STATE_READY) error.setVisibility(View.GONE);
             }
+            @Override public void onIsPlayingChanged(boolean playing) { updateBtns(); }
         });
-        play(index, null);
+        play(current, null);
     }
 
     @Override
@@ -151,7 +260,7 @@ public class IptvPlayerActivity extends Activity {
         // Anna lehele teada viimane kanal ja muudetud lemmikud
         try {
             JSONObject r = new JSONObject();
-            if (list != null && !list.isEmpty()) r.put("last", list.get(index).url);
+            if (current != null) r.put("last", current.url);
             JSONObject f = new JSONObject();
             for (Map.Entry<String, Boolean> e : favChanges.entrySet()) f.put(e.getKey(), e.getValue());
             r.put("fav", f);
@@ -160,10 +269,10 @@ public class IptvPlayerActivity extends Activity {
         super.finish();
     }
 
-    private void play(int i, String overrideUrl) {
-        if (player == null) return;
-        index = i;
-        Ch c = list.get(i);
+    // ---------- Mängimine ----------
+    private void play(Ch c, String overrideUrl) {
+        if (player == null || c == null) return;
+        current = c;
         if (overrideUrl == null) triedHls = false;
         String url = overrideUrl != null ? overrideUrl : c.url;
         MediaItem.Builder b = new MediaItem.Builder().setUri(url)
@@ -182,13 +291,12 @@ public class IptvPlayerActivity extends Activity {
             player.seekToDefaultPosition(); player.prepare(); return;
         }
         // Xtream .ts ei käivitu → proovi sama kanalit HLS-ina
-        Ch c = list.get(index);
         if (!triedHls) {
             String hls = null;
-            Matcher m = TS.matcher(c.url);
+            Matcher m = TS.matcher(current.url);
             if (m.find()) hls = m.replaceFirst(".m3u8$1");
-            else if (NUM_END.matcher(c.url).find()) hls = c.url + ".m3u8";
-            if (hls != null) { triedHls = true; play(index, hls); return; }
+            else if (NUM_END.matcher(current.url).find()) hls = current.url + ".m3u8";
+            if (hls != null) { triedHls = true; play(current, hls); return; }
         }
         error.setText("Kanal ei mängi praegu.\n" + e.getErrorCodeName());
         error.setVisibility(View.VISIBLE);
@@ -196,34 +304,137 @@ public class IptvPlayerActivity extends Activity {
     }
 
     private void zap(int d) {
-        play(((index + d) % list.size() + list.size()) % list.size(), null);
+        if (list.isEmpty()) return;
+        int i = list.indexOf(current);
+        if (i < 0) i = 0; else i = ((i + d) % list.size() + list.size()) % list.size();
+        play(list.get(i), null);
     }
 
+    // ---------- Inforiba ja nupud ----------
     private void showOsd() {
-        Ch c = list.get(index);
+        if (current == null) return;
+        Ch c = current;
+        long t = System.currentTimeMillis();
         ((TextView) findViewById(R.id.iptv_name)).setText(c.name);
         ((TextView) findViewById(R.id.iptv_sub)).setText("Nr " + c.num + "  ·  " + c.group);
-        TextView now = findViewById(R.id.iptv_now), next = findViewById(R.id.iptv_next);
-        now.setText(c.now); now.setVisibility(c.now.isEmpty() ? View.GONE : View.VISIBLE);
-        next.setText(c.next); next.setVisibility(c.next.isEmpty() ? View.GONE : View.VISIBLE);
+        Prog now = c.now(t), next = c.next(t);
+        setText(R.id.iptv_now, now == null ? "" : HM.format(new Date(now.s)) + "  " + now.t);
+        setText(R.id.iptv_desc, now == null ? "" : now.d);
+        setText(R.id.iptv_next, next == null ? "" : "Järgmisena " + HM.format(new Date(next.s)) + "  " + next.t);
         TextView ini = findViewById(R.id.iptv_initials);
         ini.setText(initials(c.name));
         loadLogo(c.logo, findViewById(R.id.iptv_logo), ini);
-        ((TextView) findViewById(R.id.iptv_fav)).setText(c.fav ? "★  Lemmik" : "☆  OK = lisa lemmikuks");
+        updateBtns();
         osd.setVisibility(View.VISIBLE);
+        markBtns();
         ui.removeCallbacks(hideOsd);
-        ui.postDelayed(hideOsd, 4500);
+        ui.postDelayed(hideOsd, 5000);
+    }
+    private void setText(int id, String s) {
+        TextView v = findViewById(id);
+        v.setText(s);
+        v.setVisibility(s == null || s.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+    private void updateBtns() {
+        if (btns.isEmpty()) return;
+        boolean playing = player != null && player.getPlayWhenReady();
+        btns.get(1).setText(playing ? "❚❚  Paus" : "▶  Mängi");
+        btns.get(3).setText(muted ? "Heli: väljas" : "Heli: sees");
+        btns.get(4).setText(current != null && current.fav ? "★  Lemmik" : "☆  Lisa lemmikuks");
+    }
+    private void markBtns() {
+        boolean vis = osd.getVisibility() == View.VISIBLE;
+        for (int i = 0; i < btns.size(); i++) btns.get(i).setSelected(vis && i == btnIdx);
+    }
+    private void act(int i) {
+        switch (i) {
+            case 0: zap(-1); return;
+            case 1: if (player != null) player.setPlayWhenReady(!player.getPlayWhenReady()); break;
+            case 2: zap(1); return;
+            case 3: muted = !muted; if (player != null) player.setVolume(muted ? 0f : 1f); break;
+            case 4: toggleFav(); break;
+            case 5: openOvl(); return;
+        }
+        showOsd();
+    }
+    private void toggleFav() {
+        if (current == null) return;
+        current.fav = !current.fav;
+        favChanges.put(current.url, current.fav);
     }
 
-    private void toggleFav() {
-        Ch c = list.get(index);
-        c.fav = !c.fav;
-        favChanges.put(c.url, c.fav);
-        showOsd();
+    // ---------- Kanalite nimekiri paremal ----------
+    private void openOvl() {
+        ui.removeCallbacks(hideOsd);
+        osd.setVisibility(View.GONE);
+        markBtns();
+        refreshOvl(true);
+        ovl.setVisibility(View.VISIBLE);
+        ovlList.requestFocus();
+        touchOvl();
+    }
+    private void closeOvl() {
+        ui.removeCallbacks(hideOvl);
+        ovl.setVisibility(View.GONE);
+    }
+    private void touchOvl() {
+        ui.removeCallbacks(hideOvl);
+        ui.postDelayed(hideOvl, 20000);
+    }
+    private void refreshOvl(boolean select) {
+        ((TextView) findViewById(R.id.iptv_ovl_group)).setText(group);
+        ovlAdapter.notifyDataSetChanged();
+        if (select) {
+            int i = Math.max(0, list.indexOf(current));
+            ovlList.setSelection(i);
+        }
+    }
+
+    private class OvlAdapter extends BaseAdapter {
+        @Override public int getCount() { return list == null ? 0 : list.size(); }
+        @Override public Object getItem(int p) { return list.get(p); }
+        @Override public long getItemId(int p) { return p; }
+        @Override public View getView(int p, View v, ViewGroup parent) {
+            if (v == null) v = LayoutInflater.from(IptvPlayerActivity.this).inflate(R.layout.iptv_row, parent, false);
+            Ch c = list.get(p);
+            ((TextView) v.findViewById(R.id.r_num)).setText(String.valueOf(c.num));
+            TextView nm = v.findViewById(R.id.r_name);
+            nm.setText(c.fav ? "★ " + c.name : c.name);
+            nm.setTextColor(c == current ? 0xFF58A6FF : 0xFFE6EDF3);
+            Prog now = c.now(System.currentTimeMillis());
+            TextView ep = v.findViewById(R.id.r_epg);
+            ep.setText(now == null ? "" : HM.format(new Date(now.s)) + "  " + now.t);
+            ep.setVisibility(now == null ? View.GONE : View.VISIBLE);
+            TextView ini = v.findViewById(R.id.r_initials);
+            ini.setText(initials(c.name));
+            loadLogo(c.logo, v.findViewById(R.id.r_logo), ini);
+            return v;
+        }
+    }
+
+    // ---------- Pult ----------
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        // Nimekiri lahti: ◀ ▶ vahetab gruppi, Tagasi sulgeb; ▲▼ ja OK teeb ListView ise
+        if (ovl != null && ovl.getVisibility() == View.VISIBLE) {
+            int k = event.getKeyCode();
+            if (k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT || k == KeyEvent.KEYCODE_BACK) {
+                if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                    touchOvl();
+                    if (k == KeyEvent.KEYCODE_BACK) closeOvl();
+                    else switchGroup(k == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1);
+                }
+                return true;
+            }
+            if (event.getAction() == KeyEvent.ACTION_DOWN) touchOvl();
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (ovl.getVisibility() == View.VISIBLE) return super.onKeyDown(keyCode, event);
+        boolean osdOn = osd.getVisibility() == View.VISIBLE;
         switch (keyCode) {
             case KeyEvent.KEYCODE_DPAD_UP:
             case KeyEvent.KEYCODE_CHANNEL_DOWN:
@@ -236,15 +447,22 @@ public class IptvPlayerActivity extends Activity {
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:
             case KeyEvent.KEYCODE_NUMPAD_ENTER:
-                if (osd.getVisibility() == View.VISIBLE) toggleFav(); else showOsd();
+                if (osdOn) act(btnIdx); else { btnIdx = 1; showOsd(); }
                 return true;
             case KeyEvent.KEYCODE_DPAD_LEFT:
+                if (osdOn) btnIdx = (btnIdx - 1 + btns.size()) % btns.size();
+                showOsd();
+                return true;
             case KeyEvent.KEYCODE_DPAD_RIGHT:
+                if (osdOn) { btnIdx = (btnIdx + 1) % btns.size(); showOsd(); } else openOvl();
+                return true;
             case KeyEvent.KEYCODE_INFO:
                 showOsd(); return true;
             case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
-                if (player != null) player.setPlayWhenReady(!player.getPlayWhenReady());
-                return true;
+                act(1); return true;
+            case KeyEvent.KEYCODE_BACK:
+                if (osdOn) { ui.removeCallbacks(hideOsd); osd.setVisibility(View.GONE); markBtns(); return true; }
+                break;
         }
         return super.onKeyDown(keyCode, event);
     }
@@ -283,6 +501,7 @@ public class IptvPlayerActivity extends Activity {
                 HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
                 con.setConnectTimeout(8000); con.setReadTimeout(10000);
                 con.setRequestProperty("User-Agent", UA);
+                con.setInstanceFollowRedirects(true);
                 try (InputStream in = con.getInputStream()) { bmp = BitmapFactory.decodeStream(in); }
             } catch (Exception ignored) {}
             if (bmp == null) return;

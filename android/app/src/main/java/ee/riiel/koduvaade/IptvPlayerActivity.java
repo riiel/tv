@@ -76,6 +76,7 @@ public class IptvPlayerActivity extends Activity {
     /** Andmed antakse otse edasi (Intenti jaoks võib nimekiri liiga suur olla). */
     static List<Ch> pending = new ArrayList<>();
     static String pendingGroup = "";
+    static boolean pendingVod = false;
 
     /** Loeb lehelt tulnud JSON-i: {"g": grupp, "i": index, "ch": [[nimi, logo, grupp, url, nr, lemmik, [[algus, lõpp, pealkiri, kirjeldus], ...]], ...]} */
     static int load(String json) throws Exception {
@@ -94,6 +95,7 @@ public class IptvPlayerActivity extends Activity {
         }
         pending = list;
         pendingGroup = o.optString("g", "");
+        pendingVod = o.optInt("vod", 0) == 1;
         return o.optInt("i", 0);
     }
 
@@ -113,7 +115,7 @@ public class IptvPlayerActivity extends Activity {
     private final List<String> groups = new ArrayList<>();
     private String group = ALL;
     private Ch current;
-    private boolean triedHls, muted;
+    private boolean triedHls, muted, vod;
     private ExoPlayer player;
     private PlayerView playerView;
     private View osd, ovl;
@@ -132,6 +134,7 @@ public class IptvPlayerActivity extends Activity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         all = pending;
+        vod = pendingVod;
         if (all == null || all.isEmpty()) { finish(); return; }
         int start = Math.max(0, Math.min(all.size() - 1, getIntent().getIntExtra("index", 0)));
         current = all.get(start);
@@ -275,8 +278,8 @@ public class IptvPlayerActivity extends Activity {
         current = c;
         if (overrideUrl == null) triedHls = false;
         String url = overrideUrl != null ? overrideUrl : c.url;
-        MediaItem.Builder b = new MediaItem.Builder().setUri(url)
-                .setLiveConfiguration(new MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(8000).build());
+        MediaItem.Builder b = new MediaItem.Builder().setUri(url);
+        if (!vod) b.setLiveConfiguration(new MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(8000).build());
         if (M3U8.matcher(url).find()) b.setMimeType(MimeTypes.APPLICATION_M3U8);
         error.setVisibility(View.GONE);
         player.setMediaItem(b.build());
@@ -304,11 +307,35 @@ public class IptvPlayerActivity extends Activity {
     }
 
     private void zap(int d) {
+        if (vod) { seekBy(d * 30); return; }
         if (list.isEmpty()) return;
         int i = list.indexOf(current);
         if (i < 0) i = 0; else i = ((i + d) % list.size() + list.size()) % list.size();
         play(list.get(i), null);
     }
+
+    // ---------- Salvestuse kerimine ----------
+    private void seekBy(int sec) {
+        if (player == null) return;
+        long dur = player.getDuration();
+        long pos = Math.max(0, player.getCurrentPosition() + sec * 1000L);
+        if (dur > 0) pos = Math.min(dur - 1000, pos);
+        player.seekTo(pos);
+        showOsd();
+    }
+    private static String tfmt(long ms) {
+        long x = Math.max(0, ms / 1000), h = x / 3600, m = (x / 60) % 60, s = x % 60;
+        return h > 0 ? String.format(Locale.US, "%d:%02d:%02d", h, m, s) : String.format(Locale.US, "%d:%02d", m, s);
+    }
+    private final Runnable tickOsd = new Runnable() {
+        @Override public void run() {
+            if (vod && osd != null && osd.getVisibility() == View.VISIBLE && player != null) {
+                long d = player.getDuration();
+                ((TextView) findViewById(R.id.iptv_sub)).setText("Salvestus  ·  " + tfmt(player.getCurrentPosition()) + (d > 0 ? " / " + tfmt(d) : ""));
+                ui.postDelayed(this, 1000);
+            }
+        }
+    };
 
     // ---------- Inforiba ja nupud ----------
     private void showOsd() {
@@ -316,8 +343,8 @@ public class IptvPlayerActivity extends Activity {
         Ch c = current;
         long t = System.currentTimeMillis();
         ((TextView) findViewById(R.id.iptv_name)).setText(c.name);
-        ((TextView) findViewById(R.id.iptv_sub)).setText("Nr " + c.num + "  ·  " + c.group);
-        Prog now = c.now(t), next = c.next(t);
+        ((TextView) findViewById(R.id.iptv_sub)).setText(vod ? c.group : "Nr " + c.num + "  ·  " + c.group);
+        Prog now = vod && !c.progs.isEmpty() ? c.progs.get(0) : c.now(t), next = vod ? null : c.next(t);
         setText(R.id.iptv_now, now == null ? "" : HM.format(new Date(now.s)) + "  " + now.t);
         setText(R.id.iptv_desc, now == null ? "" : now.d);
         setText(R.id.iptv_next, next == null ? "" : "Järgmisena " + HM.format(new Date(next.s)) + "  " + next.t);
@@ -329,6 +356,7 @@ public class IptvPlayerActivity extends Activity {
         markBtns();
         ui.removeCallbacks(hideOsd);
         ui.postDelayed(hideOsd, 5000);
+        if (vod) { ui.removeCallbacks(tickOsd); ui.post(tickOsd); }
     }
     private void setText(int id, String s) {
         TextView v = findViewById(id);
@@ -339,6 +367,8 @@ public class IptvPlayerActivity extends Activity {
         if (btns.isEmpty()) return;
         boolean playing = player != null && player.getPlayWhenReady();
         btns.get(1).setText(playing ? "❚❚  Paus" : "▶  Mängi");
+        btns.get(0).setText(vod ? "−30 s" : "▲");
+        btns.get(2).setText(vod ? "+30 s" : "▼");
         btns.get(3).setText(muted ? "Heli: väljas" : "Heli: sees");
         btns.get(4).setText(current != null && current.fav ? "★  Lemmik" : "☆  Lisa lemmikuks");
     }
@@ -353,7 +383,7 @@ public class IptvPlayerActivity extends Activity {
             case 2: zap(1); return;
             case 3: muted = !muted; if (player != null) player.setVolume(muted ? 0f : 1f); break;
             case 4: toggleFav(); break;
-            case 5: openOvl(); return;
+            case 5: if (vod) finish(); else openOvl(); return;
         }
         showOsd();
     }
@@ -365,6 +395,7 @@ public class IptvPlayerActivity extends Activity {
 
     // ---------- Kanalite nimekiri paremal ----------
     private void openOvl() {
+        if (vod) return;
         ui.removeCallbacks(hideOsd);
         osd.setVisibility(View.GONE);
         markBtns();
@@ -435,6 +466,16 @@ public class IptvPlayerActivity extends Activity {
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (ovl.getVisibility() == View.VISIBLE) return super.onKeyDown(keyCode, event);
         boolean osdOn = osd.getVisibility() == View.VISIBLE;
+        if (vod) {
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_DPAD_LEFT: case KeyEvent.KEYCODE_MEDIA_REWIND:
+                    if (!osdOn || keyCode == KeyEvent.KEYCODE_MEDIA_REWIND) { seekBy(-30); return true; } break;
+                case KeyEvent.KEYCODE_DPAD_RIGHT: case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+                    if (!osdOn || keyCode == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD) { seekBy(30); return true; } break;
+                case KeyEvent.KEYCODE_DPAD_UP: seekBy(300); return true;
+                case KeyEvent.KEYCODE_DPAD_DOWN: seekBy(-300); return true;
+            }
+        }
         switch (keyCode) {
             case KeyEvent.KEYCODE_DPAD_UP:
             case KeyEvent.KEYCODE_CHANNEL_DOWN:

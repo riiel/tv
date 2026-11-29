@@ -267,11 +267,11 @@
   .guide.show{display:flex}
   .guide.side2{left:92px;border-left:1px solid rgba(240,246,252,.06)}
   @media (max-width:820px){ .guide.side2{left:0;bottom:66px;border-left:0} }
-  .gtop{display:flex;gap:20px;padding:18px 24px;border-bottom:1px solid var(--line);min-height:150px}
-  .gtop .gimg{width:220px;aspect-ratio:16/9;border-radius:10px;object-fit:cover;background:var(--panel2);flex:none}
+  .gtop{display:flex;gap:20px;padding:18px 24px;border-bottom:1px solid var(--line);height:186px;box-sizing:border-box;overflow:hidden;flex:none}
+  .gtop .gimg{height:100%;width:auto;aspect-ratio:16/9;border-radius:10px;object-fit:cover;background:var(--panel2);flex:none}
   .gtop .gtx{flex:1;min-width:0}
   .gtop .gtx .gch{color:var(--muted);font-size:14px}
-  .gtop .gtx b{display:block;font-size:24px;margin:4px 0}
+  .gtop .gtx b{display:block;font-size:24px;margin:4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .gtop .gtx .gtm{color:var(--accent);font-size:15px;font-variant-numeric:tabular-nums}
   .gtop .gtx p{color:var(--muted);margin:8px 0 0;font-size:15px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .gtop .gclose{align-self:flex-start}
@@ -1572,7 +1572,7 @@
       : hasRem(r.c.id, p[0]) ? ' · 🔔 Meeldetuletus pandud (OK eemaldab)' : ' · OK: pane meeldetuletus';
     $('gTime').textContent = p[2] === 'Kava puudub' ? '' : `${hhmm(p[0])}–${hhmm(p[1])}${state}`;
     $('gDesc').textContent = p[3] || '';
-    if (p[4]) { $('gImg').src = p[4]; $('gImg').style.display = ''; } else { $('gImg').removeAttribute('src'); $('gImg').style.display = 'none'; }
+    if (p[4]) { $('gImg').src = p[4]; $('gImg').style.visibility = ''; } else { $('gImg').removeAttribute('src'); $('gImg').style.visibility = 'hidden'; }
     if (noScroll) return;
     // Keri nii, et valitud saade oleks nähtav (kanalitulba ja ajarea taga mitte)
     const b = $('gBody');

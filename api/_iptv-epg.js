@@ -84,7 +84,11 @@ async function amazer(out, dbg) {
   const base = 'https://www.amazertv.com/api/channelsShowsList';
   const hdr = { Referer: 'https://www.amazertv.com/', Origin: 'https://www.amazertv.com', Accept: 'application/json' };
   // Proovime järjest: ilma võtmeta, võti aadressis, võti päisena, võti küpsisena
+  // IPTV_AMAZER: amazertv.com sisselogimise võti brauserist.
+  // Kui see sisaldab "=" märki, on see küpsis (Cookie), muidu Authorization-päis.
+  const own = (process.env.IPTV_AMAZER || '').trim().replace(/^(cookie|authorization):\s*/i, '');
   const tries = [
+    ...(own ? [['own', base, { ...hdr, ...(own.includes('=') && !/^bearer /i.test(own) ? { Cookie: own } : { Authorization: /^bearer /i.test(own) ? own : 'Bearer ' + own }) }]] : []),
     ['plain', base, hdr],
     ['query', base + '?' + auth, hdr],
     ['bearer', base, { ...hdr, Authorization: 'Bearer ' + token }],
@@ -92,7 +96,7 @@ async function amazer(out, dbg) {
   ];
   let data = null;
   for (const [name, url, h] of tries) {
-    if (name !== 'plain' && !token) break;
+    if (!['plain', 'own'].includes(name) && !token) continue;
     try {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 10000);

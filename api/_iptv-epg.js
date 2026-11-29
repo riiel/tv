@@ -88,10 +88,10 @@ async function amazer(out, dbg) {
   // Kui see sisaldab "=" märki, on see küpsis (Cookie), muidu Authorization-päis.
   const own = (process.env.IPTV_AMAZER || '').trim().replace(/^(cookie|authorization):\s*/i, '');
   const tries = [
-    ...(own ? [['own', base, { ...hdr, ...(own.includes('=') && !/^bearer /i.test(own) ? { Cookie: own } : { Authorization: /^bearer /i.test(own) ? own : 'Bearer ' + own }) }]] : []),
+    ...(own ? [['own', base, { ...hdr, ...(own.includes('=') ? { Cookie: own } : { Authorization: own }) }]] : []),
     ['plain', base, hdr],
     ['query', base + '?' + auth, hdr],
-    ['bearer', base, { ...hdr, Authorization: 'Bearer ' + token }],
+    ['header', base, { ...hdr, Authorization: token }],   // Amazer ootab võtit ilma "Bearer" eesliiteta
     ['cookie', base, { ...hdr, Cookie: 'leisertvToken=' + token + '; token=' + token }]
   ];
   let data = null;

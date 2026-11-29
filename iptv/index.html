@@ -1,9 +1,3 @@
-  // Hiirerattaga kerib üles-alla (kanalid), Shift + ratas kerib ajas
-  $('gBody').addEventListener('wheel', (e) => {
-    if (!e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-    e.preventDefault();
-    $('gBody').scrollLeft += e.deltaY * 1.5;
-  }, { passive: false });
 <!DOCTYPE html>
 <html lang="et">
 <head>
@@ -729,6 +723,13 @@
     }
     if (tok !== playToken) return;
     $('spin').classList.remove('show');
+    if (c.vod) {
+      const ago = Math.round((Date.now() - c.vod.e) / 60000);
+      $('msg').innerHTML = (ago >= 0 && ago < 180
+        ? `Selle saate salvestus pole veel valmis (saade lõppes ${ago} min tagasi).<br>AmazerTV teeb salvestuse kättesaadavaks natuke hiljem — proovi uuesti mõne aja pärast.`
+        : 'Selle saate salvestust ei õnnestunud avada.<br>AmazerTV ei anna seda salvestust praegu välja (osadel saadetel on õigustega piirang).')
+        + (c.vod.st ? `<br><small style="opacity:.6">server: ${c.vod.st}</small>` : '');
+    } else
     $('msg').innerHTML = 'Seda kanalit ei saa brauseris mängida.<br>Ava see Koduvaate äpis (Shield / telefon) — seal mängivad kõik kanalid.';
     $('msg').classList.add('show');
   }
@@ -1479,15 +1480,17 @@
   // Järelvaatamine: AmazerTV salvestus (sama võti mis otsepildil)
   async function playVod(c, p) {
     const auth = (c.url.split('?')[1] || '');
+    let vodSt = 0;
     let url = `https://wowza1.amazertv.com/vod/${encodeURIComponent(p[5])}.mp4/playlist.m3u8?${auth}`;
     // Küsi aadress samamoodi nagu amazertv.com (POST stream/url) — see "avab" salvestuse
     try {
       const qs = new URLSearchParams({ f: 'vod', key: p[5] });
       if (store.get('pin', '')) qs.set('pin', store.get('pin', ''));
       const r = await fetch('/api/iptv?' + qs);
-      if (r.ok) { const j = await r.json(); if (j.url) url = j.url; }
+      if (r.ok) { const j = await r.json(); if (j.url) url = j.url; vodSt = j.ready === false ? (j.st || 503) : 0; }
+      else vodSt = r.status;
     } catch {}
-    const v = { name: c.name, logo: c.logo, group: c.group, url, id: c.id, i: c.i, vod: { t: p[2], s: p[0], e: p[1], d: p[3], img: p[4] } };
+    const v = { name: c.name, logo: c.logo, group: c.group, url, id: c.id, i: c.i, vod: { t: p[2], s: p[0], e: p[1], d: p[3], img: p[4], st: vodSt } };
     if (APP) return playInApp(v);
     play(v, true);
   }
@@ -1504,10 +1507,9 @@
   });
   $('gPrevDay').addEventListener('click', () => showDay(gDay - 1, 'keep'));
   $('gNow').addEventListener('click', () => showDay(0, 'now'));
-  // Hiirerattaga kerib ajas (vasak-parem), Shiftiga kanalite vahel
+  // Hiirerattaga kerib üles-alla (kanalid), Shift + ratas kerib ajas
   $('gBody').addEventListener('wheel', (e) => {
-    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-    if (e.target.closest('.gch2')) return;      // kanalite tulbal kerib tavaliselt üles-alla
+    if (!e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     e.preventDefault();
     $('gBody').scrollLeft += e.deltaY * 1.5;
   }, { passive: false });

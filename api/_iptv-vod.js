@@ -103,7 +103,10 @@ export default async function handler(req, res) {
     const u = s.json && (s.json.url || s.json.streamUrl);
     if (!u) return res.status(502).json({ error: 'upstream', status: s.status });
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json({ url: u });
+    // Kontrolli, kas salvestus on juba mängitav (värske saate puhul annab server alguses 503/404)
+    let st = 0;
+    try { const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0' } }); st = r.status; } catch {}
+    return res.status(200).json({ url: u, ready: st === 200, st });
   } catch (e) {
     return res.status(502).json({ error: 'fetch' });
   }

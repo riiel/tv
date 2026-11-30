@@ -4,6 +4,7 @@
 import { UA, checkPin, parseM3U, ADULT } from './_iptv.js';
 import TEMPLATE from './_kanalid.js';
 import { kv, kvCmd } from './_kv.js';
+import { liveUrl } from './_iptv-vod.js';
 
 const KEY = 'iptv:health';
 
@@ -44,7 +45,13 @@ async function run() {
   async function worker() {
     while (i < ch.length) {
       const c = ch[i++];
-      const why = await check(c[3]);
+      let why = await check(c[3]);
+      if (why && c[4]) {
+        // Pleier proovib siis AmazerTV enda aadressi – kui see töötab, kanal pole katki
+        const alt = await liveUrl(c[4]);
+        if (alt && alt !== c[3] && !(await check(alt))) why = '';
+        else if (alt) why += ' (ka AmazerTV varuaadress ei tööta)';
+      }
       if (why) bad[c[4] || c[0]] = why;
     }
   }

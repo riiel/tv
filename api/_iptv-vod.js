@@ -21,6 +21,21 @@ async function streamUrl(key, a, channelId = null, dvr = false, quality = 'high'
   return { status: r.status, json: j, text: txt };
 }
 
+// Otsekanali aadress AmazerTV kaudu (kasutab ka kanalite kontroll)
+export async function liveUrl(id) {
+  const a = auth(); if (!a.token) return '';
+  try {
+    let s = await streamUrl(null, a, id);
+    let u = s.json && (s.json.url || s.json.streamUrl);
+    const qs = (s.json && s.json.supportedQualities) || [];
+    if ((!u || (qs.length && !qs.includes('high'))) && qs.length) {
+      const s2 = await streamUrl(null, a, id, false, qs.includes('medium') ? 'medium' : qs[0]);
+      u = (s2.json && (s2.json.url || s2.json.streamUrl)) || u;
+    }
+    return u || '';
+  } catch { return ''; }
+}
+
 export default async function handler(req, res) {
   const a = auth();
   if (!a.token) return res.status(400).json({ error: 'auth' });

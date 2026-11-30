@@ -201,6 +201,8 @@
   .chsearch.foc,.chsearch:focus-within{border-color:var(--accent)}
   .chtabs{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 18px;scrollbar-width:none;scroll-behavior:smooth}
   .chtabs::-webkit-scrollbar{display:none}
+  /* Hiirega arvutis: kõik grupid näha mitmel real (rida ei pea kerima) */
+  @media (hover:hover) and (min-width:821px){ .chtabs{flex-wrap:wrap;overflow:visible;row-gap:10px} }
   .chtab{flex:none;display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;background:rgba(240,246,252,.07);color:#c9d1d9;font-size:15px;font-weight:600;cursor:pointer;border:2px solid transparent}
   .chtab small{color:var(--muted);font-weight:500}
   .chtab:hover{background:rgba(240,246,252,.12)}

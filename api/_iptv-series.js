@@ -32,6 +32,9 @@ export default async function handler(req, res) {
     const p = it && it.program, ch = (it && it.channel) || {};
     if (!p || !p.publicViewKey || p.isFuture || p.isActive) continue;
     const cats = (ch.categories || []).map(String);
+    // Filmid on Filmide lehel: jäta välja (isMovie või filmikanali saade ilma hooaja/osata ja IMDb filmi andmetega)
+    if (p.isMovie === true || p.isMovie === 1) continue;
+    if (!p.season && !p.episode && (p.year || p.imdbRating) && cats.some(c => /film/i.test(c))) continue;
     if (!adult && (cats.some(x => ADULT.test(x)) || /^adult-/.test(String(p.showId || '')))) continue;
     const key = String(p.showId || ch.id + ':' + seriesTitle(p.name));
     if (seen.has(key)) continue;

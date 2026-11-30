@@ -1494,6 +1494,13 @@
     const byId = new Map(ok.map(c => [c.id, c]));
     const vl = vpos.map(v => ({ v, c: /^(jup|mov|dlf|ser):/.test(v.id) ? JUPC : byId.get(v.id) })).filter(x => x.c);
     if (vl.length || hist.length) rails.push({ t: 'Jätka vaatamist', items: [...vl.map(x => ({ c: x.c, h: vodCard(x.v, x.c) })), ...live(hist)] });
+    // Hetkel eetris: lemmikud, siis Eesti ja teised kanalid – praegused saated piltidega eespool
+    {
+      const pr = (c) => favs.has(c.url) ? 0 : c.group === 'Eesti' ? 1 : ['Sport', 'Filmid', 'Sarjad'].includes(c.group) ? 2 : 3;
+      const now2 = live(ok).filter(x => x.p && x.p[1] - x.p[0] >= 15 * 6e4)
+        .sort((a, b) => pr(a.c) - pr(b.c) || (b.p[4] ? 1 : 0) - (a.p[4] ? 1 : 0) || a.c.i - b.c.i).slice(0, 24);
+      if (now2.length) rails.push({ t: 'Hetkel eetris', sub: 'vali ja vaata kohe', items: now2 });
+    }
     const rl = rems.filter(r => r.e > now).sort((a, b) => a.s - b.s).map(r => ({ c: byId.get(r.id), p: [r.s, r.e, r.t, '', r.img], soon: true, rem: true })).filter(x => x.c);
     if (rl.length) rails.push({ t: 'Meeldetuletused', sub: 'sinu valitud saated', items: rl });
     const sp = sportRail(ok, now);
@@ -2667,7 +2674,7 @@
   const serT = (n) => String(n || '').trim().replace(/\s*\(\d+\/\d+\)\s*$/, '').split(/:\s/)[0].trim().toLowerCase();
   function loadSeries() {
     if (serP) return serP;
-    const qs = new URLSearchParams({ f: 'series' });
+    const qs = new URLSearchParams({ f: 'series', v: '2' });
     if (store.get('pin', '')) qs.set('pin', store.get('pin', ''));
     serP = fetch('/api/iptv?' + qs).then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
       if (d && Array.isArray(d.s) && d.s.length) {
@@ -2684,14 +2691,15 @@
     const cnt = {};
     for (const x of serData.s) for (const c of x[14] || []) if (!/täiskasvan|adult/i.test(c)) cnt[c] = (cnt[c] || 0) + 1;
     Object.keys(cnt).filter(c => cnt[c] >= 2).sort((a, b) => cnt[b] - cnt[a]).slice(0, 14)
-      .forEach(c => out.push({ key: 'c' + c, name: c.charAt(0).toUpperCase() + c.slice(1), n: cnt[c] }));
+      .forEach(c => out.push({ key: 'c' + c, name: ({ ukkanalid: 'UK kanalid' })[c] || c.charAt(0).toUpperCase() + c.slice(1), n: cnt[c] }));
     return out;
   }
   const seLabel = (x) => [x[3] ? 'S' + x[3] : '', x[4] ? 'E' + x[4] : ''].filter(Boolean).join(' ');
   function serCard(x, i) {
-    const poster = x[8], img = poster || x[7];
+    // Kõik kaardid ühesugused (laiad): telekaader, varuks IMDb plakat
+    const img = x[7] || x[8];
     const exp = x[12] >= 0 && x[12] <= 2 ? `<span class="exp">aegub ${x[12] === 0 ? 'täna' : x[12] + ' p'}</span>` : '';
-    return `<div class="card${poster ? ' pst' : ''}" data-si="${i}"><div class="th${img ? '' : ' nopic'}">${img ? `<img class="pic" src="${esc(img)}" data-a="${esc(poster && x[7] ? x[7] : '')}" alt="" loading="lazy" onerror="imgAlt(this)">` : '<span class="bigt">SARI</span>'}` +
+    return `<div class="card" data-si="${i}"><div class="th${img ? '' : ' nopic'}">${img ? `<img class="pic" src="${esc(img)}" data-a="${esc(x[7] && x[8] ? x[8] : '')}" alt="" loading="lazy" onerror="imgAlt(this)">` : '<span class="bigt">SARI</span>'}` +
       `${x[13] ? `<span class="imdb">IMDb ${esc(x[13])}</span>` : ''}${exp}</div><div class="ct">${esc(x[1])}</div><div class="cs">${[seLabel(x), x[6]].filter(Boolean).join(' · ')}</div></div>`;
   }
   function showSeries() {
@@ -2707,7 +2715,7 @@
     const gs = serGroups();
     if (!gs.some(g => g.key === serG)) serG = '__new';
     $('chTabs').innerHTML = gs.map((g, i) => `<button class="chtab${g.key === serG ? ' on' : ''}" data-i="${i}">${esc(g.name)}${g.n ? `<small>${g.n}</small>` : ''}</button>`).join('');
-    $('chGrid').classList.add('pst');
+    $('chGrid').classList.remove('pst');
     if (!serData) { $('chGrid').innerHTML = '<p class="hempty" style="padding:0">Laen sarju…</p>'; return; }
     const q = $('chQ').value.trim().toLowerCase();
     let list = serData.s.map((x, i) => [x, i]);

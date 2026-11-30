@@ -279,6 +279,30 @@
   .modal .ytl span{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border-radius:8px;background:rgba(240,246,252,.08);font-size:13px}
   .modal .ytl button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px}
   .rail h2 .rlogo{width:34px;height:34px;border-radius:8px;object-fit:cover;vertical-align:-8px;margin-right:12px}
+  /* Lehtede lüliti: sama koht ja suurus nagu Koduvaate ja Spordi lehel */
+  .htop{display:none}
+  .ptop{position:absolute;left:0;right:0;top:0;z-index:7;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:2.6vh 3.4vw 14px;background:linear-gradient(rgba(13,17,23,.92),rgba(13,17,23,.6) 70%,transparent);pointer-events:none}
+  .ptop>*{pointer-events:auto}
+  .pbrand{display:flex;align-items:center;gap:12px;line-height:normal;font-size:clamp(16px,1.55vw,24px);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text)}
+  .pmark{width:14px;height:14px;border-radius:50%;background:#58a6ff;flex:none}
+  .psw{display:flex;gap:.9em}
+  .psw a{color:var(--muted);text-decoration:none;font:inherit;letter-spacing:inherit;border-radius:6px;outline:none}
+  .psw a[aria-current="page"]{color:var(--text)}
+  .psw a:hover,.psw a:focus-visible,.psw a.foc{color:var(--text);box-shadow:0 0 0 3px rgba(88,166,255,.85);background:rgba(88,166,255,.12)}
+  .pnow{display:flex;align-items:baseline;gap:10px;font-size:clamp(14px,1.3vw,21px);font-weight:600;color:var(--text)}
+  .pnow #hClock{font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .pnow .sep{color:#58a6ff}.pnow #hDate{color:#cbd5e1;font-weight:500}
+  .home .side{top:calc(2.6vh + 54px)}
+  .home .side .brandm{display:none}
+  .home .hscroll{top:0}
+  @media (max-width:820px){
+    .ptop{padding:16px calc(16px + .2vw) 12px}
+    .pbrand{font-size:17px;letter-spacing:.12em}
+    .pnow{font-size:15px;white-space:nowrap}
+    .pnow .sep,.pnow #hDate{display:none}
+    .home .side{top:auto}
+    .home .hscroll{top:52px}
+  }
   /* Teated (meeldetuletus, jätkamine) */
   .toast{position:fixed;top:24px;right:24px;z-index:300;width:min(460px,calc(100vw - 32px));display:none;gap:14px;align-items:center;padding:14px 16px;border-radius:14px;background:rgba(13,17,23,.95);border:1px solid rgba(240,246,252,.14);box-shadow:0 12px 40px rgba(0,0,0,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
   .toast.show{display:flex}
@@ -484,6 +508,8 @@
 </div>
 
 <div class="home show" id="home">
+  <header class="ptop" id="ptop"><div class="pbrand"><span class="pmark"></span><nav class="psw" aria-label="Lehed"><a href="/">Koduvaade</a><a href="/sport/">Sport</a><a href="/iptv/" aria-current="page">IPTV</a></nav></div>
+      <div class="pnow"><span id="hClock">--:--</span><span class="sep">•</span><span id="hDate"></span></div></header>
   <nav class="side" id="side">
     <div class="brandm"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M10 9l5 2.5-5 2.5z"/></svg></div>
     <button class="sb on" data-v="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Avaleht</button>
@@ -496,7 +522,6 @@
     <button class="sb" data-v="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Seaded</button>
   </nav>
   <div class="hscroll" id="hScroll">
-    <div class="htop"><a href="/">Koduvaade</a><a href="/sport/">Sport</a><a href="/iptv/" aria-current="page">IPTV</a><span class="clk" id="hClock"></span></div>
     <div id="hHome">
     <div class="jhead" id="jHead"><h1><b>ERR</b> Jupiter</h1><p>Tasuta saated, sarjad, filmid ja dokumentaalid</p></div>
     <section class="hero" id="hero">
@@ -1510,7 +1535,7 @@
     if (back && zone === 'home' && homeView === 'jdet') { heroSecond(); return; }
     if (zone === 'side') {
       const n = SB().length;
-      if (k === 'ArrowUp') sideIdx = Math.max(0, sideIdx - 1);
+      if (k === 'ArrowUp') { if (sideIdx === 0) { SB().forEach(b => b.classList.remove('foc')); const a = pswA(); (a[2] || a[0]).focus(); return; } sideIdx = Math.max(0, sideIdx - 1); }
       else if (k === 'ArrowDown') sideIdx = Math.min(n - 1, sideIdx + 1);
       else if (k === 'ArrowRight' || back) { zone = 'home'; }
       else if (k === 'Enter') { sideGo(SB()[sideIdx].dataset.v); return; }
@@ -1573,8 +1598,23 @@
   $('heroPlay').addEventListener('click', heroPlay);
   $('heroGuide').addEventListener('click', heroSecond);
   $('heroDots').addEventListener('click', () => { if (homeView !== 'home') return; heroIdx = (heroIdx + 1) % heroList.length; showHero(); });
-  setInterval(() => { $('hClock').textContent = new Date().toLocaleTimeString('et-EE', { hour: '2-digit', minute: '2-digit' }); }, 10000);
-  $('hClock').textContent = new Date().toLocaleTimeString('et-EE', { hour: '2-digit', minute: '2-digit' });
+  const hTick = () => {
+    const d = new Date();
+    $('hClock').textContent = d.toLocaleTimeString('et-EE', { hour: '2-digit', minute: '2-digit' });
+    $('hDate').textContent = d.toLocaleDateString('et-EE', { weekday: 'long', day: 'numeric', month: 'long' });
+  };
+  setInterval(hTick, 10000); hTick();
+  // Puldiga: menüü ülemiselt nupult ▲ → lehtede lüliti (◀ ▶ vali, OK ava, ▼ tagasi)
+  const pswA = () => [...document.querySelectorAll('#ptop .psw a')];
+  addEventListener('keydown', (e) => {
+    const a = pswA(), i = a.indexOf(document.activeElement);
+    if (i < 0) return;
+    const k = e.key;
+    if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); a[Math.max(0, Math.min(a.length - 1, i + (k === 'ArrowRight' ? 1 : -1)))].focus(); }
+    else if (k === 'ArrowDown' || k === 'Escape' || k === 'Backspace') { e.preventDefault(); e.stopImmediatePropagation(); a[i].blur(); zone = 'side'; sideIdx = 0; markHome(); }
+    else if (k === 'Enter') { e.stopImmediatePropagation(); }
+    else if (k === 'ArrowUp') { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
 
   // ---------- Telekava tabel ----------
   let GPX = 6, GCH = 230;            // px minutis, kanalitulba laius (telefonis kitsam)

@@ -11,8 +11,9 @@ import movies from './_iptv-movies.js';
 import delfi from './_iptv-delfi.js';
 import health from './_iptv-health.js';
 import yt from './_iptv-yt.js';
+import showtest from './_iptv-showtest.js';
 
-const H = { playlist, stream, epg, logos, archive, vod, jupiter, movies, delfi, health, yt };
+const H = { playlist, stream, epg, logos, archive, vod, jupiter, movies, delfi, health, yt, showtest };
 
 export default function handler(req, res) {
   const h = H[req.query.f];

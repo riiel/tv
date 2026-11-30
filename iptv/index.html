@@ -266,6 +266,18 @@
   @media (max-height:520px){ #guide .gtop{height:112px;padding:10px 16px} #guide .gtop .gtx b{font-size:18px} #guide .gtop .gtx p{-webkit-line-clamp:2;font-size:13px;margin-top:4px} #guide .gday{font-size:15px;min-width:0}
   }
   @media (max-width:820px), (hover:none){ .ghint{display:none} }
+  /* Katkised kanalid */
+  .card.bad .th{opacity:.5}
+  .card .th .warn{position:absolute;left:10px;bottom:10px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;background:rgba(218,54,51,.92);color:#fff}
+  .card .th .star{position:absolute;right:10px;top:10px;font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;background:var(--gold);color:#0d1117}
+  .card .th .jb.yt,.hero .hlogo .jb.yt{background:#ff0033;color:#fff}
+  /* YouTube pleier */
+  #ytf{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#000}
+  #stage.ytm #ytf{display:block}
+  #stage.ytm video{visibility:hidden}
+  .modal .ytl{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+  .modal .ytl span{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border-radius:8px;background:rgba(240,246,252,.08);font-size:13px}
+  .modal .ytl button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px}
   /* Teated (meeldetuletus, jätkamine) */
   .toast{position:fixed;top:24px;right:24px;z-index:300;width:min(460px,calc(100vw - 32px));display:none;gap:14px;align-items:center;padding:14px 16px;border-radius:14px;background:rgba(13,17,23,.95);border:1px solid rgba(240,246,252,.14);box-shadow:0 12px 40px rgba(0,0,0,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
   .toast.show{display:flex}
@@ -424,6 +436,7 @@
   <section class="col pcol">
     <div id="stage">
       <video id="v" playsinline></video>
+      <iframe id="ytf" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
       <div class="spin" id="spin"></div>
       <div class="msg" id="msg"></div>
       <div class="ovl" id="ovl">
@@ -548,6 +561,12 @@
     <label for="sDlf">Delfi TV video (JW tunnus või m3u8 link)</label>
     <div class="addrow"><input id="sDlf" type="text" placeholder="nt LKrwKO32" autocomplete="off"><button class="btn" id="sDlfAdd">Lisa</button></div>
     <small class="note">Lihtsam: lohista see nupp brauseri järjehoidjaribale <a class="bmk" id="bmk" href="#" title="Lohista järjehoidjaribale">➕ IPTV</a><br>Delfi lehel saate osa avades vajuta järjehoidjaribal „➕ IPTV“ – video tuleb siia Delfi TV reale.</small>
+    <label for="sYt">YouTube kanal otseülekannete jaoks (nt Soccernet)</label>
+    <div class="addrow"><input id="sYt" type="text" placeholder="kanali ID UC… või link youtube.com/channel/UC…" autocomplete="off"><button class="btn" id="sYtAdd">Lisa</button></div>
+    <div class="ytl" id="sYtList"></div>
+    <small class="note">Kanali ID: ava YouTube'is kanal → „…rohkem“ → Jaga kanalit → Kopeeri kanali ID.</small>
+    <label>Kanalite kontroll</label>
+    <div class="addrow"><span id="sHealth" style="flex:1;color:var(--muted);font-size:14px;align-self:center">—</span><button class="btn" id="sHealthRun">Kontrolli nüüd</button></div>
     <div class="row">
       <button class="btn" id="sCancel">Loobu</button>
       <button class="btn pri" id="sSave">Salvesta</button>
@@ -555,6 +574,7 @@
   </div>
 </div>
 
+<script src="/iptv/tvmatch.js"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -758,6 +778,7 @@
   }
 
   function stopPlayer() {
+    if (stage.classList.contains('ytm')) { stage.classList.remove('ytm'); $('ytf').src = 'about:blank'; }
     if (hls) { hls.destroy(); hls = null; }
     if (ts) { try { ts.destroy(); } catch {} ts = null; }
     video.removeAttribute('src'); video.load();
@@ -817,7 +838,8 @@
   async function play(c, full = true) {
     vposSave();
     $('tm').classList.remove('show');
-    if (!c.vod) addHist(c);
+    if (!c.vod && !c.yt) addHist(c);
+    if (c.yt) return playYtC(c, full);
     if (APP) return playInApp(c);
     playing = c; if (!c.vod) store.set('last', c.url);
     const tok = ++playToken;
@@ -917,10 +939,10 @@
     return h;
   }
   function epgOsd(c) {
-    if (c && c.vod && (c.vod.jup || c.vod.mov || c.vod.dlf)) {
-      $('osdNow').innerHTML = `<i>${c.vod.mov ? 'FILM' : c.vod.dlf ? 'DELFI' : 'ERR'}</i>${esc(c.vod.t)}`;
+    if (c && c.vod && (c.vod.jup || c.vod.mov || c.vod.dlf || c.vod.ytb)) {
+      $('osdNow').innerHTML = `<i>${c.vod.mov ? 'FILM' : c.vod.dlf ? 'DELFI' : c.vod.ytb ? 'YOUTUBE' : 'ERR'}</i>${esc(c.vod.t)}`;
       $('osdDesc').textContent = c.vod.d || '';
-      $('osdNext').textContent = c.vod.mov ? (c.vod.meta || 'Film') : c.vod.dlf ? (c.vod.meta || 'Delfi TV') : 'ERR Jupiter';
+      $('osdNext').textContent = c.vod.mov ? (c.vod.meta || 'Film') : c.vod.dlf ? (c.vod.meta || 'Delfi TV') : c.vod.ytb ? (c.vod.meta || 'YouTube') : 'ERR Jupiter';
       return;
     }
     if (c && c.vod) {
@@ -1071,7 +1093,7 @@
   const osdVisible = () => $('osd').classList.contains('show');
 
   function enterFull() {
-    if (APP) { if (playing) playInApp(playing); return; }
+    if (APP && !(playing && playing.yt)) { if (playing) playInApp(playing); return; }
     if (zone === 'full') return;
     stage.classList.remove('mini');
     stage.classList.add('full');
@@ -1217,7 +1239,7 @@
   $('q').addEventListener('focus', () => { if (zone !== 'search') { zone = 'search'; app.className = 'app zone-search'; } });
   // Minipleier
   function syncMini() {
-    const on = homeOpen && zone !== 'full' && !APP && !!playing && !!(video.currentSrc || video.getAttribute('src'));
+    const on = homeOpen && zone !== 'full' && (!APP || stage.classList.contains('ytm')) && !!playing && (stage.classList.contains('ytm') || !!(video.currentSrc || video.getAttribute('src')));
     stage.classList.toggle('mini', on);
     if (!on) return;
     const p = !playing.vod && liveProg(playing, Date.now());
@@ -1372,10 +1394,13 @@
     else th = `<div class="th nopic">${c.logo ? `<img class="big" src="${esc(location.protocol === 'https:' ? c.logo.replace(/^http:/, 'https:') : c.logo)}" alt="" onerror="this.remove()">` : `<span class="bigt">${esc(c.name.slice(0, 3))}</span>`}`;
     if (opts.soon && p) th += `<span class="when">${opts.rem ? '🔔 ' + dayShort(p[0]) + ' ' : ''}${hhmm(p[0])}</span>`;
     if (p && p[0] <= now && now < p[1]) th += `<span class="pb"><i style="width:${Math.round((now - p[0]) / (p[1] - p[0]) * 100)}%"></i></span>`;
+    const bad = badCh[c.id];
+    if (bad) th += `<span class="warn" title="${esc(bad)}">⚠ ei tööta</span>`;
+    if (opts.star) th += `<span class="star">★ ${esc(opts.star)}</span>`;
     th += '</div>';
-    const t = p ? p[2] : c.name;
+    const t = opts.title || (p ? p[2] : c.name);
     const sub = p ? `${esc(c.name)} · ${hhmm(p[0])}–${hhmm(p[1])}` : esc(c.group);
-    return `<div class="card${opts.chan ? ' chan' : ''}" data-url="${esc(c.url)}">${th}<div class="ct">${esc(t)}</div><div class="cs">${sub}</div></div>`;
+    return `<div class="card${opts.chan ? ' chan' : ''}${bad ? ' bad' : ''}" data-url="${esc(c.url)}">${th}<div class="ct">${esc(t)}</div><div class="cs">${sub}</div></div>`;
   }
   function buildRails() {
     const now = Date.now();
@@ -1389,6 +1414,10 @@
     if (vl.length || hist.length) rails.push({ t: 'Jätka vaatamist', items: [...vl.map(x => ({ c: x.c, h: vodCard(x.v, x.c) })), ...live(hist)] });
     const rl = rems.filter(r => r.e > now).sort((a, b) => a.s - b.s).map(r => ({ c: byId.get(r.id), p: [r.s, r.e, r.t, '', r.img], soon: true, rem: true })).filter(x => x.c);
     if (rl.length) rails.push({ t: 'Meeldetuletused', sub: 'sinu valitud saated', items: rl });
+    const sp = sportRail(ok, now);
+    if (sp.length) rails.push({ t: 'Täna spordis', sub: 'otse ja tulemas', items: sp });
+    if (ytData && ytData.ch) for (const y of ytData.ch) rails.push({ t: y.name, sub: 'YouTube', items: ytItems(y) });
+    else loadYt();
     if (delfiData && delfiData.shows) for (const sh of delfiData.shows.slice(0, 4)) rails.push({ t: sh.name, sub: 'Delfi TV', items: sh.items.slice(0, 24).map(it => ({ h: delfiCard(it) })) });
     else loadDelfi();
     if (jupData && jupData.rows && jupData.rows[0]) rails.push({ t: 'ERR Jupiter', sub: jupData.rows[0].h.toLowerCase(), items: jupData.rows[0].it.map(x => ({ h: jupCard(x) })) });
@@ -1924,6 +1953,7 @@
       playMovie(m); return;
     }
     if (el.dataset.dlf) { playDelfi(el.dataset.dlf); return; }
+    if (el.dataset.yt) { const [ch, v] = el.dataset.yt.split('|'); playYt(ch, v); return; }
     if (el.dataset.vod && /^dlf/.test(el.dataset.vod)) { playDelfi(el.dataset.vod.slice(3)); return; }
     if (el.dataset.jup) { openJdet(el.dataset.jup); return; }
     if (el.dataset.jep) { playJup(el.dataset.jep); return; }
@@ -2323,6 +2353,138 @@
     play(c, true);
   }
 
+  // --- Kanalite kontroll (server kontrollib iga hommik) ---
+  let badCh = {}, healthAt = 0, healthN = 0;
+  async function loadHealth() {
+    try {
+      const r = await fetch('/api/iptv?f=health'); if (!r.ok) return;
+      const d = await r.json();
+      badCh = d.bad || {}; healthAt = d.at || 0; healthN = d.n || 0;
+      if (homeOpen && zone !== 'full') renderHome();
+      renderHealthNote();
+    } catch {}
+  }
+  function renderHealthNote() {
+    const el = $('sHealth'); if (!el) return;
+    if (!healthAt) { el.textContent = 'Kontrolli pole veel tehtud.'; return; }
+    const n = Object.keys(badCh).length;
+    el.textContent = `Viimati ${dayShort(healthAt)} ${hhmm(healthAt)}: ${healthN - n}/${healthN} töötab` + (n ? ` · ei tööta: ${Object.keys(badCh).map(id => (channels.find(c => c.id === id) || {}).name || id).slice(0, 8).join(', ')}${n > 8 ? '…' : ''}` : '');
+  }
+  async function runHealth() {
+    $('sHealth').textContent = 'Kontrollin kõiki kanaleid (kuni minut)…';
+    $('sHealthRun').disabled = true;
+    const qs = new URLSearchParams({ f: 'health', run: '1' });
+    if (store.get('pin', '')) qs.set('pin', store.get('pin', ''));
+    try {
+      const r = await fetch('/api/iptv?' + qs);
+      if (r.ok) { const d = await r.json(); badCh = d.bad || {}; healthAt = d.at; healthN = d.n; }
+      else $('sHealth').textContent = 'Kontroll ebaõnnestus.';
+    } catch { $('sHealth').textContent = 'Kontroll ebaõnnestus.'; }
+    $('sHealthRun').disabled = false;
+    renderHealthNote();
+    if (homeOpen) renderHome();
+  }
+  setTimeout(loadHealth, 1500);
+
+  // --- Täna spordis: kõigi kanalite tänased spordiülekanded + sinu tiimide mängud ---
+  const SPORT_RE = /jalgpall|korvpall|jäähoki|\bhoki|käsipall|võrkpall|tennis|vormel|formula|\bf1\b|ralli|\bwrc\b|motogp|suusa|laskesuus|kergejõust|ujumi|poks|\bufc\b|\bmma\b|golf|snuuker|\bnba\b|\bnhl\b|\bnfl\b|premier league|premium liiga|meistrite liiga|champions league|euroopa liiga|europa league|konverentsiliiga|la liga|serie a|bundesliga|ligue 1|grand prix|olümp|maailmakarika|maailmameistri|euroopa meistri|\bmm\b|\bem\b|biathlon|football|basketball|hockey|darts|noolemäng|jalgratta|tour de|rattasõit|vibu|maadlus|judo|euroliiga|eesti-läti/i;
+  const SPORT_NO = /uudised|spordiuudis|kokkuvõte|ülevaade|magasin|stuudio|kordus|\(k\)|dokumentaal|^sport\.?\s*sport|eelvaade|highlights|sporditund/i;
+  let myEvents = null, myP = null;
+  function loadMyEvents() {
+    if (myP) return myP;
+    myP = fetch('/sport/data.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
+      myEvents = (d && d.events) || [];
+      if (homeOpen && zone !== 'full' && homeView === 'home') renderHome();
+      return myEvents;
+    });
+    return myP;
+  }
+  function sportRail(ok, now) {
+    const end = new Date(); end.setHours(23, 59, 59, 999);
+    const items = [], seen = new Set();
+    // 1) Sinu tiimid (spordilehelt), kui leidub telekavas
+    if (myEvents && window.TVMatch) {
+      const today = ymd(new Date());
+      for (const e of myEvents) {
+        if (e.date !== today || !e.time) continue;
+        const start = new Date(`${e.date}T${e.time}:00`).getTime();
+        if (start + 3 * 36e5 < now) continue;
+        const m = TVMatch.find(e, start, epg);
+        const c = m && ok.find(x => x.id === m.id);
+        if (!c) continue;
+        const p = (epg[c.id] || []).find(x => x[0] <= start + 30 * 6e4 && x[1] >= start + 10 * 6e4);
+        if (!p) continue;
+        seen.add(c.id + '|' + p[0]);
+        items.push({ c, p, soon: p[0] > now, star: 'Sinu', title: e.title, s: p[0] - 1e13 });
+      }
+    } else if (!myEvents) loadMyEvents();
+    // 2) Kõigi kanalite spordiülekanded täna
+    for (const c of ok) {
+      for (const p of epg[c.id] || []) {
+        if (p[1] <= now || p[0] > end.getTime()) continue;
+        const t = p[2] || '';
+        if (!SPORT_RE.test(t) || SPORT_NO.test(t)) continue;
+        const k = c.id + '|' + p[0];
+        if (seen.has(k)) continue;
+        seen.add(k);
+        items.push({ c, p, soon: p[0] > now, s: p[0] <= now ? p[0] - 1e12 : p[0] });
+      }
+    }
+    // Sama mäng mitmel kanalil → üks kaart
+    const byTitle = new Set();
+    return items.sort((a, b) => a.s - b.s).filter(it => { const k = it.p[2].toLowerCase() + '|' + it.p[0]; if (byTitle.has(k)) return false; byTitle.add(k); return true; }).slice(0, 30);
+  }
+
+  // --- YouTube otsekanalid (nt Soccernet) ---
+  let ytData = null, ytP = null;
+  function loadYt(force) {
+    if (ytP && !force) return ytP;
+    ytP = fetch('/api/iptv?f=yt').then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
+      if (d && Array.isArray(d.ch)) { ytData = d; if (homeOpen && zone !== 'full' && homeView === 'home') renderHome(); renderYtList(); }
+      else setTimeout(() => { ytP = null; }, 60000);
+      return d;
+    });
+    return ytP;
+  }
+  function ytItems(y) {
+    const live = `<div class="card" data-yt="${esc(y.id)}|"><div class="th nopic" style="background:linear-gradient(135deg,#3a0610,#0d1117)"><span class="bigt" style="color:#fff;font-size:22px">🔴 OTSE</span><span class="jb yt">YOUTUBE</span></div><div class="ct">${esc(y.name)} – otse</div><div class="cs">Mängib, kui kanalil on otseülekanne</div></div>`;
+    return [{ h: live }, ...y.vids.map(v => ({ h: `<div class="card" data-yt="${esc(y.id)}|${esc(v[0])}"><div class="th"><img class="pic" src="https://i.ytimg.com/vi/${esc(v[0])}/hqdefault.jpg" alt="" loading="lazy" onerror="this.parentNode.classList.add('nopic');this.remove()"><span class="jb yt">YOUTUBE</span></div><div class="ct">${esc(v[1])}</div><div class="cs">${esc(y.name)}${v[2] ? ' · ' + dayShort(v[2]) + ' ' + hhmm(v[2]) : ''}</div></div>` }))];
+  }
+  function playYt(chId, vid) {
+    const y = ytData && ytData.ch.find(x => x.id === chId);
+    const v = vid && y && y.vids.find(x => x[0] === vid);
+    const url = vid ? `https://www.youtube.com/embed/${encodeURIComponent(vid)}?autoplay=1&playsinline=1&rel=0`
+      : `https://www.youtube.com/embed/live_stream?channel=${encodeURIComponent(chId)}&autoplay=1&playsinline=1`;
+    play({ name: y ? y.name : 'YouTube', logo: '', group: 'YouTube', url, id: 'yt:' + (vid || chId), i: -1, yt: 1,
+      vod: { t: v ? v[1] : (y ? y.name : 'YouTube') + ' – otse', s: 0, e: 0, d: '', img: '', ytb: 1, meta: vid ? 'YouTube' : 'YouTube · otse' } }, true);
+  }
+  function playYtC(c, full) {
+    stopPlayer();
+    playing = c;
+    updateInfo(c);
+    $('msg').classList.remove('show'); $('spin').classList.remove('show');
+    stage.classList.add('ytm');
+    $('ytf').src = c.url;
+    if (full) enterFull();
+    showOsd();
+  }
+  async function ytCmd(kind, v) {
+    const qs = new URLSearchParams({ f: 'yt', [kind]: v });
+    if (store.get('pin', '')) qs.set('pin', store.get('pin', ''));
+    try {
+      const r = await fetch('/api/iptv?' + qs);
+      const d = await r.json();
+      if (!r.ok) return toast({ small: 'YouTube', title: d.msg || (d.error === 'notfound' ? 'Sellist kanalit ei leitud' : 'Ei õnnestunud'), ms: 4500 });
+      ytData = d; $('sYt').value = ''; renderYtList();
+      toast({ small: 'YouTube', title: kind === 'add' ? 'Kanal lisatud' : 'Kanal eemaldatud', sub: kind === 'add' && d.ch[0] ? d.ch[0].name : '', ms: 3000 });
+      if (homeOpen) renderHome();
+    } catch { toast({ small: 'YouTube', title: 'Ei õnnestunud', ms: 3000 }); }
+  }
+  function renderYtList() {
+    const el = $('sYtList'); if (!el) return;
+    el.innerHTML = ytData && ytData.ch.length ? ytData.ch.map(y => `<span>${esc(y.name)}<button data-del="${esc(y.id)}" title="Eemalda">✕</button></span>`).join('') : '';
+  }
+
   // ---------- Lapselukk ----------
   function openLock() {
     $('lockPin').value = ''; $('lockErr').textContent = '';
@@ -2367,10 +2529,14 @@
     $('sUrl').value = store.get('url', '');
     $('sVod').checked = store.get('vod', false);
     $('sRemAuto').checked = store.get('remAuto', false);
+    renderYtList(); renderHealthNote();
     $('modal').classList.add('show');
     setTimeout(() => $('sPin').focus(), 50);
   }
   function closeSettings() { $('modal').classList.remove('show'); }
+  $('sYtAdd').addEventListener('click', () => { const v = $('sYt').value.trim(); if (v) ytCmd('add', v); });
+  $('sYtList').addEventListener('click', (e) => { const b = e.target.closest('button[data-del]'); if (b) ytCmd('del', b.dataset.del); });
+  $('sHealthRun').addEventListener('click', runHealth);
   $('sDlfAdd').addEventListener('click', () => { const v = $('sDlf').value.trim(); if (v) { addDelfi(v); $('sDlf').value = ''; } });
   // Järjehoidjanupp: korjab Delfi lehelt JW video tunnused ja saadab need IPTV lehele
   (function () {

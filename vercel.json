@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "api/iptv.js": { "maxDuration": 60 }
+  },
+  "crons": [
+    { "path": "/api/iptv?f=health&run=1", "schedule": "30 3 * * *" }
+  ]
+}

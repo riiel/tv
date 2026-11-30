@@ -161,6 +161,7 @@ public class IptvPlayerActivity extends Activity {
     private ListView ovlList;
     private final List<TextView> btns = new ArrayList<>();
     private int btnIdx = 1;
+    private boolean compact;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Runnable hideOsd = () -> { osd.setVisibility(View.GONE); markBtns(); };
     private final Runnable hideOvl = this::closeOvl;
@@ -241,8 +242,20 @@ public class IptvPlayerActivity extends Activity {
         findViewById(R.id.iptv_ovl_next).setOnClickListener(v -> switchGroup(1));
 
         int[] ids = { R.id.iptv_b_prev, R.id.iptv_b_play, R.id.iptv_b_next, R.id.iptv_b_mute, R.id.iptv_b_tracks, R.id.iptv_b_pip, R.id.iptv_b_fav, R.id.iptv_b_list };
+        // Telefonis (kitsas ekraan): lühemad nupud, et kõik mahuks ritta
+        compact = getResources().getConfiguration().screenWidthDp < 1000 && !isTv();
         for (int id : ids) {
             TextView b = findViewById(id);
+            if (compact) {
+                int pad = Math.round(10 * getResources().getDisplayMetrics().density);
+                b.setPadding(pad, 0, pad, 0);
+                ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) b.getLayoutParams();
+                lp.rightMargin = Math.round(6 * getResources().getDisplayMetrics().density);
+                b.setLayoutParams(lp);
+                if (id == R.id.iptv_b_tracks) b.setText("⚙  Valikud");
+                if (id == R.id.iptv_b_pip) b.setText("⧉  Väiksemaks");
+                if (id == R.id.iptv_b_list) b.setText("☰  Kanalid");
+            }
             if (id == R.id.iptv_b_pip && !canPip()) { b.setVisibility(View.GONE); continue; }
             btns.add(b);
             b.setOnClickListener(v -> { btnIdx = btns.indexOf(b); act(btnIdx); });
@@ -484,11 +497,13 @@ public class IptvPlayerActivity extends Activity {
     private void updateBtns() {
         if (btns.isEmpty()) return;
         boolean playing = player != null && player.getPlayWhenReady();
-        btns.get(1).setText(playing ? "❚❚  Paus" : "▶  Mängi");
+        boolean c = compact;
+        btns.get(1).setText(playing ? (c ? "❚❚" : "❚❚  Paus") : (c ? "▶" : "▶  Mängi"));
         btns.get(0).setText(vod ? "−30 s" : "▲");
         btns.get(2).setText(vod ? "+30 s" : "▼");
-        btns.get(3).setText(muted ? "Heli: väljas" : "Heli: sees");
-        ((TextView) findViewById(R.id.iptv_b_fav)).setText(current != null && current.fav ? "★  Lemmik" : "☆  Lisa lemmikuks");
+        btns.get(3).setText(muted ? (c ? "🔇" : "Heli: väljas") : (c ? "🔊" : "Heli: sees"));
+        boolean fav = current != null && current.fav;
+        ((TextView) findViewById(R.id.iptv_b_fav)).setText(fav ? (c ? "★" : "★  Lemmik") : (c ? "☆" : "☆  Lisa lemmikuks"));
     }
     private void markBtns() {
         boolean vis = osd.getVisibility() == View.VISIBLE;

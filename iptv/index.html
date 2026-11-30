@@ -775,7 +775,7 @@
     const ini = esc(c.name.replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase());
     if (!c.logo) return ini;
     const src = location.protocol === 'https:' ? c.logo.replace(/^http:/, 'https:') : c.logo;
-    return `<img src="${esc(src)}" loading="lazy" alt="" onerror="this.replaceWith(document.createTextNode('${ini}'))">`;
+    return `<img src="${esc(src)}" loading="lazy" alt="" data-id="${esc(c.id || '')}" data-ini="${ini}" onerror="logoAlt(this)">`;
   }
 
   function scrollToSel() {
@@ -898,6 +898,19 @@
       const ok = await tryPlay(cand, tok);
       if (ok) { $('spin').classList.remove('show'); if (c.vod) vodResume(c); return; }
     }
+    // Otsekanal ei mänginud → küsi AmazerTV-lt kanali õige aadress (teine server / kvaliteet) ja proovi sellega
+    if (!c.vod && c.i >= 0 && /amazertv/.test(c.url) && tok === playToken) {
+      let alt = '';
+      try {
+        const qs = new URLSearchParams({ f: 'vod', ch: c.id });
+        if (store.get('pin', '')) qs.set('pin', store.get('pin', ''));
+        const r = await fetch('/api/iptv?' + qs); if (r.ok) alt = (await r.json()).url || '';
+      } catch {}
+      if (alt && alt !== c.url) for (const cand of candidates(alt)) {
+        if (tok !== playToken) return;
+        if (await tryPlay(cand, tok)) { $('spin').classList.remove('show'); return; }
+      }
+    }
     if (tok !== playToken) return;
     $('spin').classList.remove('show');
     if (c.vod && c.vod.mov) {
@@ -1017,7 +1030,8 @@
       if (!r.ok) return;
       const m = await r.json();
       for (const c of channels) {
-        if (!c.logo && m[c.id]) c.logo = m[c.id];
+        // imgur'i lingid on tihti surnud ("image no longer available") → jäta vahele
+        if (!c.logo && m[c.id] && !/imgur\.com/.test(m[c.id])) c.logo = m[c.id];
         // Puuduv logo: AmazerTV enda kanalilogo (assets/img/channels/channel_<id>.png)
         if (!c.logo && /^[a-z0-9]+$/.test(c.id || '')) c.logo = `https://www.amazertv.com/assets/img/channels/channel_${c.id}.png`;
       }
@@ -1447,10 +1461,10 @@
   function cardHtml(c, p, opts = {}) {
     const now = Date.now();
     const pic = p && p[4];
-    const lg = c.logo ? `<img src="${esc(location.protocol === 'https:' ? c.logo.replace(/^http:/, 'https:') : c.logo)}" alt="" onerror="this.remove()">` : esc(c.name);
+    const lg = c.logo ? `<img src="${esc(location.protocol === 'https:' ? c.logo.replace(/^http:/, 'https:') : c.logo)}" alt="" data-id="${esc(c.id || '')}" onerror="logoAlt(this)">` : esc(c.name);
     let th;
     if (pic) th = `<div class="th"><img class="pic" src="${esc(pic)}" data-l="${esc(c.logo ? (location.protocol === 'https:' ? c.logo.replace(/^http:/, 'https:') : c.logo) : '')}" alt="" loading="lazy" onerror="picFail(this)"><span class="clogo">${lg}</span>`;
-    else th = `<div class="th nopic">${c.logo ? `<img class="big" src="${esc(location.protocol === 'https:' ? c.logo.replace(/^http:/, 'https:') : c.logo)}" alt="" onerror="this.remove()">` : `<span class="bigt">${esc(c.name.slice(0, 3))}</span>`}`;
+    else th = `<div class="th nopic">${c.logo ? `<img class="big" src="${esc(location.protocol === 'https:' ? c.logo.replace(/^http:/, 'https:') : c.logo)}" alt="" data-id="${esc(c.id || '')}" onerror="logoAlt(this)">` : `<span class="bigt">${esc(c.name.slice(0, 3))}</span>`}`;
     if (opts.soon && p) th += `<span class="when">${opts.rem ? '🔔 ' + dayShort(p[0]) + ' ' : ''}${hhmm(p[0])}</span>`;
     if (p && p[0] <= now && now < p[1]) th += `<span class="pb"><i style="width:${Math.round((now - p[0]) / (p[1] - p[0]) * 100)}%"></i></span>`;
     const bad = badCh[c.id];
@@ -1551,7 +1565,7 @@
     const lg = c.logo ? (location.protocol === 'https:' ? c.logo.replace(/^http:/, 'https:') : c.logo) : '';
     if (p && p[4]) { bg.className = 'bg'; bg.style.backgroundImage = `url("${p[4]}")`; }
     else { bg.className = 'bg logo'; bg.style.backgroundImage = lg ? `url("${lg}")` : 'none'; }
-    $('heroLogo').innerHTML = (lg ? `<img src="${esc(lg)}" alt="" onerror="this.remove()">` : '') + `<span class="cn">${esc(c.name)}</span><span class="live-badge">OTSE</span>${h.sport ? `<span class="live-badge" style="background:var(--gold);color:#0d1117">${h.sport === 'Sport' ? 'SPORT' : '★ ' + esc(h.sport).toUpperCase() + ' TIIM'}</span>` : ''}`;
+    $('heroLogo').innerHTML = (lg ? `<img src="${esc(lg)}" alt="" data-id="${esc(c.id || '')}" onerror="logoAlt(this)">` : '') + `<span class="cn">${esc(c.name)}</span><span class="live-badge">OTSE</span>${h.sport ? `<span class="live-badge" style="background:var(--gold);color:#0d1117">${h.sport === 'Sport' ? 'SPORT' : '★ ' + esc(h.sport).toUpperCase() + ' TIIM'}</span>` : ''}`;
     $('heroTitle').textContent = p ? p[2] : c.name;
     $('heroMeta').innerHTML = p ? `<span>${hhmm(p[0])}–${hhmm(p[1])}</span><span class="hbar"><i style="width:${Math.round((now - p[0]) / (p[1] - p[0]) * 100)}%"></i></span><span>${esc(c.group)}</span>` : esc(c.group);
     $('heroDesc').textContent = (p && p[3]) || '';
@@ -2316,6 +2330,12 @@
     th.classList.add('nopic');
     if (l) { el.dataset.l = ''; el.className = 'big'; el.onerror = () => el.remove(); el.src = l; const cl = th.querySelector('.clogo'); if (cl) cl.remove(); }
     else el.remove();
+  };
+  // Kanalilogo ei avane → proovi AmazerTV logo (assets/img/channels/channel_<id>.png), siis lühend
+  window.logoAlt = (el) => {
+    const id = el.dataset.id;
+    if (id && !el.dataset.t && /^[a-z0-9]+$/.test(id)) { el.dataset.t = '1'; el.src = `https://www.amazertv.com/assets/img/channels/channel_${id}.png`; return; }
+    if (el.dataset.ini) el.replaceWith(document.createTextNode(el.dataset.ini)); else el.remove();
   };
   window.imgAlt = (el) => {
     const a = (el.dataset.a || '').split(' ').filter(Boolean);

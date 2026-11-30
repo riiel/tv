@@ -303,6 +303,12 @@
     .home .side{top:auto}
     .home .hscroll{top:52px}
   }
+  /* Ridade kerimisnooled (hiirega) */
+  .rail{position:relative}
+  .rarr{display:none;position:absolute;z-index:3;top:calc(50% + 14px);transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:1px solid rgba(240,246,252,.2);background:rgba(13,17,23,.88);color:#fff;font-size:30px;line-height:1;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.5);padding:0 0 4px}
+  .rarr.l{left:8px}.rarr.r{right:12px}
+  .rarr:hover{background:#1f6feb;border-color:#58a6ff}
+  @media (hover:hover){ .rail:hover .rarr{display:block} .rail:hover .rarr.off{display:none} }
   /* Teated (meeldetuletus, jätkamine) */
   .toast{position:fixed;top:24px;right:24px;z-index:300;width:min(460px,calc(100vw - 32px));display:none;gap:14px;align-items:center;padding:14px 16px;border-radius:14px;background:rgba(13,17,23,.95);border:1px solid rgba(240,246,252,.14);box-shadow:0 12px 40px rgba(0,0,0,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
   .toast.show{display:flex}
@@ -1481,8 +1487,11 @@
     if (homeView === 'jupiter') { renderJup(); return; }
     if (homeView === 'jdet') { renderJdet(); return; }
     $('heroPlay').lastChild.textContent = 'Vaata otse'; $('heroGuide').innerHTML = CAL.replace(' style="width:16px;height:16px"', '') + 'Telekava';
+    // Taustal värskendamine ei tohi lehte üles kerida ega ridu algusesse viia
+    const sc = $('hScroll'), keepTop = sc.scrollTop, keepX = {};
+    document.querySelectorAll('#rails .rail').forEach(sec => { const h = sec.querySelector('h2'), tr = sec.querySelector('.rtrack'); if (h && tr) keepX[h.textContent] = tr.scrollLeft; });
     hRails = buildRails();
-    $('rails').innerHTML = hRails.map((r, ri) => `<section class="rail"><h2>${r.logo ? `<img class="rlogo" src="${esc(r.logo)}" alt="">` : ''}${esc(r.t)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</h2><div class="rtrack" data-r="${ri}">${r.items.map(it => it.h || cardHtml(it.c, it.p, it)).join('')}</div></section>`).join('');
+    $('rails').innerHTML = hRails.map((r, ri) => `<section class="rail"><h2>${r.logo ? `<img class="rlogo" src="${esc(r.logo)}" alt="">` : ''}${esc(r.t)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</h2><button class="rarr l" aria-label="Vasakule">‹</button><button class="rarr r" aria-label="Paremale">›</button><div class="rtrack" data-r="${ri}">${r.items.map(it => it.h || cardHtml(it.c, it.p, it)).join('')}</div></section>`).join('');
     // Hero: praegused saated piltidega (lemmikud ja Eesti/Sport/Filmid eespool)
     const now = Date.now();
     const ok = channels.filter(c => !ADULT.test(c.group));
@@ -1494,7 +1503,10 @@
     showHero();
     clearInterval(heroTimer);
     heroTimer = setInterval(() => { if (homeOpen && zone === 'home' && homeView === 'home' && hFoc.r !== -1) { heroIdx = (heroIdx + 1) % heroList.length; showHero(); } }, 11000);
-    markHome();
+    document.querySelectorAll('#rails .rail').forEach(sec => { const h = sec.querySelector('h2'), tr = sec.querySelector('.rtrack'); if (h && tr && keepX[h.textContent]) { tr.style.scrollBehavior = 'auto'; tr.scrollLeft = keepX[h.textContent]; tr.style.scrollBehavior = ''; } });
+    sc.style.scrollBehavior = 'auto'; sc.scrollTop = keepTop; sc.style.scrollBehavior = '';
+    markHome(true);
+    arrState();
   }
   function showHero() {
     const h = heroList[heroIdx]; if (!h) return;
@@ -1510,14 +1522,15 @@
     $('heroDots').innerHTML = heroList.map((_, i) => `<i class="${i === heroIdx ? 'on' : ''}"></i>`).join('');
   }
   function railEls(ri) { const t = document.querySelector(`.rtrack[data-r="${ri}"]`); return t ? [...t.children] : []; }
-  function markHome() {
+  function markHome(noScroll) {
     document.querySelectorAll('#home .foc').forEach(e => e.classList.remove('foc'));
     if (zone === 'side') { SB()[sideIdx] && SB()[sideIdx].classList.add('foc'); return; }
     if (zone !== 'home') return;
     if (homeView === 'channels') return markCh();
-    if (hFoc.r === -1) { (hFoc.c ? $('heroGuide') : $('heroPlay')).classList.add('foc'); $('hScroll').scrollTop = 0; return; }
+    if (hFoc.r === -1) { (hFoc.c ? $('heroGuide') : $('heroPlay')).classList.add('foc'); if (!noScroll) $('hScroll').scrollTop = 0; return; }
     const el = railEls(hFoc.r)[hFoc.c]; if (!el) return;
     el.classList.add('foc');
+    if (noScroll) return;
     const tr = el.parentNode, sc = $('hScroll');
     const pad = 56;
     if (el.offsetLeft - pad < tr.scrollLeft) tr.scrollLeft = el.offsetLeft - pad;
@@ -1594,7 +1607,22 @@
     if (guideOpen()) { if (b.dataset.v === 'guide') return; gPrevSide = null; closeGuide(); }
     sideGo(b.dataset.v);
   });
-  $('rails').addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) openCard(c); });
+  $('rails').addEventListener('click', (e) => {
+    const a = e.target.closest('.rarr');
+    if (a) { const tr = a.parentNode.querySelector('.rtrack'); tr.scrollBy({ left: (a.classList.contains('l') ? -1 : 1) * tr.clientWidth * 0.8, behavior: 'smooth' }); return; }
+    const c = e.target.closest('.card'); if (c) openCard(c);
+  });
+  // Nool peidus, kui sinna suunas pole enam kuhugi kerida
+  function arrState(tr) {
+    (tr ? [tr] : document.querySelectorAll('#rails .rtrack')).forEach(t => {
+      const sec = t.parentNode;
+      const l = sec.querySelector('.rarr.l'), r = sec.querySelector('.rarr.r');
+      if (l) l.classList.toggle('off', t.scrollLeft < 8);
+      if (r) r.classList.toggle('off', t.scrollLeft + t.clientWidth >= t.scrollWidth - 8);
+    });
+  }
+  $('rails').addEventListener('scroll', (e) => { if (e.target.classList && e.target.classList.contains('rtrack')) arrState(e.target); }, true);
+  addEventListener('resize', () => arrState());
   $('heroPlay').addEventListener('click', heroPlay);
   $('heroGuide').addEventListener('click', heroSecond);
   $('heroDots').addEventListener('click', () => { if (homeView !== 'home') return; heroIdx = (heroIdx + 1) % heroList.length; showHero(); });
@@ -2173,7 +2201,8 @@
   }
   function drawRails(rails) {
     hRails = rails;
-    $('rails').innerHTML = rails.map((r, ri) => `<section class="rail"><h2>${r.logo ? `<img class="rlogo" src="${esc(r.logo)}" alt="">` : ''}${esc(r.t)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</h2><div class="rtrack" data-r="${ri}">${r.items.map(it => it.h).join('')}</div></section>`).join('');
+    setTimeout(() => arrState(), 0);
+    $('rails').innerHTML = rails.map((r, ri) => `<section class="rail"><h2>${r.logo ? `<img class="rlogo" src="${esc(r.logo)}" alt="">` : ''}${esc(r.t)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</h2><button class="rarr l" aria-label="Vasakule">‹</button><button class="rarr r" aria-label="Paremale">›</button><div class="rtrack" data-r="${ri}">${r.items.map(it => it.h).join('')}</div></section>`).join('');
   }
   function showJup() {
     homeView = 'jupiter';
@@ -2188,7 +2217,8 @@
     const dr = delfiData && delfiData.shows ? delfiData.shows.map(sh => ({ t: sh.name, sub: 'Delfi TV', items: sh.items.map(it => ({ h: delfiCard(it, sh.name) })), logo: showLogo(sh.name) })) : [];
     drawRails([...dr, ...jupData.rows.map(r => ({ t: r.h, items: r.it.map(x => ({ h: jupCard(x) })) }))]);
     hFoc.r = Math.min(Math.max(0, hFoc.r), hRails.length - 1);
-    markHome();
+    const sc = $('hScroll'), keep = sc.scrollTop;
+    markHome(true); sc.scrollTop = keep;
   }
   async function openJdet(id) {
     toast({ small: 'ERR Jupiter', title: 'Laen…', ms: 1500 });

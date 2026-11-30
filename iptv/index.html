@@ -674,11 +674,13 @@
       $('iSub').textContent = 'Viimati vaadatud — vajuta OK, et mängida.';
     }
     // Delfi järjehoidjanupp: /iptv/?jw=ID1,ID2 → lisa Delfi TV videod
-    const wantJw = new URLSearchParams(location.search).get('jw');
-    if (wantJw && !jwDone) {
+    const qp = new URLSearchParams(location.search);
+    const wantJw = qp.get('jw'), wantLive = qp.get('live');
+    if ((wantJw || wantLive) && !jwDone) {
       jwDone = true;
       try { history.replaceState(history.state, '', location.pathname); } catch {}
-      addDelfi(wantJw);
+      if (wantLive) addLive(wantLive, qp.get('t') || '', qp.get('ref') || '');
+      if (wantJw) addDelfi(wantJw);
     }
     // Link spordilehelt / koduvaatest: /iptv/?ch=<kanal> → mängi see kanal kohe
     const want = new URLSearchParams(location.search).get('ch');
@@ -823,12 +825,17 @@
 
   // Koduvaate Android-äpis mängib kanalid äpi enda pleier (otse, kõik vormingud, ilma proksita)
   function playInApp(c) {
-    playing = c; if (!c.vod) store.set('last', c.url); updateInfo(c);
+    playing = c; if (!c.vod && c.i >= 0) store.set('last', c.url); updateInfo(c);
     if (c.vod && typeof APP.playIptv2 === 'function') {
       // Salvestus: üks "kanal", mida saab kerida
       const v = c.vod, sv = v.k && vposGet(v.k);
       appVod = c;
       try { APP.playIptv2(JSON.stringify({ g: 'Salvestus', i: 0, vod: 1, k: v.k || '', pos: sv ? Math.round(sv.pos * 1000) : 0, ch: [[v.t, c.logo, v.jup ? 'ERR Jupiter' : v.dlf ? 'Delfi TV' : v.mov ? 'Film' + (v.meta ? ' · ' + v.meta : '') : c.name + ' · ' + hhmm(v.s) + '–' + hhmm(v.e), c.url, Math.max(1, c.i + 1), 0, [[v.s || Date.now(), v.e || Date.now() + 36e5, v.t, v.d || '']]]] })); } catch (e) {}
+      return;
+    }
+    if (c.i < 0 && typeof APP.playIptv2 === 'function') {
+      // Otseülekanne väljastpoolt kanalinimekirja (nt Delfi): üks kanal
+      try { APP.playIptv2(JSON.stringify({ g: 'Otse', i: 0, ch: [[c.name, c.logo, c.group, c.url, 1, 0, [[Date.now(), Date.now() + 3 * 36e5, (delfiData && delfiData.live && delfiData.live.t) || c.name, '']]]] })); } catch (e) {}
       return;
     }
     if (typeof APP.playIptv2 === 'function') {
@@ -870,10 +877,10 @@
   async function play(c, full = true) {
     vposSave();
     $('tm').classList.remove('show');
-    if (!c.vod && !c.yt) addHist(c);
+    if (!c.vod && !c.yt && c.i >= 0) addHist(c);
     if (c.yt) return playYtC(c, full);
     if (APP) return playInApp(c);
-    playing = c; if (!c.vod) store.set('last', c.url);
+    playing = c; if (!c.vod && c.i >= 0) store.set('last', c.url);
     const tok = ++playToken;
     updateInfo(c);
     if (full) enterFull();
@@ -1453,6 +1460,7 @@
     const rl = rems.filter(r => r.e > now).sort((a, b) => a.s - b.s).map(r => ({ c: byId.get(r.id), p: [r.s, r.e, r.t, '', r.img], soon: true, rem: true })).filter(x => x.c);
     if (rl.length) rails.push({ t: 'Meeldetuletused', sub: 'sinu valitud saated', items: rl });
     const sp = sportRail(ok, now);
+    if (delfiData && delfiData.live) sp.unshift({ h: liveCard(delfiData.live) });
     if (sp.length) rails.push({ t: 'Täna spordis', sub: 'otse ja tulemas', items: sp });
     if (ytData && ytData.ch) for (const y of ytData.ch) rails.push({ t: y.name, sub: 'YouTube', items: ytItems(y) });
     else loadYt();
@@ -2039,6 +2047,7 @@
       const m = (movData && movData.m.find(x => x[0] === v.k)) || [v.k, v.t, 0, 0, '', '', v.img, v.d, [], '', -1, v.s];
       playMovie(m); return;
     }
+    if (el.dataset.live) { playLive(); return; }
     if (el.dataset.dlf) { playDelfi(el.dataset.dlf); return; }
     if (el.dataset.yt) { const [ch, v] = el.dataset.yt.split('|'); playYt(ch, v); return; }
     if (el.dataset.vod && /^dlf/.test(el.dataset.vod)) { playDelfi(el.dataset.vod.slice(3)); return; }
@@ -2388,6 +2397,26 @@
     play(c, true);
   }
 
+  // --- Delfi otseülekanne (järjehoidjanupuga saadetud voog) ---
+  function liveCard(l) {
+    return `<div class="card" data-live="1"><div class="th nopic" style="background:linear-gradient(135deg,#00403c,#0d1117)"><span class="bigt" style="color:#fff;font-size:22px">🔴 OTSE</span><span class="jb dlf">DELFI</span></div><div class="ct">${esc(l.t)}</div><div class="cs">Delfi otseülekanne · lisatud ${hhmm(l.at)}</div></div>`;
+  }
+  function playLive() {
+    const l = delfiData && delfiData.live; if (!l) return;
+    play({ name: 'Delfi otse', logo: '', group: 'Delfi TV', url: l.url, id: 'dlive', i: -1, vod: null }, true);
+  }
+  async function addLive(url, t, ref) {
+    const qs = new URLSearchParams({ f: 'delfi', live: url, t, ref });
+    if (store.get('pin', '')) qs.set('pin', store.get('pin', ''));
+    let d = null;
+    try { const r = await fetch('/api/iptv?' + qs); if (r.ok) d = await r.json(); } catch {}
+    if (!d || !d.live) return toast({ small: 'Delfi otse', title: 'Otsevoogu ei saanud lisada', ms: 4000 });
+    delfiData = Object.assign({}, delfiData || { shows: [] }, { live: d.live });
+    toast({ small: '🔴 Delfi otse · lisatud', title: d.live.t, sub: 'Näha 6 tundi kõigis seadmetes („Täna spordis“)', ms: 6000 });
+    if (homeOpen) renderHome();
+    playLive();
+  }
+
   // --- Delfi TV (JW Playeri videod) ---
   let delfiData = null, delfiP = null;
   const dlfLocal = () => store.get('dlfIds', []);
@@ -2642,9 +2671,15 @@
       var h = document.documentElement.innerHTML;
       re = /jwplayer\.com\/(?:manifests|v2\/media|videos|previews|thumbs)\/([A-Za-z0-9]{8})/g; while ((m = re.exec(h))) add(m[1]);
       re = /"(?:mediaId|mediaid|media_id|jwMediaId|jwplayerMediaId)"\s*:\s*"([A-Za-z0-9]{8})"/g; while ((m = re.exec(h))) add(m[1]);
+      // Otseülekanne: JW otsevoog või muu .m3u8 (mitte salvestus)
+      var live = '';
+      try { if (window.jwplayer) for (var j = 0; j < 30; j++) { var q = window.jwplayer(j); if (!q || !q.getPlaylistItem) break; var it = q.getPlaylistItem() || {}, d = q.getDuration ? q.getDuration() : 0;
+        if (d === Infinity || d < 0 || it.live || it.isLive) { var src = (it.sources || []).filter(function (x) { return /m3u8/.test(x.file || ''); })[0]; if (src) { live = src.file; if (it.mediaid) delete s[it.mediaid]; } } } } catch (e) {}
+      if (!live) try { performance.getEntriesByType('resource').map(function (e) { return e.name; }).filter(function (u) { return /\.m3u8(\?|$)/.test(u) && !/jwplayer\.com\/manifests\//.test(u) && !/chunklist|media_|segment|\/(audio|video)[_-]/i.test(u); }).slice(0, 1).forEach(function (u) { live = u; }); } catch (e) {}
+      if (live && live.indexOf('//') === 0) live = 'https:' + live;
       var ids = Object.keys(s);
-      if (!ids.length) { alert('Videot ei leitud. Pane video mängima ja vajuta uuesti.'); return; }
-      window.open('ORIGIN/iptv/?jw=' + ids.join(','), '_blank');
+      if (!ids.length && !live) { alert('Videot ei leitud. Pane video mängima ja vajuta uuesti.'); return; }
+      window.open('ORIGIN/iptv/?' + (ids.length ? 'jw=' + ids.join(',') : '') + (live ? '&live=' + encodeURIComponent(live) + '&t=' + encodeURIComponent(document.title) + '&ref=' + encodeURIComponent(location.origin) : ''), '_blank');
     };
     $('bmk').href = 'javascript:(' + encodeURIComponent(code.toString().replace('ORIGIN', location.origin)) + ')()';
     $('bmk').addEventListener('click', (e) => { e.preventDefault(); toast({ small: 'Järjehoidja', title: 'Lohista see nupp järjehoidjaribale', sub: 'Siis vajuta seda Delfi lehel', ms: 4000 }); });

@@ -66,7 +66,21 @@ async function build(ids) {
   return shows;
 }
 
+// Otseülekanne (nt BC Pärnu mäng Delfis): brauser saadab järjehoidjanupuga voo aadressi, hoitakse 6 tundi
+const LIVE = 'iptv:delfi:live';
+async function getLive() { try { return JSON.parse((await kvCmd(['GET', LIVE])) || 'null'); } catch { return null; } }
+
 export default async function handler(req, res) {
+  if (req.query.live !== undefined) {
+    if (!checkPin(req, res)) return;
+    res.setHeader('Cache-Control', 'no-store');
+    const url = String(req.query.live || '');
+    if (url === 'off') { await kvCmd(['DEL', LIVE]); return res.status(200).json({ live: null }); }
+    if (!/^https:\/\/[^\s]+\.m3u8(\?|$)/i.test(url) || url.length > 2000) return res.status(400).json({ error: 'url' });
+    const live = { url, t: String(req.query.t || 'Delfi otseülekanne').replace(/\s*[|–-]\s*Delfi.*$/i, '').slice(0, 140), ref: String(req.query.ref || '').slice(0, 200), at: Date.now() };
+    await kvCmd(['SET', LIVE, JSON.stringify(live), 'EX', 6 * 3600]);
+    return res.status(200).json({ live });
+  }
   const add = parseIds(req.query.add);
   if (add.length) {
     if (!checkPin(req, res)) return;
@@ -80,9 +94,9 @@ export default async function handler(req, res) {
     }
     const ids = [...new Set([...ok, ...(await storedIds()), ...parseIds(req.query.ids), ...SEED])];
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json({ added: ok, store, shows: await build(ids) });
+    return res.status(200).json({ added: ok, store, shows: await build(ids), live: await getLive() });
   }
   const ids = [...new Set([...(await storedIds()), ...parseIds(req.query.ids), ...SEED])];
   res.setHeader('Cache-Control', 'no-store');
-  return res.status(200).json({ store: !!kv(), shows: await build(ids) });
+  return res.status(200).json({ store: !!kv(), shows: await build(ids), live: await getLive() });
 }

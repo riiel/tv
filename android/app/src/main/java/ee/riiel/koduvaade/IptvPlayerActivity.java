@@ -176,7 +176,6 @@ public class IptvPlayerActivity extends Activity {
         @Override public void run() { checkRem(); ui.postDelayed(this, 15000); }
     };
 
-    @Override
     static IptvPlayerActivity cur;
 
     @Override
@@ -197,6 +196,7 @@ public class IptvPlayerActivity extends Activity {
         updateBtns();
     }
 
+    @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         if (cur != null && cur != this) cur.finish();

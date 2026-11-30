@@ -243,6 +243,29 @@
   .modal .addrow{display:flex;gap:8px}
   .modal .addrow input{flex:1}
   .modal small.note{display:block;color:var(--muted);font-size:12.5px;line-height:1.45;margin-top:4px}
+  /* Minipleier: video mängib nurgas edasi, kui täisekraanist lahkud */
+  #stage.mini{position:fixed;right:24px;bottom:24px;left:auto;top:auto;width:min(420px,40vw);aspect-ratio:16/9;z-index:55;border-radius:12px;overflow:hidden;box-shadow:0 14px 44px rgba(0,0,0,.65);border:1px solid rgba(240,246,252,.18);cursor:pointer}
+  #stage.mini .osd,#stage.mini .ovl,#stage.mini .tmenu,#stage.mini .minbtn{display:none!important}
+  #stage.mini .msg{font-size:11px;padding:6px}
+  #stage .mini{display:none}
+  #stage.mini .mini{display:flex;position:absolute;left:0;right:0;top:0;z-index:4;align-items:flex-start;gap:6px;padding:8px 8px 22px 12px;background:linear-gradient(rgba(0,0,0,.8),transparent)}
+  #stage .mini .mt{flex:1;min-width:0;line-height:1.25}
+  #stage .mini .mt b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #stage .mini .mt span{display:block;font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #stage .mini .mb{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:rgba(13,17,23,.75);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  #stage .mini .mb svg,.minbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  @media (max-width:820px){ #stage.mini{right:10px;bottom:76px;width:min(320px,60vw)} }
+  /* Täisekraanist tagasi menüüsse */
+  .minbtn{display:none;position:absolute;left:24px;top:24px;z-index:6;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;border:1px solid rgba(240,246,252,.16);background:rgba(13,17,23,.82);color:var(--text);font-size:15px;font-weight:600;cursor:pointer}
+  #stage.full .osd.show ~ .minbtn{display:flex}
+  @media (max-width:820px){ .minbtn{left:12px;top:12px;padding:8px 12px;font-size:14px} }
+  /* Telekava telefonis */
+  .grul .gcorner,.gch2{width:var(--gch,230px)}
+  @media (max-width:700px){ #guide .gtop{height:auto;flex-wrap:wrap;padding:10px 12px;gap:8px 10px} #guide .gtop .gimg{display:none} #guide .gtop .gtx{order:3;flex-basis:100%} #guide .gtop .gtx b{font-size:18px} #guide .gtop .gtx p{font-size:13px;-webkit-line-clamp:2;margin-top:4px} #guide .gday{order:1;flex:1;min-width:0;justify-content:flex-start;font-size:15px;gap:6px} #guide .gtop .gclose{order:2} #guide .gch2{padding:0 6px;justify-content:center} #guide .gch2 .nm{display:none} #guide .grul .gcorner{font-size:11px;padding:9px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} #guide .grw{height:58px} #guide .gch2{height:57px} #guide .gp{height:49px}
+  }
+  @media (max-height:520px){ #guide .gtop{height:112px;padding:10px 16px} #guide .gtop .gtx b{font-size:18px} #guide .gtop .gtx p{-webkit-line-clamp:2;font-size:13px;margin-top:4px} #guide .gday{font-size:15px;min-width:0}
+  }
+  @media (max-width:820px), (hover:none){ .ghint{display:none} }
   /* Teated (meeldetuletus, jätkamine) */
   .toast{position:fixed;top:24px;right:24px;z-index:300;width:min(460px,calc(100vw - 32px));display:none;gap:14px;align-items:center;padding:14px 16px;border-radius:14px;background:rgba(13,17,23,.95);border:1px solid rgba(240,246,252,.14);box-shadow:0 12px 40px rgba(0,0,0,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
   .toast.show{display:flex}
@@ -290,9 +313,9 @@
   .gin{position:relative}
   .grul{position:sticky;top:0;z-index:3;height:34px;background:var(--bg);border-bottom:1px solid var(--line)}
   .grul span{position:absolute;top:8px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
-  .grul .gcorner{position:sticky;left:0;z-index:3;display:block;width:230px;height:34px;background:var(--bg);font-size:14px;color:var(--text);padding:8px 14px;font-weight:600}
+  .grul .gcorner{position:sticky;left:0;z-index:3;display:block;height:34px;background:var(--bg);font-size:14px;color:var(--text);padding:8px 14px;font-weight:600}
   .grw{position:relative;height:64px;border-bottom:1px solid rgba(240,246,252,.05)}
-  .gch2{position:sticky;left:0;z-index:3;width:230px;height:63px;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--panel);border-right:1px solid var(--line)}
+  .gch2{position:sticky;left:0;z-index:3;height:63px;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--panel);border-right:1px solid var(--line)}
   .gch2 .logo{width:50px;height:34px;border-radius:6px;background:var(--panel2);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;font-size:12px;font-weight:700;color:var(--muted)}
   .gch2 .logo img{max-width:100%;max-height:100%;object-fit:contain}
   .gch2 .nm{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -409,6 +432,9 @@
         <div class="hint">▲▼ vali · OK vaata · ◀ ▶ grupp · Tagasi sulge</div>
       </div>
       <div class="tmenu" id="tm"></div>
+      <div class="mini" id="mini"><div class="mt"><b id="miniName"></b><span id="miniNow"></span></div>
+        <button class="mb" id="miniFull" title="Täisekraan"><svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
+        <button class="mb" id="miniClose" title="Lõpeta"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
       <div class="osd" id="osd">
         <div class="logo" id="osdLogo"></div>
         <div class="t"><b id="osdName"></b><span id="osdSub"></span><em id="osdNow"></em><span class="ds" id="osdDesc"></span><small id="osdNext"></small><span class="seek" id="osdSeek"><span id="skCur">0:00</span><span class="sb2"><i id="skBar"></i></span><span id="skDur">0:00</span></span></div>
@@ -425,6 +451,7 @@
           <button class="cb" data-a="list" title="Kanalite nimekiri"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg> Nimekiri</button>
         </div>
       </div>
+      <button class="minbtn" id="minBtn" title="Tagasi menüüsse (video mängib nurgas edasi)"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>Menüü</button>
     </div>
     <div class="info">
       <h2 id="iName">Vali kanal</h2>
@@ -702,6 +729,7 @@
 
   function setZone(z) {
     zone = z;
+    setTimeout(syncMini, 0);
     app.classList.remove('zone-groups', 'zone-list', 'zone-search');
     if (!['full', 'home', 'side'].includes(z)) app.classList.add('zone-' + z);
     if (z === 'search') $('q').focus(); else if (document.activeElement === $('q')) $('q').blur();
@@ -1045,6 +1073,7 @@
   function enterFull() {
     if (APP) { if (playing) playInApp(playing); return; }
     if (zone === 'full') return;
+    stage.classList.remove('mini');
     stage.classList.add('full');
     setZone('full');
     history.pushState({ iptvFull: 1 }, '');
@@ -1186,8 +1215,21 @@
   });
   $('q').addEventListener('input', () => { sel = 0; list.scrollTop = 0; render(); });
   $('q').addEventListener('focus', () => { if (zone !== 'search') { zone = 'search'; app.className = 'app zone-search'; } });
+  // Minipleier
+  function syncMini() {
+    const on = homeOpen && zone !== 'full' && !APP && !!playing && !!(video.currentSrc || video.getAttribute('src'));
+    stage.classList.toggle('mini', on);
+    if (!on) return;
+    const p = !playing.vod && liveProg(playing, Date.now());
+    $('miniName').textContent = playing.vod ? playing.vod.t : playing.name;
+    $('miniNow').textContent = playing.vod ? (playing.vod.meta || playing.group || '') : (p ? `${hhmm(p[0])} ${p[2]}` : playing.group || '');
+  }
+  $('miniFull').addEventListener('click', (e) => { e.stopPropagation(); enterFull(); showOsd(); });
+  $('miniClose').addEventListener('click', (e) => { e.stopPropagation(); vposSave(); stopPlayer(); playing = null; stage.classList.remove('mini'); if (homeOpen) renderHome(); });
+  $('minBtn').addEventListener('click', (e) => { e.stopPropagation(); exitFull(); });
+  setInterval(() => { if (stage.classList.contains('mini')) syncMini(); }, 30000);
   stage.addEventListener('click', (e) => {
-    if (e.target.closest('#ctrls') || e.target.closest('#ovl')) return;
+    if (e.target.closest('#ctrls') || e.target.closest('#ovl') || e.target.closest('#mini') || e.target.closest('#minBtn')) return;
     if (ovlOpen()) { closeOvl(); return; }
     if (!playing) return;
     if (zone === 'full') { if (osdVisible()) { $('osd').classList.remove('show'); syncCtrls(); } else showOsd(); }
@@ -1467,12 +1509,12 @@
   function heroPlay() { if (homeView === 'jdet') { if (jdet && jdet.kind === 'mov') playMovie(jdet.m); else if (jdet) playJup(jdet.id); return; } const h = heroList[heroIdx]; if (h) playUrl(h.c.url); }
   function heroSecond() { if (homeView === 'jdet') sideGo(jdet && jdet.kind === 'mov' ? 'movies' : 'jupiter'); else sideGo('guide'); }
   function openHome() {
-    homeOpen = true; $('home').classList.add('show');
+    homeOpen = true; $('home').classList.add('show'); setTimeout(syncMini, 0);
     SB().forEach(b => b.classList.toggle('on', b.dataset.v === 'home'));
     setZone('home'); renderHome();
   }
   function closeHome(to) {
-    homeOpen = false; $('home').classList.remove('show');
+    homeOpen = false; $('home').classList.remove('show'); stage.classList.remove('mini');
     setZone(to || 'list');
   }
   function sideGo(v) {
@@ -1499,7 +1541,13 @@
   $('hClock').textContent = new Date().toLocaleTimeString('et-EE', { hour: '2-digit', minute: '2-digit' });
 
   // ---------- Telekava tabel ----------
-  const GPX = 6, GCH = 230;          // 6 px minutis, kanalitulba laius
+  let GPX = 6, GCH = 230;            // px minutis, kanalitulba laius (telefonis kitsam)
+  function gDims() {
+    const w = innerWidth;
+    GCH = w < 700 ? 76 : w < 1000 ? 170 : 230;
+    GPX = w < 700 ? 4.5 : 6;
+    $('guide').style.setProperty('--gch', GCH + 'px');
+  }
   let gT0 = 0, gT1 = 0, gRow = 0, gCol = 0, gRows = [], gDay = 0, gList = [];
   const guideOpen = () => $('guide').classList.contains('show');
   const gx = (t) => GCH + (t - gT0) / 60000 * GPX;
@@ -1532,6 +1580,7 @@
     showDay(0, 'now');
   }
   async function showDay(off, focusWhere) {
+    gDims();
     gDay = Math.max(-7, Math.min(1, off));
     const now = Date.now();
     const d0 = new Date(); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() + gDay);

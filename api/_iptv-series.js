@@ -1,4 +1,4 @@
-// GET /api/iptv?f=series&pin=...  → { s: [[võti, sari, osa nimi, hooaeg, osa, kanali id, kanal, pilt, plakat, kirjeldus, algus ms, kestus min, aegub p, IMDb, [kategooriad]]] }
+// GET /api/iptv?f=series&pin=...  → { e: {viimase osa võti: [[võti, nimi, hooaeg, osa, algus ms, min, pilt, kirjeldus, aegub p]]}, s: [[võti, sari, osa nimi, hooaeg, osa, kanali id, kanal, pilt, plakat, kirjeldus, algus ms, kestus min, aegub p, IMDb, [kategooriad]]] }
 // AmazerTV "Saated": salvestatud sarjad (iga sarja viimane osa). Teised osad leiab leht 7 päeva salvestustest.
 import { checkPin, ADULT, adultOk } from './_iptv.js';
 
@@ -27,7 +27,7 @@ export default async function handler(req, res) {
   } catch {}
   if (!Array.isArray(list)) return res.status(502).json({ error: 'upstream' });
   const adult = adultOk(req);
-  const seen = new Set(), s = [];
+  const seen = new Map(), s = [], e = {}, keys = new Set();
   for (const it of list) {
     const p = it && it.program, ch = (it && it.channel) || {};
     if (!p || !p.publicViewKey || p.isFuture || p.isActive) continue;
@@ -37,8 +37,17 @@ export default async function handler(req, res) {
     if (!p.season && !p.episode && (p.year || p.imdbRating) && cats.some(c => /film/i.test(c))) continue;
     if (!adult && (cats.some(x => ADULT.test(x)) || /^adult-/.test(String(p.showId || '')))) continue;
     const key = String(p.showId || ch.id + ':' + seriesTitle(p.name));
-    if (seen.has(key)) continue;
-    seen.add(key);
+    const tv0 = /black\.png$/.test(p.imgUrl || '') ? '' : https(p.imgUrl || '');
+    if (seen.has(key)) {
+      // Sama sarja teised salvestatud osad → e[viimase osa võti]
+      if (keys.has(p.publicViewKey)) continue;
+      keys.add(p.publicViewKey);
+      const first = seen.get(key);
+      (e[first] = e[first] || []).push([p.publicViewKey, String(p.name || '').trim(), p.season || 0, p.episode || 0, Date.parse(p.startTime) || 0,
+        Math.round((p.duration || 0) / 60), tv0, String(p.description || '').slice(0, 200), p.expiresInDays == null ? -1 : p.expiresInDays]);
+      continue;
+    }
+    seen.set(key, p.publicViewKey); keys.add(p.publicViewKey);
     const tv = /black\.png$/.test(p.imgUrl || '') ? '' : https(p.imgUrl || '');
     const back = p.fanartBackdrop ? (String(p.fanartBackdrop).startsWith('http') ? p.fanartBackdrop : BASE + p.fanartBackdrop) : '';
     s.push([p.publicViewKey, seriesTitle(p.name), String(p.name || '').trim(), p.season || 0, p.episode || 0, String(ch.id || ''), String(ch.name || ''),
@@ -46,5 +55,5 @@ export default async function handler(req, res) {
       Date.parse(p.startTime) || 0, Math.round((p.duration || 0) / 60), p.expiresInDays == null ? -1 : p.expiresInDays, String(p.imdbRating || ''), cats]);
   }
   res.setHeader('Cache-Control', 'private, max-age=900');
-  return res.status(200).json({ s });
+  return res.status(200).json({ s, e });
 }

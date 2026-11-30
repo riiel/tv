@@ -1,5 +1,5 @@
 // Üks IPTV funktsioon (Verceli tasuta paketis on lubatud kuni 12 funktsiooni):
-// /api/iptv?f=playlist | stream | epg | logos | archive | vod | jupiter | movies | delfi | health | yt | series
+// /api/iptv?f=playlist | stream | epg | logos | archive | vod | jupiter | movies | delfi | health | yt | series | img | eps
 import playlist from './_iptv-playlist.js';
 import stream from './_iptv-stream.js';
 import epg from './_iptv-epg.js';
@@ -13,8 +13,9 @@ import health from './_iptv-health.js';
 import yt from './_iptv-yt.js';
 import series from './_iptv-series.js';
 import img from './_iptv-img.js';
+import eps from './_iptv-eps.js';
 
-const H = { playlist, stream, epg, logos, archive, vod, jupiter, movies, delfi, health, yt, series, img };
+const H = { playlist, stream, epg, logos, archive, vod, jupiter, movies, delfi, health, yt, series, img, eps };
 
 export default function handler(req, res) {
   const h = H[req.query.f];

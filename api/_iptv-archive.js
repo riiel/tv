@@ -1,7 +1,7 @@
 // GET /api/iptv?f=archive&date=YYYY-MM-DD&pin=...
 // AmazerTV järelvaatamine: päeva kava koos salvestuste võtmetega (publicViewKey).
 // Mängimise aadress: https://wowza1.amazertv.com/vod/<võti>.mp4/playlist.m3u8?<IPTV_AUTH>
-// Vastus: { ch: { "<tvg-id>": [[algusMs, lõppMs, pealkiri, kirjeldus, pilt, võti], ...] } }
+// Vastus: { ch: { "<tvg-id>": [[algusMs, lõppMs, pealkiri, kirjeldus, pilt, võti, hooaeg, osa], ...] } }
 import { checkPin, ADULT, adultOk } from './_iptv.js';
 
 export default async function handler(req, res) {
@@ -37,7 +37,7 @@ export default async function handler(req, res) {
       const s = Date.parse(p.startTime), e = Date.parse(p.endTime);
       if (!s || !e) return null;
       const img = String(p.imgUrl || '').replace(/^http:/, 'https:').replace(/.*\/black\.png$/, '');
-      return [s, e, p.name || '', String(p.description || '').slice(0, 400), img, p.publicViewKey || ''];
+      return [s, e, p.name || '', String(p.description || '').slice(0, 400), img, p.publicViewKey || '', +p.season || 0, +p.episode || 0];
     }).filter(Boolean);
   }
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Tallinn' });

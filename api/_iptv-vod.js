@@ -10,10 +10,10 @@ function auth() {
 const HDR = (token) => ({ Authorization: token, Accept: 'application/json', 'Content-Type': 'application/json',
   Origin: 'https://www.amazertv.com', Referer: 'https://www.amazertv.com/', 'User-Agent': 'Mozilla/5.0 Koduvaade' });
 
-async function streamUrl(key, a, channelId = null, dvr = false) {
+async function streamUrl(key, a, channelId = null, dvr = false, quality = 'high') {
   const r = await fetch('https://www.amazertv.com/api/stream/url', {
     method: 'POST', headers: HDR(a.token),
-    body: JSON.stringify({ userSelectedServerId: null, channelId, quality: 'high', dvr,
+    body: JSON.stringify({ userSelectedServerId: null, channelId, quality, dvr,
       email: a.email, streamKey: a.streamKey, failedStreamServerId: null, viewKey: key })
   });
   const txt = await r.text();
@@ -95,7 +95,48 @@ export default async function handler(req, res) {
     } catch (e) { out.err = String(e && e.message || e); }
     return res.status(200).json(out);
   }
+  if (req.query.f === 'chtest') {
+    // Veaotsing (ilma võtmeteta): kas otsekanal mängib meie lingiga ja mida annab AmazerTV ise
+    const out = {};
+    const ids = String(req.query.ids || 'penthousegold,brazzers,nubilesfhd,hustler').split(',').slice(0, 6);
+    for (const id of ids) {
+      const o = out[id] = {};
+      try {
+        const own = await fetch(`https://wowza1.amazertv.com/live/${id}.stream/playlist.m3u8?${a.q}`, { headers: { 'User-Agent': 'VLC/3.0.20 LibVLC/3.0.20' } });
+        const t = await own.text();
+        o.own = own.status; o.ownCodecs = (t.match(/CODECS="([^"]+)"/g) || []).slice(0, 2); o.ownRes = (t.match(/RESOLUTION=\w+/g) || []).slice(0, 3);
+        const s = await streamUrl(null, a, id);
+        const u = s.json && (s.json.url || s.json.streamUrl);
+        o.post = s.status; o.q = s.json && s.json.supportedQualities; o.msg = s.json && s.json.message;
+        if (u) {
+          o.path = new URL(u).host + new URL(u).pathname;
+          const r2 = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+          const t2 = await r2.text();
+          o.api = r2.status; o.apiCodecs = (t2.match(/CODECS="([^"]+)"/g) || []).slice(0, 2);
+        }
+      } catch (e) { o.err = String(e.message || e); }
+    }
+    return res.status(200).json(out);
+  }
   if (!checkPin(req, res)) return;
+  if (req.query.ch) {
+    // Otsekanal AmazerTV enda kaudu (õige server ja kvaliteet), kui tavaline link ei mängi
+    const id = String(req.query.ch);
+    if (!/^[a-z0-9_-]{2,40}$/i.test(id)) return res.status(400).json({ error: 'ch' });
+    try {
+      let s = await streamUrl(null, a, id);
+      let u = s.json && (s.json.url || s.json.streamUrl);
+      const qs = (s.json && s.json.supportedQualities) || [];
+      if ((!u || (qs.length && !qs.includes('high'))) && qs.length) {
+        const q = qs.includes('medium') ? 'medium' : qs[0];
+        const s2 = await streamUrl(null, a, id, false, q);
+        u = (s2.json && (s2.json.url || s2.json.streamUrl)) || u;
+      }
+      res.setHeader('Cache-Control', 'no-store');
+      if (!u) return res.status(502).json({ error: 'upstream', status: s.status });
+      return res.status(200).json({ url: u });
+    } catch { return res.status(502).json({ error: 'fetch' }); }
+  }
   const key = String(req.query.key || '');
   if (!/^[A-Za-z0-9_-]{6,64}$/.test(key)) return res.status(400).json({ error: 'key' });
   try {

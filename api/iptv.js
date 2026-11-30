@@ -13,7 +13,7 @@ import health from './_iptv-health.js';
 import yt from './_iptv-yt.js';
 import series from './_iptv-series.js';
 
-const H = { playlist, stream, epg, logos, archive, vod, jupiter, movies, delfi, health, yt, series };
+const H = { playlist, stream, epg, logos, archive, vod, jupiter, movies, delfi, health, yt, series, chtest: vod };
 
 export default function handler(req, res) {
   const h = H[req.query.f];

@@ -2686,8 +2686,11 @@
     return serP;
   }
   function serGroups() {
-    const out = [{ key: '__new', name: 'Viimati lisatud' }, { key: '__top', name: 'Parimad' }, { key: '__exp', name: 'Aeguvad varsti' }];
+    const out = [{ key: '__new', name: 'Viimati lisatud' }, { key: '__exp', name: 'Aeguvad varsti' }];
     if (!serData) return out;
+    // "Parimad" ainult siis, kui sarjadel on IMDb hindeid
+    const rated = serData.s.filter(x => parseFloat(x[13]) > 0).length;
+    if (rated >= 3) out.splice(1, 0, { key: '__top', name: 'Parimad', n: rated });
     const cnt = {};
     for (const x of serData.s) for (const c of x[14] || []) if (!/täiskasvan|adult/i.test(c)) cnt[c] = (cnt[c] || 0) + 1;
     Object.keys(cnt).filter(c => cnt[c] >= 2).sort((a, b) => cnt[b] - cnt[a]).slice(0, 14)

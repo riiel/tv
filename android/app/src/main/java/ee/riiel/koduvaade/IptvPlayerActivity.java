@@ -223,18 +223,35 @@ public class IptvPlayerActivity extends Activity {
         gestures = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(MotionEvent e) { return true; }
             @Override public boolean onSingleTapConfirmed(MotionEvent e) {
+                // Nupule / nimekirjale vajutus käib nende enda kaudu
+                if (inside(osd, e) || inside(ovl, e) || inside(remView, e)) return false;
                 if (ovl.getVisibility() == View.VISIBLE) closeOvl();
                 else if (osd.getVisibility() == View.VISIBLE) { osd.setVisibility(View.GONE); markBtns(); }
                 else showOsd();
                 return true;
             }
             @Override public boolean onFling(MotionEvent e1, MotionEvent e2, float vx, float vy) {
+                if (e1 == null || inside(ovl, e1) || inside(osd, e1)) return false;   // nimekirja kerimine ei vaheta kanalit
                 if (Math.abs(vy) > Math.abs(vx) && Math.abs(vy) > 800) { zap(vy < 0 ? 1 : -1); return true; }
                 if (Math.abs(vx) > 800 && vx < 0) { openOvl(); return true; }
                 return false;
             }
         });
-        findViewById(R.id.iptv_root).setOnTouchListener((v, ev) -> gestures.onTouchEvent(ev));
+    }
+
+    private static boolean inside(View v, MotionEvent e) {
+        if (v == null || v.getVisibility() != View.VISIBLE) return false;
+        int[] p = new int[2];
+        v.getLocationOnScreen(p);
+        float x = e.getRawX(), y = e.getRawY();
+        return x >= p[0] && x < p[0] + v.getWidth() && y >= p[1] && y < p[1] + v.getHeight();
+    }
+
+    /** Puudutused (telefonis): PlayerView neelab need ise, seega loeme žeste enne teisi vaateid. */
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (gestures != null) gestures.onTouchEvent(ev);
+        return super.dispatchTouchEvent(ev);
     }
 
     // ---------- Grupid ----------

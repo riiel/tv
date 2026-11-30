@@ -2228,6 +2228,12 @@
     delfiP = fetch('/api/iptv?' + qs).then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
       if (d && Array.isArray(d.shows)) {
         delfiData = d;
+        // Salvestus serveris olemas → vii selles brauseris lisatud videod üle serverisse
+        if (d.store && dlfLocal().length) {
+          const q2 = new URLSearchParams({ f: 'delfi', add: dlfLocal().join(',') });
+          if (store.get('pin', '')) q2.set('pin', store.get('pin', ''));
+          fetch('/api/iptv?' + q2).then(r => r.ok ? r.json() : null).then(j => { if (j && j.store) store.set('dlfIds', []); }).catch(() => {});
+        }
         if (homeOpen && zone !== 'full' && (homeView === 'home' || homeView === 'jupiter')) renderHome();
       } else setTimeout(() => { delfiP = null; }, 60000);
       return d;

@@ -278,6 +278,7 @@
   .modal .ytl{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
   .modal .ytl span{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border-radius:8px;background:rgba(240,246,252,.08);font-size:13px}
   .modal .ytl button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px}
+  .rail h2 .rlogo{width:34px;height:34px;border-radius:8px;object-fit:cover;vertical-align:-8px;margin-right:12px}
   /* Teated (meeldetuletus, jätkamine) */
   .toast{position:fixed;top:24px;right:24px;z-index:300;width:min(460px,calc(100vw - 32px));display:none;gap:14px;align-items:center;padding:14px 16px;border-radius:14px;background:rgba(13,17,23,.95);border:1px solid rgba(240,246,252,.14);box-shadow:0 12px 40px rgba(0,0,0,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
   .toast.show{display:flex}
@@ -1424,7 +1425,7 @@
     if (sp.length) rails.push({ t: 'Täna spordis', sub: 'otse ja tulemas', items: sp });
     if (ytData && ytData.ch) for (const y of ytData.ch) rails.push({ t: y.name, sub: 'YouTube', items: ytItems(y) });
     else loadYt();
-    if (delfiData && delfiData.shows) for (const sh of delfiData.shows.slice(0, 4)) rails.push({ t: sh.name, sub: 'Delfi TV', items: sh.items.slice(0, 24).map(it => ({ h: delfiCard(it) })) });
+    if (delfiData && delfiData.shows) for (const sh of delfiData.shows.slice(0, 4)) rails.push({ t: sh.name, sub: 'Delfi TV', items: sh.items.slice(0, 24).map(it => ({ h: delfiCard(it, sh.name) })), logo: showLogo(sh.name) });
     else loadDelfi();
     if (jupData && jupData.rows && jupData.rows[0]) rails.push({ t: 'ERR Jupiter', sub: jupData.rows[0].h.toLowerCase(), items: jupData.rows[0].it.map(x => ({ h: jupCard(x) })) });
     else loadJup();
@@ -1456,7 +1457,7 @@
     if (homeView === 'jdet') { renderJdet(); return; }
     $('heroPlay').lastChild.textContent = 'Vaata otse'; $('heroGuide').innerHTML = CAL.replace(' style="width:16px;height:16px"', '') + 'Telekava';
     hRails = buildRails();
-    $('rails').innerHTML = hRails.map((r, ri) => `<section class="rail"><h2>${esc(r.t)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</h2><div class="rtrack" data-r="${ri}">${r.items.map(it => it.h || cardHtml(it.c, it.p, it)).join('')}</div></section>`).join('');
+    $('rails').innerHTML = hRails.map((r, ri) => `<section class="rail"><h2>${r.logo ? `<img class="rlogo" src="${esc(r.logo)}" alt="">` : ''}${esc(r.t)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</h2><div class="rtrack" data-r="${ri}">${r.items.map(it => it.h || cardHtml(it.c, it.p, it)).join('')}</div></section>`).join('');
     // Hero: praegused saated piltidega (lemmikud ja Eesti/Sport/Filmid eespool)
     const now = Date.now();
     const ok = channels.filter(c => !ADULT.test(c.group));
@@ -2132,7 +2133,7 @@
   }
   function drawRails(rails) {
     hRails = rails;
-    $('rails').innerHTML = rails.map((r, ri) => `<section class="rail"><h2>${esc(r.t)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</h2><div class="rtrack" data-r="${ri}">${r.items.map(it => it.h).join('')}</div></section>`).join('');
+    $('rails').innerHTML = rails.map((r, ri) => `<section class="rail"><h2>${r.logo ? `<img class="rlogo" src="${esc(r.logo)}" alt="">` : ''}${esc(r.t)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</h2><div class="rtrack" data-r="${ri}">${r.items.map(it => it.h).join('')}</div></section>`).join('');
   }
   function showJup() {
     homeView = 'jupiter';
@@ -2144,7 +2145,7 @@
   function renderJup() {
     $('home').classList.add('jup');
     if (!jupData) { $('rails').innerHTML = '<p class="hempty">Laen Jupiteri…</p>'; hRails = []; loadJup(); return; }
-    const dr = delfiData && delfiData.shows ? delfiData.shows.map(sh => ({ t: sh.name, sub: 'Delfi TV', items: sh.items.map(it => ({ h: delfiCard(it) })) })) : [];
+    const dr = delfiData && delfiData.shows ? delfiData.shows.map(sh => ({ t: sh.name, sub: 'Delfi TV', items: sh.items.map(it => ({ h: delfiCard(it, sh.name) })), logo: showLogo(sh.name) })) : [];
     drawRails([...dr, ...jupData.rows.map(r => ({ t: r.h, items: r.it.map(x => ({ h: jupCard(x) })) }))]);
     hFoc.r = Math.min(Math.max(0, hFoc.r), hRails.length - 1);
     markHome();
@@ -2345,18 +2346,22 @@
     if (homeOpen && zone !== 'full') renderHome();
   }
   const dlfItem = (id) => { for (const sh of (delfiData && delfiData.shows) || []) for (const it of sh.items) if (it[0] === id) return [sh.name, it]; return null; };
-  function delfiCard(it) {
+  // Saadete logod (iptv/logos/)
+  const SHOW_LOGO = { 'pihtas-põhjas': '/iptv/logos/pihtas-pohjas.jpg' };
+  const showLogo = (n) => SHOW_LOGO[String(n || '').toLowerCase().replace(/\s+/g, '-')] || '';
+  function delfiCard(it, show) {
     const [id, t, img, dur, pub] = it;
+    const lg = showLogo(show);
     const sv = vposGet('dlf' + id);
     const when = pub ? new Date(pub).toLocaleDateString('et-EE', { day: 'numeric', month: 'numeric', year: 'numeric' }) : '';
-    return `<div class="card" data-dlf="${esc(id)}"><div class="th"><img class="pic" src="${esc(img)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('nopic');this.remove()"><span class="jb dlf">DELFI</span>${sv ? `<span class="pb"><i style="width:${Math.round(sv.pos / sv.dur * 100)}%"></i></span>` : ''}</div>` +
+    return `<div class="card" data-dlf="${esc(id)}"><div class="th"><img class="pic" src="${esc(img)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('nopic');this.remove()"><span class="jb dlf">DELFI</span>${lg ? `<span class="clogo"><img src="${lg}" alt="" style="border-radius:6px"></span>` : ''}${sv ? `<span class="pb"><i style="width:${Math.round(sv.pos / sv.dur * 100)}%"></i></span>` : ''}</div>` +
       `<div class="ct">${esc(t)}</div><div class="cs">${[when, dur ? durTxt(Math.round(dur / 60)) : ''].filter(Boolean).join(' · ')}</div></div>`;
   }
   async function playDelfi(id) {
     let x = dlfItem(id);
     if (!x) { await loadDelfi(true); x = dlfItem(id); }
     const [show, it] = x || ['Delfi TV', [id, 'Delfi video', `https://cdn.jwplayer.com/v2/media/${id}/poster.jpg?width=720`, 0, 0, '']];
-    const c = { name: show, logo: '', group: 'Delfi TV', url: `https://cdn.jwplayer.com/manifests/${id}.m3u8`, id: 'dlf:' + id, i: -1,
+    const c = { name: show, logo: showLogo(show), group: 'Delfi TV', url: `https://cdn.jwplayer.com/manifests/${id}.m3u8`, id: 'dlf:' + id, i: -1,
       vod: { t: it[1], s: it[4] || 0, e: (it[4] || 0) + (it[3] || 0) * 1000, d: it[5] || '', img: it[2], k: 'dlf' + id, dlf: 1, meta: show } };
     play(c, true);
   }

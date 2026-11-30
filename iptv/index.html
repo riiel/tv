@@ -311,6 +311,7 @@
   .rarr.l{left:8px}.rarr.r{right:12px}
   .rarr:hover{background:#1f6feb;border-color:#58a6ff}
   @media (hover:hover){ .rail:hover .rarr{display:block} .rail:hover .rarr.off{display:none} }
+  @media (max-width:820px){ .side .sb[data-v="search"]{display:none} }
   /* Teated (meeldetuletus, jätkamine) */
   .toast{position:fixed;top:24px;right:24px;z-index:300;width:min(460px,calc(100vw - 32px));display:none;gap:14px;align-items:center;padding:14px 16px;border-radius:14px;background:rgba(13,17,23,.95);border:1px solid rgba(240,246,252,.14);box-shadow:0 12px 40px rgba(0,0,0,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
   .toast.show{display:flex}
@@ -523,6 +524,7 @@
     <button class="sb on" data-v="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Avaleht</button>
     <button class="sb" data-v="channels"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Kanalid</button>
     <button class="sb" data-v="movies"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>Filmid</button>
+    <button class="sb" data-v="series"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M8 3l4 3 4-3"/><path d="M7 10h6M7 14h4"/></svg>Sarjad</button>
     <button class="sb" data-v="guide"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Telekava</button>
     <button class="sb" data-v="jupiter"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.5 9.5c5 2 12 2 17 0M3.5 14.5c5 2 12 2 17 0"/></svg>Jupiter</button>
     <button class="sb" data-v="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Otsing</button>
@@ -832,7 +834,7 @@
       // Salvestus: üks "kanal", mida saab kerida
       const v = c.vod, sv = v.k && vposGet(v.k);
       appVod = c;
-      try { APP.playIptv2(JSON.stringify({ g: 'Salvestus', i: 0, vod: 1, k: v.k || '', pos: sv ? Math.round(sv.pos * 1000) : 0, ch: [[v.t, c.logo, v.jup ? 'ERR Jupiter' : v.dlf ? 'Delfi TV' : v.mov ? 'Film' + (v.meta ? ' · ' + v.meta : '') : c.name + ' · ' + hhmm(v.s) + '–' + hhmm(v.e), c.url, Math.max(1, c.i + 1), 0, [[v.s || Date.now(), v.e || Date.now() + 36e5, v.t, v.d || '']]]] })); } catch (e) {}
+      try { APP.playIptv2(JSON.stringify({ g: 'Salvestus', i: 0, vod: 1, k: v.k || '', pos: sv ? Math.round(sv.pos * 1000) : 0, ch: [[v.t, c.logo, v.jup ? 'ERR Jupiter' : v.dlf ? 'Delfi TV' : v.ser ? 'Sari' + (v.meta ? ' · ' + v.meta : '') : v.mov ? 'Film' + (v.meta ? ' · ' + v.meta : '') : c.name + ' · ' + hhmm(v.s) + '–' + hhmm(v.e), c.url, Math.max(1, c.i + 1), 0, [[v.s || Date.now(), v.e || Date.now() + 36e5, v.t, v.d || '']]]] })); } catch (e) {}
       return;
     }
     if (c.i < 0 && typeof APP.playIptv2 === 'function') {
@@ -981,7 +983,7 @@
   }
   function epgOsd(c) {
     if (c && c.vod && (c.vod.jup || c.vod.mov || c.vod.dlf || c.vod.ytb)) {
-      $('osdNow').innerHTML = `<i>${c.vod.mov ? 'FILM' : c.vod.dlf ? 'DELFI' : c.vod.ytb ? 'YOUTUBE' : 'ERR'}</i>${esc(c.vod.t)}`;
+      $('osdNow').innerHTML = `<i>${c.vod.ser ? 'SARI' : c.vod.mov ? 'FILM' : c.vod.dlf ? 'DELFI' : c.vod.ytb ? 'YOUTUBE' : 'ERR'}</i>${esc(c.vod.t)}`;
       $('osdDesc').textContent = c.vod.d || '';
       $('osdNext').textContent = c.vod.mov ? (c.vod.meta || 'Film') : c.vod.dlf ? (c.vod.meta || 'Delfi TV') : c.vod.ytb ? (c.vod.meta || 'YouTube') : 'ERR Jupiter';
       return;
@@ -1316,9 +1318,10 @@
   function chGroups() {
     return groups.filter(g => !g.guide && (g.key !== '__fav' || favs.size));
   }
-  function curTabRaw() { return chMode === 'mov' ? movGroups().findIndex(g => g.key === movG) : chGroups().findIndex(g => g.key === chKey); }
+  function curTabRaw() { if (chMode === 'ser') return serGroups().findIndex(g => g.key === serG); return chMode === 'mov' ? movGroups().findIndex(g => g.key === movG) : chGroups().findIndex(g => g.key === chKey); }
   function renderCh() {
     if (chMode === 'mov') return renderMov();
+    if (chMode === 'ser') return renderSer();
     $('chGrid').classList.remove('pst');
     const gs = chGroups();
     if (!gs.some(g => g.key === chKey)) chKey = '__all';
@@ -1370,6 +1373,7 @@
     if (el.offsetTop < sc.scrollTop + 80 || el.offsetTop + el.offsetHeight > sc.scrollTop + sc.clientHeight) sc.scrollTop = Math.max(0, top);
   }
   function chPick(i) {
+    if (chMode === 'ser') { const sg = serGroups()[i]; if (sg) { serG = sg.key; $('chQ').value = ''; renderSer(); } return; }
     if (chMode === 'mov') { const mg = movGroups()[i]; if (mg) { movG = mg.key; $('chQ').value = ''; renderMov(); } return; }
     const g = chGroups()[i]; if (!g) return;
     if (g.locked) { openLock(); return; }
@@ -1457,7 +1461,7 @@
     const live = (list) => list.map(c => ({ c, p: liveProg(c, now) }));
     const hist = store.get('hist', []).map(u => byUrl.get(u)).filter(Boolean);
     const byId = new Map(ok.map(c => [c.id, c]));
-    const vl = vpos.map(v => ({ v, c: /^(jup|mov|dlf):/.test(v.id) ? JUPC : byId.get(v.id) })).filter(x => x.c);
+    const vl = vpos.map(v => ({ v, c: /^(jup|mov|dlf|ser):/.test(v.id) ? JUPC : byId.get(v.id) })).filter(x => x.c);
     if (vl.length || hist.length) rails.push({ t: 'Jätka vaatamist', items: [...vl.map(x => ({ c: x.c, h: vodCard(x.v, x.c) })), ...live(hist)] });
     const rl = rems.filter(r => r.e > now).sort((a, b) => a.s - b.s).map(r => ({ c: byId.get(r.id), p: [r.s, r.e, r.t, '', r.img], soon: true, rem: true })).filter(x => x.c);
     if (rl.length) rails.push({ t: 'Meeldetuletused', sub: 'sinu valitud saated', items: rl });
@@ -1470,6 +1474,8 @@
     else loadDelfi();
     if (jupData && jupData.rows && jupData.rows[0]) rails.push({ t: 'ERR Jupiter', sub: jupData.rows[0].h.toLowerCase(), items: jupData.rows[0].it.map(x => ({ h: jupCard(x) })) });
     else loadJup();
+    if (serData && serData.s.length) rails.push({ t: 'Sarjad', sub: 'uued osad', items: serData.s.slice(0, 24).map((x, i) => ({ h: serCard(x, i) })) });
+    else loadSeries();
     if (movData && movData.m.length) rails.push({ t: 'Filmid', sub: 'viimati lisatud', items: movData.m.slice(0, 24).map((m, i) => ({ h: movCard(m, i) })) });
     else loadMovies();
     const fv = ok.filter(c => favs.has(c.url));
@@ -1602,8 +1608,8 @@
     return best;
   }
   function playUrl(u) { const c = channels.find(x => x.url === u); if (c) { const ix = view.indexOf(c); if (ix >= 0) sel = ix; play(c, true); } }
-  function heroPlay() { if (homeView === 'jdet') { if (jdet && jdet.kind === 'mov') playMovie(jdet.m); else if (jdet) playJup(jdet.id); return; } const h = heroList[heroIdx]; if (h) playUrl(h.c.url); }
-  function heroSecond() { if (homeView === 'jdet') sideGo(jdet && jdet.kind === 'mov' ? 'movies' : 'jupiter'); else sideGo('guide'); }
+  function heroPlay() { if (homeView === 'jdet') { if (jdet && jdet.kind === 'ser') playSerEp(serLatest(jdet.x)); else if (jdet && jdet.kind === 'mov') playMovie(jdet.m); else if (jdet) playJup(jdet.id); return; } const h = heroList[heroIdx]; if (h) playUrl(h.c.url); }
+  function heroSecond() { if (homeView === 'jdet') sideGo(jdet && jdet.kind === 'mov' ? 'movies' : jdet && jdet.kind === 'ser' ? 'series' : 'jupiter'); else sideGo('guide'); }
   function openHome() {
     homeOpen = true; $('home').classList.add('show'); setTimeout(syncMini, 0);
     SB().forEach(b => b.classList.toggle('on', b.dataset.v === 'home'));
@@ -1617,6 +1623,7 @@
     $('home').classList.remove('jup');
     if (v === 'jupiter') { showJup(); return; }
     if (v === 'movies') { showMovies(); return; }
+    if (v === 'series') { showSeries(); return; }
     if (v === 'home') { homeView = 'home'; $('home').classList.remove('channels'); SB().forEach(b => b.classList.toggle('on', b.dataset.v === 'home')); hFoc = { r: -1, c: 0 }; zone = 'home'; $('hScroll').scrollTop = 0; renderHome(); markHome(); return; }
     if (v === 'channels') { showChannels(false); return; }
     if (v === 'search') { showChannels(true); return; }
@@ -2027,11 +2034,11 @@
     toast({ small: 'Salvestus', title: 'Jätkan kohast ' + tfmt(sv.pos), sub: c.vod.t, ms: 7000, btns: [{ t: 'Algusest', f: () => { video.currentTime = 0; } }] });
   }
   function vodCard(v, c) {
-    if (/^(jup|mov|dlf):/.test(v.id)) {
-      const pct = Math.max(2, Math.round(v.pos / v.dur * 100)), mv = /^mov:/.test(v.id), dl = /^dlf:/.test(v.id);
+    if (/^(jup|mov|dlf|ser):/.test(v.id)) {
+      const pct = Math.max(2, Math.round(v.pos / v.dur * 100)), sr = /^ser:/.test(v.id), mv = /^mov:/.test(v.id) || sr, dl = /^dlf:/.test(v.id);
       const mm = mv && movData && movData.m.find(x => x[0] === v.k);
       const ims = [...new Set((mm ? [mm[6], ...(mm[12] || []), mm[5]] : [v.img]).filter(Boolean))];
-      return `<div class="card" data-vod="${esc(v.k)}"><div class="th${ims.length ? '' : ' nopic'}">${ims.length ? `<img class="pic" src="${esc(ims[0])}" data-a="${esc(ims.slice(1).join(' '))}" alt="" loading="lazy" onerror="imgAlt(this)">` : `<span class="bigt">${mv ? 'FILM' : 'ERR'}</span>`}<span class="jb${dl ? ' dlf' : ''}">${mv ? 'FILM' : dl ? 'DELFI' : 'JUPITER'}</span><span class="pb"><i style="width:${pct}%"></i></span></div><div class="ct">${esc(v.t)}</div><div class="cs">${mv ? 'Film' : dl ? 'Delfi TV' : 'ERR Jupiter'} · jätka ${tfmt(v.pos)}</div></div>`;
+      return `<div class="card" data-vod="${esc(v.k)}"><div class="th${ims.length ? '' : ' nopic'}">${ims.length ? `<img class="pic" src="${esc(ims[0])}" data-a="${esc(ims.slice(1).join(' '))}" alt="" loading="lazy" onerror="imgAlt(this)">` : `<span class="bigt">${mv ? 'FILM' : 'ERR'}</span>`}<span class="jb${dl ? ' dlf' : ''}">${sr ? 'SARI' : mv ? 'FILM' : dl ? 'DELFI' : 'JUPITER'}</span><span class="pb"><i style="width:${pct}%"></i></span></div><div class="ct">${esc(v.t)}</div><div class="cs">${sr ? 'Sari' : mv ? 'Film' : dl ? 'Delfi TV' : 'ERR Jupiter'} · jätka ${tfmt(v.pos)}</div></div>`;
     }
     let h = cardHtml(c, [v.s, v.e, v.t, v.d, v.img], {});
     const pct = Math.max(2, Math.round(v.pos / v.dur * 100));
@@ -2044,6 +2051,12 @@
   function openCard(el) {
     if (!el) return;
     if (el.dataset.mi != null) { const m = movData && movData.m[+el.dataset.mi]; if (m) openMdet(m); return; }
+    if (el.dataset.vod && vposGet(el.dataset.vod) && /^ser:/.test(vposGet(el.dataset.vod).id)) {
+      const v = vposGet(el.dataset.vod);
+      playSerEp({ key: v.k, t: v.t, s: v.s, e: v.e, d: v.d, img: v.img, meta: 'Sari' }); return;
+    }
+    if (el.dataset.si != null) { const x = serData && serData.s[+el.dataset.si]; if (x) openSdet(x); return; }
+    if (el.dataset.se != null) { const ep = serEps[+el.dataset.se]; if (ep) playSerEp(ep); return; }
     if (el.dataset.vod && vposGet(el.dataset.vod) && /^mov:/.test(vposGet(el.dataset.vod).id)) {
       const v = vposGet(el.dataset.vod);
       const m = (movData && movData.m.find(x => x[0] === v.k)) || [v.k, v.t, 0, 0, '', '', v.img, v.d, [], '', -1, v.s];
@@ -2259,6 +2272,7 @@
   function renderJdet() {
     const d = jdet; if (!d) return showJup();
     if (d.kind === 'mov') return renderMdet();
+    if (d.kind === 'ser') return renderSdet();
     const bg = $('heroBg');
     bg.className = 'bg'; bg.style.backgroundImage = d.img ? `url("${d.img}")` : 'none';
     $('heroLogo').innerHTML = `<span class="jb">ERR JUPITER</span>${d.series ? `<span class="cn">${esc(d.series)}</span>` : ''}`;
@@ -2609,6 +2623,119 @@
   function renderYtList() {
     const el = $('sYtList'); if (!el) return;
     el.innerHTML = ytData && ytData.ch.length ? ytData.ch.map(y => `<span>${esc(y.name)}<button data-del="${esc(y.id)}" title="Eemalda">✕</button></span>`).join('') : '';
+  }
+
+  // --- Sarjad (AmazerTV "Saated": salvestatud sarjad, osad 7 päeva salvestustest) ---
+  let serData = null, serP = null, serG = '__new', serEps = [];
+  const serT = (n) => String(n || '').trim().replace(/\s*\(\d+\/\d+\)\s*$/, '').split(/:\s/)[0].trim().toLowerCase();
+  function loadSeries() {
+    if (serP) return serP;
+    const qs = new URLSearchParams({ f: 'series' });
+    if (store.get('pin', '')) qs.set('pin', store.get('pin', ''));
+    serP = fetch('/api/iptv?' + qs).then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
+      if (d && Array.isArray(d.s) && d.s.length) {
+        serData = d;
+        if (homeOpen && zone !== 'full' && (homeView === 'home' || homeView === 'channels')) renderHome();
+      } else setTimeout(() => { serP = null; }, 60000);
+      return d;
+    });
+    return serP;
+  }
+  function serGroups() {
+    const out = [{ key: '__new', name: 'Viimati lisatud' }, { key: '__top', name: 'Parimad' }, { key: '__exp', name: 'Aeguvad varsti' }];
+    if (!serData) return out;
+    const cnt = {};
+    for (const x of serData.s) for (const c of x[14] || []) if (!/täiskasvan|adult/i.test(c)) cnt[c] = (cnt[c] || 0) + 1;
+    Object.keys(cnt).filter(c => cnt[c] >= 2).sort((a, b) => cnt[b] - cnt[a]).slice(0, 14)
+      .forEach(c => out.push({ key: 'c' + c, name: c.charAt(0).toUpperCase() + c.slice(1), n: cnt[c] }));
+    return out;
+  }
+  const seLabel = (x) => [x[3] ? 'S' + x[3] : '', x[4] ? 'E' + x[4] : ''].filter(Boolean).join(' ');
+  function serCard(x, i) {
+    const poster = x[8], img = poster || x[7];
+    const exp = x[12] >= 0 && x[12] <= 2 ? `<span class="exp">aegub ${x[12] === 0 ? 'täna' : x[12] + ' p'}</span>` : '';
+    return `<div class="card${poster ? ' pst' : ''}" data-si="${i}"><div class="th${img ? '' : ' nopic'}">${img ? `<img class="pic" src="${esc(img)}" data-a="${esc(poster && x[7] ? x[7] : '')}" alt="" loading="lazy" onerror="imgAlt(this)">` : '<span class="bigt">SARI</span>'}` +
+      `${x[13] ? `<span class="imdb">IMDb ${esc(x[13])}</span>` : ''}${exp}</div><div class="ct">${esc(x[1])}</div><div class="cs">${[seLabel(x), x[6]].filter(Boolean).join(' · ')}</div></div>`;
+  }
+  function showSeries() {
+    chMode = 'ser'; $('chQ').value = '';
+    $('chTitle').textContent = 'Sarjad'; $('chQ').placeholder = 'Otsi sarja';
+    homeView = 'channels'; $('home').classList.add('channels'); $('home').classList.remove('jup');
+    SB().forEach(b => b.classList.toggle('on', b.dataset.v === 'series'));
+    zone = 'home'; chFoc = { r: -1, c: Math.max(0, curTabRaw()) }; $('hScroll').scrollTop = 0;
+    renderSer(); markCh();
+    loadSeries();
+  }
+  function renderSer() {
+    const gs = serGroups();
+    if (!gs.some(g => g.key === serG)) serG = '__new';
+    $('chTabs').innerHTML = gs.map((g, i) => `<button class="chtab${g.key === serG ? ' on' : ''}" data-i="${i}">${esc(g.name)}${g.n ? `<small>${g.n}</small>` : ''}</button>`).join('');
+    $('chGrid').classList.add('pst');
+    if (!serData) { $('chGrid').innerHTML = '<p class="hempty" style="padding:0">Laen sarju…</p>'; return; }
+    const q = $('chQ').value.trim().toLowerCase();
+    let list = serData.s.map((x, i) => [x, i]);
+    if (q) list = list.filter(([x]) => x[1].toLowerCase().includes(q) || x[2].toLowerCase().includes(q) || x[6].toLowerCase().includes(q));
+    else if (serG === '__top') list = list.filter(([x]) => parseFloat(x[13]) > 0).sort((a, b) => parseFloat(b[0][13]) - parseFloat(a[0][13]));
+    else if (serG === '__exp') list = list.filter(([x]) => x[12] >= 0).sort((a, b) => a[0][12] - b[0][12]);
+    else if (serG[0] === 'c') { const c = serG.slice(1); list = list.filter(([x]) => (x[14] || []).includes(c)); }
+    $('chGrid').innerHTML = list.length ? list.slice(0, 300).map(([x, i]) => serCard(x, i)).join('') : '<p class="hempty" style="padding:0">Sarju ei leitud.</p>';
+    markCh();
+  }
+  const serLatest = (x) => ({ key: x[0], t: x[2] + (seLabel(x) ? ` (${seLabel(x)})` : ''), s: x[10], e: x[10] + x[11] * 6e4, d: x[9], img: x[7] || x[8], meta: [x[6], seLabel(x)].filter(Boolean).join(' · ') });
+  function openSdet(x) {
+    jdet = { kind: 'ser', x, id: 'ser' };
+    homeView = 'jdet';
+    $('home').classList.remove('jup', 'channels');
+    SB().forEach(b => b.classList.toggle('on', b.dataset.v === 'series'));
+    zone = 'home'; hFoc = { r: -1, c: 0 }; $('hScroll').scrollTop = 0;
+    renderSdet();
+    if (!weekData) loadWeek().then(() => { if (homeView === 'jdet' && jdet && jdet.x === x) renderSdet(); });
+  }
+  function renderSdet() {
+    const x = jdet.x;
+    const bg = $('heroBg');
+    const pics = [x[7], x[8]].filter(Boolean);
+    bg.className = 'bg'; bg.style.backgroundImage = pics.length ? pics.map(u => `url("${u}")`).join(', ') : 'none';
+    $('heroLogo').innerHTML = `<span class="jb" style="background:#a371f7;color:#fff">SARI</span>${x[13] ? `<span class="jb" style="background:#f5c518">IMDb ${esc(x[13])}</span>` : ''}<span class="cn">${esc(x[6])}</span>`;
+    $('heroTitle').textContent = x[1];
+    $('heroMeta').innerHTML = [`Viimane osa: ${seLabel(x) || dayShort(x[10]) + ' ' + hhmm(x[10])}`, x[11] ? durTxt(x[11]) : '', x[12] >= 0 ? `aegub ${x[12] === 0 ? 'täna' : x[12] + ' päeva pärast'}` : ''].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('');
+    $('heroDesc').textContent = (x[2] !== x[1] ? x[2] + ' — ' : '') + (x[9] || '');
+    $('heroDots').innerHTML = '';
+    const sv = vposGet(x[0]);
+    $('heroPlay').lastChild.textContent = sv ? 'Jätka ' + tfmt(sv.pos) : 'Vaata viimast osa';
+    $('heroGuide').innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Tagasi';
+    // Osad: kõik selle sarja salvestused 7 päeva kavast samal kanalil
+    const t = serT(x[2]), seen = new Set();
+    serEps = [];
+    for (const a of weekData || []) for (const p of ((a && a.ch) || {})[x[5]] || []) {
+      if (!p[5] || seen.has(p[5]) || serT(p[2]) !== t) continue;
+      seen.add(p[5]);
+      serEps.push({ key: p[5], t: p[2], s: p[0], e: p[1], d: p[3], img: p[4] || x[7], meta: x[6] });
+    }
+    if (!seen.has(x[0])) serEps.push(serLatest(x));
+    serEps.sort((a, b) => b.s - a.s);
+    const c = channels.find(ch => ch.id === x[5]) || { name: x[6], logo: '', group: '', url: '', id: x[5] };
+    const rails = [{ t: 'Osad', sub: weekData ? 'viimased 7 päeva' : 'laen…', items: serEps.map((ep, i) => {
+      let h = cardHtml(c, [ep.s, ep.e, ep.t, ep.d, ep.img], {});
+      const sv2 = vposGet(ep.key);
+      h = h.replace('</div><div class="ct">', `<span class="when rec">⟲ ${dayShort(ep.s)} ${hhmm(ep.s)}</span>${sv2 ? `<span class="pb"><i style="width:${Math.round(sv2.pos / sv2.dur * 100)}%"></i></span>` : ''}</div><div class="ct">`);
+      return { h: h.replace(/<div class="card[^"]*" data-url="[^"]*"/, `<div class="card" data-se="${i}"`) };
+    }) }];
+    if (serData) {
+      const same = serData.s.map((y, i) => [y, i]).filter(([y]) => y !== x && (y[14] || []).some(k => (x[14] || []).includes(k))).slice(0, 24);
+      if (same.length) rails.push({ t: 'Veel sarju', items: same.map(([y, i]) => ({ h: serCard(y, i) })) });
+    }
+    drawRails(rails);
+    markHome(true);
+  }
+  async function playSerEp(ep) {
+    const qs = new URLSearchParams({ f: 'vod', key: ep.key });
+    if (store.get('pin', '')) qs.set('pin', store.get('pin', ''));
+    let url = '';
+    try { const r = await fetch('/api/iptv?' + qs); if (r.ok) { const j = await r.json(); url = j.url || ''; } } catch {}
+    if (!url) return toast({ small: 'Sari', title: 'Osa ei saanud avada', sub: ep.t, ms: 3500 });
+    play({ name: ep.meta || 'Sari', logo: '', group: 'Sarjad', url, id: 'ser:' + ep.key, i: -1,
+      vod: { t: ep.t, s: ep.s || 0, e: ep.e || 0, d: ep.d || '', img: ep.img || '', k: ep.key, mov: 1, ser: 1, meta: ep.meta || 'Sari' } }, true);
   }
 
   // ---------- Lapselukk ----------

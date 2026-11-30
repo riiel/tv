@@ -931,7 +931,10 @@
         + (c.vod.st ? `<br><small style="opacity:.6">server: ${c.vod.st}</small>` : '');
     } else
     $('msg').innerHTML = 'Seda kanalit ei saa brauseris mängida.<br>Ava see Koduvaate äpis (Shield / telefon) — seal mängivad kõik kanalid.';
-    if (playErrs.length) $('msg').innerHTML += `<br><small style="opacity:.55;font-size:12px">${esc(playErrs.slice(0, 4).join(' · '))}</small>`;
+    const decode = playErrs.some(e => /DECODE|pilt 3/.test(e));
+    if (decode) $('msg').innerHTML = 'Selle kanali pilti ei suuda brauser lahti pakkida — voog ise on vigane (sama viga on ka AmazerTV lehel).<br>Proovi Koduvaate äpis (Shield / telefon) või hiljem uuesti.';
+    if (playErrs.length) $('msg').innerHTML += `<small style="display:block;margin-top:8px;opacity:.5;font-size:12px">${esc(playErrs.slice(0, 4).join(' · '))}</small>`;
+    $('msg').innerHTML = `<div>${$('msg').innerHTML}</div>`;
     $('msg').classList.add('show');
   }
 

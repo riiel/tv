@@ -1496,18 +1496,30 @@
     const now = Date.now();
     const ok = channels.filter(c => !ADULT.test(c.group));
     const rank = (c) => (favs.has(c.url) ? 0 : ['Eesti', 'Sport', 'Filmid'].includes(c.group) ? 1 : 2);
-    heroList = ok.map(c => ({ c, p: liveProg(c, now) })).filter(x => x.p && x.p[4] && x.p[1] - x.p[0] >= 25 * 6e4)
-      .sort((a, b) => rank(a.c) - rank(b.c)).slice(0, 6);
+    // Esimesena: praegu käivad spordiülekanded (sinu tiimid kõige ees), siis muud saated piltidega
+    const sportNow = sportRail(ok, now).filter(it => !it.soon).slice(0, 4).map(it => ({ c: it.c, p: it.p, sport: it.star || 'Sport' }));
+    const seenC = new Set(sportNow.map(x => x.c.id));
+    heroList = sportNow.concat(ok.filter(c => !seenC.has(c.id)).map(c => ({ c, p: liveProg(c, now) })).filter(x => x.p && x.p[4] && x.p[1] - x.p[0] >= 25 * 6e4)
+      .sort((a, b) => rank(a.c) - rank(b.c)).slice(0, 7 - sportNow.length));
     if (!heroList.length) heroList = ok.slice(0, 5).map(c => ({ c, p: liveProg(c, now) }));
     heroIdx = Math.min(heroIdx, heroList.length - 1);
     showHero();
     clearInterval(heroTimer);
-    heroTimer = setInterval(() => { if (homeOpen && zone === 'home' && homeView === 'home' && hFoc.r !== -1) { heroIdx = (heroIdx + 1) % heroList.length; showHero(); } }, 11000);
+    // Vahetub ise iga 9 s; ei vaheta ainult siis, kui oled puldiga hetk tagasi hero nupul või hiir on hero peal
+    heroTimer = setInterval(() => {
+      if (!homeOpen || zone !== 'home' || homeView !== 'home' || heroList.length < 2 || heroHover) return;
+      if (hFoc.r === -1 && Date.now() - lastKeyAt < 20000) return;
+      heroIdx = (heroIdx + 1) % heroList.length; showHero();
+    }, 9000);
     document.querySelectorAll('#rails .rail').forEach(sec => { const h = sec.querySelector('h2'), tr = sec.querySelector('.rtrack'); if (h && tr && keepX[h.textContent]) { tr.style.scrollBehavior = 'auto'; tr.scrollLeft = keepX[h.textContent]; tr.style.scrollBehavior = ''; } });
     sc.style.scrollBehavior = 'auto'; sc.scrollTop = keepTop; sc.style.scrollBehavior = '';
     markHome(true);
     arrState();
   }
+  let heroHover = false, lastKeyAt = 0;
+  addEventListener('keydown', () => { lastKeyAt = Date.now(); }, true);
+  $('hero').addEventListener('mouseenter', () => { heroHover = true; });
+  $('hero').addEventListener('mouseleave', () => { heroHover = false; });
   function showHero() {
     const h = heroList[heroIdx]; if (!h) return;
     const { c, p } = h, now = Date.now();
@@ -1515,7 +1527,7 @@
     const lg = c.logo ? (location.protocol === 'https:' ? c.logo.replace(/^http:/, 'https:') : c.logo) : '';
     if (p && p[4]) { bg.className = 'bg'; bg.style.backgroundImage = `url("${p[4]}")`; }
     else { bg.className = 'bg logo'; bg.style.backgroundImage = lg ? `url("${lg}")` : 'none'; }
-    $('heroLogo').innerHTML = (lg ? `<img src="${esc(lg)}" alt="" onerror="this.remove()">` : '') + `<span class="cn">${esc(c.name)}</span><span class="live-badge">OTSE</span>`;
+    $('heroLogo').innerHTML = (lg ? `<img src="${esc(lg)}" alt="" onerror="this.remove()">` : '') + `<span class="cn">${esc(c.name)}</span><span class="live-badge">OTSE</span>${h.sport ? `<span class="live-badge" style="background:var(--gold);color:#0d1117">${h.sport === 'Sport' ? 'SPORT' : '★ ' + esc(h.sport).toUpperCase() + ' TIIM'}</span>` : ''}`;
     $('heroTitle').textContent = p ? p[2] : c.name;
     $('heroMeta').innerHTML = p ? `<span>${hhmm(p[0])}–${hhmm(p[1])}</span><span class="hbar"><i style="width:${Math.round((now - p[0]) / (p[1] - p[0]) * 100)}%"></i></span><span>${esc(c.group)}</span>` : esc(c.group);
     $('heroDesc').textContent = (p && p[3]) || '';

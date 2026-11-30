@@ -5,6 +5,25 @@ import { checkPin } from './_iptv.js';
 import { kvCmd } from './_kv.js';
 
 const KEY = 'iptv:yt';
+// Vaikimisi kanalid (YouTube'i @nimi)
+const SEED = ['@SoccernetEE'];
+
+// @nimi või link → kanali ID (UC…) YouTube'i avalikult kanalilehelt
+async function resolve(s) {
+  const id = (String(s).match(/UC[A-Za-z0-9_-]{22}/) || [])[0];
+  if (id) return id;
+  const h = (String(s).match(/@[A-Za-z0-9._-]{2,}/) || [])[0];
+  if (!h) return null;
+  const cached = await kvCmd(['GET', 'iptv:yth:' + h.toLowerCase()]);
+  if (cached) return cached;
+  try {
+    const r = await fetch('https://www.youtube.com/' + h, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130 Safari/537.36', 'Accept-Language': 'et,en;q=0.8' } });
+    const t = await r.text();
+    const m = t.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/channel\/(UC[A-Za-z0-9_-]{22})"/) || t.match(/"(?:externalId|channelId)":"(UC[A-Za-z0-9_-]{22})"/);
+    if (m) { await kvCmd(['SET', 'iptv:yth:' + h.toLowerCase(), m[1]]); return m[1]; }
+  } catch {}
+  return null;
+}
 const okId = (s) => /^UC[A-Za-z0-9_-]{22}$/.test(s);
 const ent = (s) => String(s || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 
@@ -32,13 +51,19 @@ async function list() {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   let ids = await list();
+  if (!(await kvCmd(['GET', KEY + ':seeded']))) {
+    // Esimesel korral lisa vaikimisi kanalid
+    for (const h of SEED) { const id = await resolve(h); if (id && !ids.includes(id)) ids.push(id); }
+    await kvCmd(['SET', KEY, JSON.stringify(ids)]);
+    await kvCmd(['SET', KEY + ':seeded', '1']);
+  }
   const add = String(req.query.add || ''), del = String(req.query.del || '');
   if (add || del) {
     if (!checkPin(req, res)) return;
     if (del) ids = ids.filter(x => x !== del);
     if (add) {
-      const id = (add.match(/UC[A-Za-z0-9_-]{22}/) || [])[0];
-      if (!id || !okId(id)) return res.status(400).json({ error: 'id', msg: 'Kanali ID peab algama UC… (YouTube → kanal → Jaga → Kopeeri kanali ID)' });
+      const id = await resolve(add);
+      if (!id || !okId(id)) return res.status(400).json({ error: 'id', msg: 'Kanalit ei leitud. Kleebi kanali link (youtube.com/@nimi) või ID (UC…)' });
       if (!(await feed(id))) return res.status(404).json({ error: 'notfound' });
       ids = [id, ...ids.filter(x => x !== id)];
     }

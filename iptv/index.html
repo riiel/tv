@@ -562,9 +562,9 @@
     <div class="addrow"><input id="sDlf" type="text" placeholder="nt LKrwKO32" autocomplete="off"><button class="btn" id="sDlfAdd">Lisa</button></div>
     <small class="note">Lihtsam: lohista see nupp brauseri järjehoidjaribale <a class="bmk" id="bmk" href="#" title="Lohista järjehoidjaribale">➕ IPTV</a><br>Delfi lehel saate osa avades vajuta järjehoidjaribal „➕ IPTV“ – video tuleb siia Delfi TV reale.</small>
     <label for="sYt">YouTube kanal otseülekannete jaoks (nt Soccernet)</label>
-    <div class="addrow"><input id="sYt" type="text" placeholder="kanali ID UC… või link youtube.com/channel/UC…" autocomplete="off"><button class="btn" id="sYtAdd">Lisa</button></div>
+    <div class="addrow"><input id="sYt" type="text" placeholder="kanali link, nt youtube.com/@SoccernetEE" autocomplete="off"><button class="btn" id="sYtAdd">Lisa</button></div>
     <div class="ytl" id="sYtList"></div>
-    <small class="note">Kanali ID: ava YouTube'is kanal → „…rohkem“ → Jaga kanalit → Kopeeri kanali ID.</small>
+    <small class="note">Kleebi YouTube'i kanali link (nt youtube.com/@SoccernetEE).</small>
     <label>Kanalite kontroll</label>
     <div class="addrow"><span id="sHealth" style="flex:1;color:var(--muted);font-size:14px;align-self:center">—</span><button class="btn" id="sHealthRun">Kontrolli nüüd</button></div>
     <div class="row">
@@ -1150,6 +1150,12 @@
     if (zone === 'search') {
       if (k === 'ArrowDown' || k === 'Enter') { e.preventDefault(); sel = 0; setZone('list'); }
       else if (k === 'Escape') { $('q').value = ''; render(); setZone('list'); }
+      return;
+    }
+    // Tühik: paus / mängi (arvutis)
+    if (zone === 'full' && (k === ' ' || k === 'Spacebar' || k === 'MediaPlayPause') && document.activeElement.tagName !== 'INPUT') {
+      e.preventDefault();
+      if (!stage.classList.contains('ytm')) { if (video.paused) video.play().catch(() => {}); else video.pause(); showOsd(); }
       return;
     }
     if (zone === 'full' && tmOpen()) {
@@ -2083,7 +2089,9 @@
   }
   function openTm() { tmList = tmBuild(); tmSel = Math.max(0, tmAct().findIndex(x => x.on)); renderTm(); $('tm').classList.add('show'); $('osd').classList.remove('show'); }
   function closeTm() { $('tm').classList.remove('show'); showOsd(); }
-  function tmPick(i) { const it = tmAct()[i]; if (!it) return; it.f(); tmSel = i; setTimeout(renderTm, 200); }
+  function tmPick(i) { const it = tmAct()[i]; if (!it) return; it.f(); tmSel = i; renderTm(); setTimeout(closeTm, 350); }
+  // Klõps väljaspool menüüd sulgeb selle
+  document.addEventListener('click', (e) => { if (tmOpen() && !e.target.closest('#tm') && !e.target.closest('[data-a="tracks"]')) closeTm(); }, true);
   $('tm').addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('.ti'); if (b) tmPick(+b.dataset.n); });
   function applyAud() { const a = store.get('aud', ''); if (!a || !hls) return; const i = (hls.audioTracks || []).findIndex(t => (t.lang || t.name) === a); if (i >= 0 && hls.audioTrack !== i) hls.audioTrack = i; }
   function applySub() {

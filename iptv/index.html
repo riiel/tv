@@ -880,7 +880,7 @@
     if (c) { const ix = view.indexOf(c); if (ix >= 0) { sel = ix; scrollToSel(); } }
   };
 
-  let playToken = 0;
+  let playToken = 0, playErrs = [];
   async function play(c, full = true) {
     vposSave();
     $('tm').classList.remove('show');
@@ -895,6 +895,7 @@
     $('msg').classList.remove('show');
     $('spin').classList.add('show');
     stopPlayer();
+    playErrs = [];
     const list_ = candidates(c.url);
     for (const cand of list_) {
       if (tok !== playToken) return;
@@ -930,6 +931,7 @@
         + (c.vod.st ? `<br><small style="opacity:.6">server: ${c.vod.st}</small>` : '');
     } else
     $('msg').innerHTML = 'Seda kanalit ei saa brauseris mängida.<br>Ava see Koduvaate äpis (Shield / telefon) — seal mängivad kõik kanalid.';
+    if (playErrs.length) $('msg').innerHTML += `<br><small style="opacity:.55;font-size:12px">${esc(playErrs.slice(0, 4).join(' · '))}</small>`;
     $('msg').classList.add('show');
   }
 
@@ -937,10 +939,10 @@
     return new Promise(async (resolve) => {
       stopPlayer();
       let done = false;
-      const finish = (v) => { if (done) return; done = true; clearTimeout(t); video.onplaying = null; video.onerror = null; resolve(v); };
-      const t = setTimeout(() => finish(false), 15000);
+      const finish = (v, why) => { if (done) return; done = true; clearTimeout(t); video.onplaying = null; video.onerror = null; if (!v) playErrs.push((/\/api\/iptv\?f=stream/.test(cand.src) ? 'proxy: ' : 'otse: ') + (why || '?')); resolve(v); };
+      const t = setTimeout(() => finish(false, 'aeg läbi'), 15000);
       video.onplaying = () => finish(true);
-      video.onerror = () => finish(false);
+      video.onerror = () => finish(false, 'pilt ' + (video.error ? video.error.code + (video.error.message ? ' ' + video.error.message.slice(0, 60) : '') : ''));
       try {
         if (cand.k === 'hls') {
           if (video.canPlayType('application/vnd.apple.mpegurl') && !window.MediaSource) {
@@ -949,7 +951,7 @@
             await loadScript('https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js');
             if (tok !== playToken) return finish(false);
             hls = new Hls({ lowLatencyMode: false, backBufferLength: 30 });
-            hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) finish(false); });
+            hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) finish(false, d.details + (d.response && d.response.code ? ' ' + d.response.code : '') + (d.reason ? ' ' + String(d.reason).slice(0, 50) : '')); });
             hls.on(Hls.Events.MANIFEST_PARSED, applyPrefs);
             hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, applyAud);
             hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, applySub);
@@ -1027,6 +1029,7 @@
     if (homeOpen) renderHome();
     syncAppRems(); syncTvRow();
   }
+  const amzLogo = (id) => `/api/iptv?f=img&id=${encodeURIComponent(id)}`;
   async function loadLogos() {
     try {
       const r = await fetch('/api/iptv?f=logos');
@@ -1035,8 +1038,8 @@
       for (const c of channels) {
         // imgur'i lingid on tihti surnud ("image no longer available") → jäta vahele
         if (!c.logo && m[c.id] && !/imgur\.com/.test(m[c.id])) c.logo = m[c.id];
-        // Puuduv logo: AmazerTV enda kanalilogo (assets/img/channels/channel_<id>.png)
-        if (!c.logo && /^[a-z0-9]+$/.test(c.id || '')) c.logo = `https://www.amazertv.com/assets/img/channels/channel_${c.id}.png`;
+        // Täiskasvanute kanalid ja puuduv logo: AmazerTV enda kanalilogo (meie serveri kaudu, otse ei lase AmazerTV)
+        if ((!c.logo || ADULT.test(c.group)) && /^[a-z0-9]+$/.test(c.id || '')) c.logo = amzLogo(c.id);
       }
       renderRows();
       if (homeOpen) renderHome();
@@ -2337,7 +2340,7 @@
   // Kanalilogo ei avane → proovi AmazerTV logo (assets/img/channels/channel_<id>.png), siis lühend
   window.logoAlt = (el) => {
     const id = el.dataset.id;
-    if (id && !el.dataset.t && /^[a-z0-9]+$/.test(id)) { el.dataset.t = '1'; el.src = `https://www.amazertv.com/assets/img/channels/channel_${id}.png`; return; }
+    if (id && !el.dataset.t && /^[a-z0-9]+$/.test(id) && el.src.indexOf('f=img') < 0) { el.dataset.t = '1'; el.src = amzLogo(id); return; }
     if (el.dataset.ini) el.replaceWith(document.createTextNode(el.dataset.ini)); else el.remove();
   };
   window.imgAlt = (el) => {

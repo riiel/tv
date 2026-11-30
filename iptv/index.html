@@ -846,7 +846,7 @@
       // Uus äpp: kõik kanalid + grupp + kava (äpp vahetab ise gruppe ja näitab nimekirja)
       const now = Date.now();
       const g = groups.find(x => x.key === curGroup);
-      const gname = $('q').value.trim() ? 'Kõik kanalid' : g && g.key === '__fav' ? 'Lemmikud' : g && /^g:/.test(g.key) ? g.name : 'Kõik kanalid';
+      const gname = !view.includes(c) ? c.group : $('q').value.trim() ? 'Kõik kanalid' : g && g.key === '__fav' ? 'Lemmikud' : g && /^g:/.test(g.key) ? g.name : 'Kõik kanalid';
       const data = channels.map(x => [x.name, x.logo, x.group, x.url, x.i + 1, favs.has(x.url) ? 1 : 0,
         (epg[x.id] || []).filter(p => p[1] > now).slice(0, 12).map(p => [p[0], p[1], p[2], p[3] || ''])]);
       try { APP.playIptv2(JSON.stringify({ g: gname, i: channels.indexOf(c), ch: data })); } catch (e) {}
@@ -1016,7 +1016,11 @@
       const r = await fetch('/api/iptv?f=logos');
       if (!r.ok) return;
       const m = await r.json();
-      for (const c of channels) if (!c.logo && m[c.id]) c.logo = m[c.id];
+      for (const c of channels) {
+        if (!c.logo && m[c.id]) c.logo = m[c.id];
+        // Puuduv logo: AmazerTV enda kanalilogo (assets/img/channels/channel_<id>.png)
+        if (!c.logo && /^[a-z0-9]+$/.test(c.id || '')) c.logo = `https://www.amazertv.com/assets/img/channels/channel_${c.id}.png`;
+      }
       renderRows();
       if (homeOpen) renderHome();
       if (playing) $('osdLogo').innerHTML = logoHtml(playing);
@@ -1160,11 +1164,15 @@
   addEventListener('popstate', () => exitFull(true));
 
   function zap(d) {
-    if (!view.length) return;
-    let ix = view.indexOf(playing);
-    ix = ix < 0 ? 0 : (ix + d + view.length) % view.length;
-    sel = ix;
-    play(view[ix], false);
+    // Kanal valiti mujalt (nt Kanalid vaatest) ja pole praeguses nimekirjas → liigu tema enda grupis
+    let list = playing && view.includes(playing) ? view : channels.filter(c => playing && c.group === playing.group);
+    if (!list.length) list = view.length ? view : channels;
+    if (!list.length) return;
+    let ix = list.indexOf(playing);
+    ix = ix < 0 ? 0 : (ix + d + list.length) % list.length;
+    const c = list[ix];
+    const vi = view.indexOf(c); if (vi >= 0) sel = vi;
+    play(c, false);
   }
 
   // ---------- Pult / klaviatuur ----------

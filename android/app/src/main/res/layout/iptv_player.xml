@@ -51,6 +51,7 @@
             <TextView android:id="@+id/iptv_b_next" style="@style/IptvBtn" android:text="▼"/>
             <TextView android:id="@+id/iptv_b_mute" style="@style/IptvBtn" android:text="Heli: sees"/>
             <TextView android:id="@+id/iptv_b_tracks" style="@style/IptvBtn" android:text="⚙  Valikud"/>
+            <TextView android:id="@+id/iptv_b_pip" style="@style/IptvBtn" android:text="⧉  Väiksemaks"/>
             <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1"/>
             <TextView android:id="@+id/iptv_b_fav" style="@style/IptvBtn" android:textColor="#D29922" android:text="☆  Lisa lemmikuks"/>
             <TextView android:id="@+id/iptv_b_list" style="@style/IptvBtn" android:text="☰  Nimekiri"/>

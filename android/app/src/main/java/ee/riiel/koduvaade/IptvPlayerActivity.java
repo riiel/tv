@@ -3,6 +3,12 @@ package ee.riiel.koduvaade;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
+import android.app.PictureInPictureParams;
+import android.app.UiModeManager;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.os.Build;
+import android.util.Rational;
 import android.content.SharedPreferences;
 import android.widget.Toast;
 import android.content.Intent;
@@ -171,8 +177,30 @@ public class IptvPlayerActivity extends Activity {
     };
 
     @Override
+    static IptvPlayerActivity cur;
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (pending == null || pending.isEmpty()) return;
+        sendResult();                       // eelmise vaatamise info lehele
+        resultSent = false; favChanges.clear(); firedNow.clear(); remPlay = null;
+        all = pending;
+        vod = pendingVod;
+        startPos = vod ? pendingPos : 0;
+        vodKey = vod ? pendingKey : "";
+        current = all.get(Math.max(0, Math.min(all.size() - 1, intent.getIntExtra("index", 0))));
+        buildGroups();
+        setGroup(groups.contains(pendingGroup) && inGroup(current, pendingGroup) ? pendingGroup : ALL);
+        if (player != null) play(current, null);
+        updateBtns();
+    }
+
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        if (cur != null && cur != this) cur.finish();
+        cur = this;
         all = pending;
         vod = pendingVod;
         startPos = vod ? pendingPos : 0;
@@ -212,12 +240,12 @@ public class IptvPlayerActivity extends Activity {
         findViewById(R.id.iptv_ovl_prev).setOnClickListener(v -> switchGroup(-1));
         findViewById(R.id.iptv_ovl_next).setOnClickListener(v -> switchGroup(1));
 
-        int[] ids = { R.id.iptv_b_prev, R.id.iptv_b_play, R.id.iptv_b_next, R.id.iptv_b_mute, R.id.iptv_b_tracks, R.id.iptv_b_fav, R.id.iptv_b_list };
-        for (int i = 0; i < ids.length; i++) {
-            TextView b = findViewById(ids[i]);
-            final int idx = i;
-            b.setOnClickListener(v -> { btnIdx = idx; act(idx); });
+        int[] ids = { R.id.iptv_b_prev, R.id.iptv_b_play, R.id.iptv_b_next, R.id.iptv_b_mute, R.id.iptv_b_tracks, R.id.iptv_b_pip, R.id.iptv_b_fav, R.id.iptv_b_list };
+        for (int id : ids) {
+            TextView b = findViewById(id);
+            if (id == R.id.iptv_b_pip && !canPip()) { b.setVisibility(View.GONE); continue; }
             btns.add(b);
+            b.setOnClickListener(v -> { btnIdx = btns.indexOf(b); act(btnIdx); });
         }
 
         gestures = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
@@ -316,29 +344,44 @@ public class IptvPlayerActivity extends Activity {
     @Override
     protected void onStop() {
         super.onStop();
+        if (player != null) { lastPos = player.getCurrentPosition(); lastDur = player.getDuration(); }
         ui.removeCallbacksAndMessages(null);
         if (player != null) { player.release(); player = null; }
     }
 
+    private boolean resultSent;
+    private long lastPos = -1, lastDur = -1;
     @Override
     public void finish() {
-        // Anna lehele teada viimane kanal ja muudetud lemmikud
+        sendResult();
+        super.finish();
+    }
+    @Override
+    protected void onDestroy() {
+        sendResult();   // väike aken suleti ristiga (finish() ei käivitu)
+        if (cur == this) cur = null;
+        super.onDestroy();
+    }
+    /** Anna lehele teada viimane kanal, muudetud lemmikud, salvestuse koht jms. */
+    private void sendResult() {
+        if (resultSent) return;
+        resultSent = true;
         try {
             JSONObject r = new JSONObject();
             if (current != null) r.put("last", current.url);
             JSONObject f = new JSONObject();
             for (Map.Entry<String, Boolean> e : favChanges.entrySet()) f.put(e.getKey(), e.getValue());
             r.put("fav", f);
-            if (vod && player != null && !vodKey.isEmpty()) {
+            long pos = player != null ? player.getCurrentPosition() : lastPos, dur = player != null ? player.getDuration() : lastDur;
+            if (vod && !vodKey.isEmpty() && pos >= 0) {
                 JSONObject v = new JSONObject();
-                v.put("k", vodKey); v.put("pos", player.getCurrentPosition()); v.put("dur", player.getDuration());
+                v.put("k", vodKey); v.put("pos", pos); v.put("dur", dur);
                 r.put("vpos", v);
             }
             if (!firedNow.isEmpty()) r.put("remFired", new JSONArray(firedNow));
             if (remPlay != null) r.put("play", remPlay);
-            setResult(RESULT_OK, new Intent().putExtra("iptv", r.toString()));
+            MainActivity.fromPlayer(r.toString());
         } catch (Exception ignored) {}
-        super.finish();
     }
 
     // ---------- Mängimine ----------
@@ -445,23 +488,59 @@ public class IptvPlayerActivity extends Activity {
         btns.get(0).setText(vod ? "−30 s" : "▲");
         btns.get(2).setText(vod ? "+30 s" : "▼");
         btns.get(3).setText(muted ? "Heli: väljas" : "Heli: sees");
-        btns.get(5).setText(current != null && current.fav ? "★  Lemmik" : "☆  Lisa lemmikuks");
+        ((TextView) findViewById(R.id.iptv_b_fav)).setText(current != null && current.fav ? "★  Lemmik" : "☆  Lisa lemmikuks");
     }
     private void markBtns() {
         boolean vis = osd.getVisibility() == View.VISIBLE;
         for (int i = 0; i < btns.size(); i++) btns.get(i).setSelected(vis && i == btnIdx);
     }
     private void act(int i) {
-        switch (i) {
-            case 0: zap(-1); return;
-            case 1: if (player != null) player.setPlayWhenReady(!player.getPlayWhenReady()); break;
-            case 2: zap(1); return;
-            case 3: muted = !muted; if (player != null) player.setVolume(muted ? 0f : 1f); break;
-            case 4: showTracks(); return;
-            case 5: toggleFav(); break;
-            case 6: if (vod) finish(); else openOvl(); return;
-        }
+        if (i < 0 || i >= btns.size()) return;
+        int id = btns.get(i).getId();
+        if (id == R.id.iptv_b_prev) { zap(-1); return; }
+        else if (id == R.id.iptv_b_play) { if (player != null) player.setPlayWhenReady(!player.getPlayWhenReady()); }
+        else if (id == R.id.iptv_b_next) { zap(1); return; }
+        else if (id == R.id.iptv_b_mute) { muted = !muted; if (player != null) player.setVolume(muted ? 0f : 1f); }
+        else if (id == R.id.iptv_b_tracks) { showTracks(); return; }
+        else if (id == R.id.iptv_b_pip) { enterPip(true); return; }
+        else if (id == R.id.iptv_b_fav) toggleFav();
+        else if (id == R.id.iptv_b_list) { if (vod) finish(); else openOvl(); return; }
         showOsd();
+    }
+
+    // ---------- Väike aken (pilt-pildis): video mängib nurgas, menüü on all näha ----------
+    private boolean canPip() {
+        return Build.VERSION.SDK_INT >= 26 && getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE);
+    }
+    private boolean isTv() {
+        UiModeManager m = (UiModeManager) getSystemService(UI_MODE_SERVICE);
+        return m != null && m.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION;
+    }
+    private void enterPip(boolean showMenu) {
+        if (!canPip() || player == null) return;
+        try {
+            boolean ok = enterPictureInPictureMode(new PictureInPictureParams.Builder().setAspectRatio(new Rational(16, 9)).build());
+            if (ok && showMenu) {
+                // Too Koduvaate menüü pildi alla
+                startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+            }
+        } catch (Exception ignored) {}
+    }
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        // Telefonis: koju minnes jääb video väikese aknana mängima
+        if (!isTv() && player != null && player.isPlaying() && !isFinishing()) enterPip(false);
+    }
+    @Override
+    public void onPictureInPictureModeChanged(boolean inPip, Configuration cfg) {
+        super.onPictureInPictureModeChanged(inPip, cfg);
+        if (inPip) {
+            ui.removeCallbacks(hideOsd);
+            osd.setVisibility(View.GONE); ovl.setVisibility(View.GONE);
+            if (remView != null) remView.setVisibility(View.GONE);
+            markBtns();
+        } else hideSystemUi();
     }
 
     // ---------- Heli, subtiitrid, kvaliteet ----------

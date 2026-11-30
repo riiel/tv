@@ -32,6 +32,14 @@ public class MainActivity extends Activity {
     private static final int REQ_LOCATION = 1;
 
     private WebView web;
+    private static MainActivity inst;
+
+    /** IPTV pleier (oma ülesandes / väikese aknana) annab lõpus info lehele: viimane kanal, lemmikud, salvestuse koht. */
+    static void fromPlayer(String json) {
+        MainActivity a = inst;
+        if (a == null || a.web == null) return;
+        a.runOnUiThread(() -> a.web.evaluateJavascript("window.iptvFromApp && iptvFromApp(" + org.json.JSONObject.quote(json) + ")", null));
+    }
     private final Handler handler = new Handler(Looper.getMainLooper());
     private String pendingGeoOrigin;
     private GeolocationPermissions.Callback pendingGeoCallback;
@@ -76,8 +84,9 @@ public class MainActivity extends Activity {
             final int index;
             try { index = IptvPlayerActivity.load(json); } catch (Exception e) { return; }
             if (IptvPlayerActivity.pending.isEmpty()) return;
-            handler.post(() -> startActivityForResult(
-                    new android.content.Intent(MainActivity.this, IptvPlayerActivity.class).putExtra("index", index), REQ_IPTV));
+            handler.post(() -> startActivity(
+                    new android.content.Intent(MainActivity.this, IptvPlayerActivity.class).putExtra("index", index)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)));
         }
 
         /** Lühike teade ekraanil (meeldetuletus jms). */
@@ -138,6 +147,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        inst = this;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         web = new WebView(this);
@@ -270,6 +280,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (inst == this) inst = null;
         handler.removeCallbacksAndMessages(null);
         RadioService.onToggle = null;
         stopService(new android.content.Intent(this, RadioService.class));

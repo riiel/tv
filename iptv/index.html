@@ -729,9 +729,6 @@
     if (data.error === 'nourl') { showEmpty('Playlisti link puudub. Lisa see seadetes või Vercelis (IPTV_M3U_URL).'); return openSettings(); }
     if (!r.ok) return showEmpty('Playlisti ei saanud kätte (' + (data.error || r.status) + ').');
     channels = data.ch.map((c, i) => ({ name: c[0], logo: c[1], group: c[2], url: c[3], id: c[4], i }));
-    // Delfi TV otseülekanded kanalina (voog tuleb järjehoidjanupuga, kava Delfi ülekannete kava lehelt) – Eesti kanalite järel
-    { const k = channels.map(c => c.group).lastIndexOf('Eesti');
-      channels.splice(k >= 0 ? k + 1 : channels.length, 0, { name: 'Delfi TV', logo: location.origin + '/iptv/logos/delfi-tv.svg', group: 'Delfi TV', url: 'delfi:tv', id: 'delfitv', i: channels.length }); }
     delfiEpg();
     // Täiskasvanute kanalid tulevad serverist ainult õige koodiga
     adultLocked = !!data.locked;
@@ -2614,6 +2611,16 @@
   // Delfi TV kanal: otsevoog + ülekannete kava telekavasse
   const dlfLiveUrl = () => (delfiData && delfiData.live && delfiData.live.url) || '';
   const DLF_FAV = /mehed ei nuta|korvpall|basket/i;
+  // Delfi TV kanal on nimekirjas ainult siis, kui on midagi näidata (saadetud otsevoog või kava)
+  function delfiChan(on) {
+    if (!channels.length) return;   // kanalid pole veel laaditud
+    const has = channels.some(c => c.id === 'delfitv');
+    if (on && !has) {
+      const k = channels.map(c => c.group).lastIndexOf('Eesti');
+      channels.splice(k >= 0 ? k + 1 : channels.length, 0, { name: 'Delfi TV', logo: location.origin + '/iptv/logos/delfi-tv.svg', group: 'Delfi TV', url: 'delfi:tv', id: 'delfitv', i: channels.length });
+    } else if (!on && has) channels = channels.filter(c => c.id !== 'delfitv');
+    if (on !== has && channels.length) buildGroups();
+  }
   function delfiEpg() {
     const k = ((delfiData && delfiData.kava) || []).slice().sort((a, b) => a[0] - b[0]);
     const ps = k.map((x, j) => {
@@ -2627,6 +2634,7 @@
       ps.push([Math.min(l.at, now), nx ? nx[0] : Math.max(l.at + 6 * 36e5, now + 36e5), l.t, 'Delfi otseülekanne', '', '']);
     }
     if (ps.length) epg.delfitv = ps.sort((a, b) => a[0] - b[0]); else delete epg.delfitv;
+    delfiChan(!!(l || k.some(x => x[0] > now - 6 * 36e5)));
   }
   async function addKava(json) {
     const qs = new URLSearchParams({ f: 'delfi', kava: json });
@@ -2736,7 +2744,7 @@
   setTimeout(loadHealth, 1500);
 
   // --- Täna spordis: kõigi kanalite tänased spordiülekanded + sinu tiimide mängud ---
-  const SPORT_RE = /jalgpall|korvpall|jäähoki|\bhoki|käsipall|võrkpall|tennis|vormel|formula|\bf1\b|ralli|\bwrc\b|motogp|suusa|laskesuus|kergejõust|ujumi|poks|\bufc\b|\bmma\b|golf|snuuker|\bnba\b|\bnhl\b|\bnfl\b|premier league|premium liiga|meistrite liiga|champions league|euroopa liiga|europa league|konverentsiliiga|la liga|serie a|bundesliga|ligue 1|grand prix|olümp|maailmakarika|maailmameistri|euroopa meistri|\bmm\b|\bem\b|biathlon|football|basketball|hockey|darts|noolemäng|jalgratta|tour de|rattasõit|vibu|maadlus|judo|euroliiga|eesti-läti/i;
+  const SPORT_RE = /jalgpall|korvpall|jäähoki|\bhoki|käsipall|võrkpall|tennis|vormel|formula|\bf1\b|ralli|\bwrc\b|motogp|suusa|laskesuus|kergejõust|ujumi|poks|\bufc\b|\bmma\b|golf|snuuker|\bnba\b|\bnhl\b|\bnfl\b|premier league|premium liiga|meistrite liiga|champions league|euroopa liiga|europa league|konverentsiliiga|la liga|serie a|bundesliga|ligue 1|grand prix|olümp|maailmakarika|maailmameistri|euroopa meistri|\bmm\b|\bem\b|biathlon|football|basketball|hockey|darts|noolemäng|jalgratta|tour de|rattasõit|vibu|maadlus|judo|euroliiga|eesti-läti|basketbol|futbol|hokej|krepšin|futbolas|ledo ritul|баскетбол|футбол|хокке|latvian-estonian|latvijas-igaunijas|optibet/i;
   const SPORT_NO = /uudised|spordiuudis|kokkuvõte|ülevaade|magasin|stuudio|kordus|\(k\)|dokumentaal|^sport\.?\s*sport|eelvaade|highlights|sporditund/i;
   let myEvents = null, myP = null;
   function loadMyEvents() {

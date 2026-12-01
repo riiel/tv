@@ -663,7 +663,7 @@
     <label class="chk"><input id="sRemAuto" type="checkbox"> Meeldetuletuse ajal lülita kanal ise ümber</label>
     <label for="sDlf">Delfi TV video (JW tunnus või m3u8 link)</label>
     <div class="addrow"><input id="sDlf" type="text" placeholder="nt LKrwKO32" autocomplete="off"><button class="btn" id="sDlfAdd">Lisa</button></div>
-    <small class="note">Lihtsam: lohista see nupp brauseri järjehoidjaribale <a class="bmk" id="bmk" href="#" title="Lohista järjehoidjaribale">➕ IPTV</a><br>Delfi lehel saate osa avades vajuta järjehoidjaribal „➕ IPTV“ – video tuleb siia Delfi TV reale.</small>
+    <small class="note">Lihtsam: lohista see nupp brauseri järjehoidjaribale <a class="bmk" id="bmk" href="#" title="Lohista järjehoidjaribale">➕ IPTV</a><br>Delfi lehel saate osa avades vajuta järjehoidjaribal „➕ IPTV“ – video tuleb siia Delfi TV reale. Otseülekande ajal vajuta seda ülekande lehel – see mängib kanalil <b>Delfi TV</b>. Delfi <b>ülekannete kava</b> lehel vajutades tuleb kava telekavasse.</small>
     <label for="sYt">YouTube kanal otseülekannete jaoks (nt Soccernet)</label>
     <div class="addrow"><input id="sYt" type="text" placeholder="kanali link, nt youtube.com/@SoccernetEE" autocomplete="off"><button class="btn" id="sYtAdd">Lisa</button></div>
     <div class="ytl" id="sYtList"></div>
@@ -729,6 +729,10 @@
     if (data.error === 'nourl') { showEmpty('Playlisti link puudub. Lisa see seadetes või Vercelis (IPTV_M3U_URL).'); return openSettings(); }
     if (!r.ok) return showEmpty('Playlisti ei saanud kätte (' + (data.error || r.status) + ').');
     channels = data.ch.map((c, i) => ({ name: c[0], logo: c[1], group: c[2], url: c[3], id: c[4], i }));
+    // Delfi TV otseülekanded kanalina (voog tuleb järjehoidjanupuga, kava Delfi ülekannete kava lehelt) – Eesti kanalite järel
+    { const k = channels.map(c => c.group).lastIndexOf('Eesti');
+      channels.splice(k >= 0 ? k + 1 : channels.length, 0, { name: 'Delfi TV', logo: location.origin + '/iptv/logos/delfi-tv.svg', group: 'Delfi TV', url: 'delfi:tv', id: 'delfitv', i: channels.length }); }
+    delfiEpg();
     // Täiskasvanute kanalid tulevad serverist ainult õige koodiga
     adultLocked = !!data.locked;
     const wrong = !!adultPin && !data.adult;
@@ -747,12 +751,13 @@
     }
     // Delfi järjehoidjanupp: /iptv/?jw=ID1,ID2 → lisa Delfi TV videod
     const qp = new URLSearchParams(location.search);
-    const wantJw = qp.get('jw'), wantLive = qp.get('live');
-    if ((wantJw || wantLive) && !jwDone) {
+    const wantJw = qp.get('jw'), wantLive = qp.get('live'), wantKava = qp.get('kava');
+    if ((wantJw || wantLive || wantKava) && !jwDone) {
       jwDone = true;
       try { history.replaceState(history.state, '', location.pathname); } catch {}
       if (wantLive) addLive(wantLive, qp.get('t') || '', qp.get('ref') || '');
       if (wantJw) addDelfi(wantJw);
+      if (wantKava) addKava(wantKava);
     }
     // Link spordilehelt / koduvaatest: /iptv/?ch=<kanal> → mängi see kanal kohe
     const want = new URLSearchParams(location.search).get('ch');
@@ -915,9 +920,10 @@
       const now = Date.now();
       const g = groups.find(x => x.key === curGroup);
       const gname = !view.includes(c) ? c.group : $('q').value.trim() ? 'Kõik kanalid' : g && g.key === '__fav' ? 'Lemmikud' : g && /^g:/.test(g.key) ? g.name : 'Kõik kanalid';
-      const data = channels.map(x => [x.name, x.logo, x.group, x.url, x.i + 1, favs.has(x.url) ? 1 : 0,
+      const chs = channels.filter(x => x.id !== 'delfitv' || dlfLiveUrl());
+      const data = chs.map(x => [x.name, x.logo, x.group, x.id === 'delfitv' ? dlfLiveUrl() : x.url, x.i + 1, favs.has(x.url) ? 1 : 0,
         (epg[x.id] || []).filter(p => p[1] > now).slice(0, 12).map(p => [p[0], p[1], p[2], p[3] || ''])]);
-      try { APP.playIptv2(JSON.stringify({ g: gname, i: channels.indexOf(c), ch: data })); } catch (e) {}
+      try { APP.playIptv2(JSON.stringify({ g: gname, i: Math.max(0, chs.indexOf(c)), ch: data })); } catch (e) {}
       return;
     }
     const src = view.includes(c) ? view : channels;
@@ -947,6 +953,13 @@
 
   let playToken = 0, playErrs = [];
   async function play(c, full = true) {
+    if (c.id === 'delfitv' && !c.vod) {
+      if (!delfiData) await loadDelfi();
+      if (!dlfLiveUrl()) {
+        const nx = (epg.delfitv || []).find(p => p[1] > Date.now());
+        return toast({ small: 'Delfi TV', title: 'Otseülekannet pole praegu siia saadetud', sub: (nx ? `Järgmine: ${dayShort(nx[0])} ${hhmm(nx[0])} ${nx[2]}. ` : '') + 'Ava ülekanne arvutis Delfi lehel ja vajuta järjehoidjaribal „➕ IPTV“ – siis mängib see siin ja Shieldis.', ms: 8000 });
+      }
+    }
     vposSave();
     $('tm').classList.remove('show');
     if (!c.vod && !c.yt && c.i >= 0) addHist(c);
@@ -961,7 +974,7 @@
     $('spin').classList.add('show');
     stopPlayer();
     playErrs = [];
-    const list_ = candidates(c.url);
+    const list_ = candidates(c.id === 'delfitv' && !c.vod ? dlfLiveUrl() : c.url);
     for (const cand of list_) {
       if (tok !== playToken) return;
       const ok = await tryPlay(cand, tok);
@@ -1091,6 +1104,7 @@
       const r = await fetch('/api/iptv?f=epg' + (adultPin ? '&apin=' + encodeURIComponent(adultPin) : ''));
       if (r.ok) epg = await r.json();
     } catch {}
+    delfiEpg();
     renderRows();
     const c = playing || view[sel];
     if (c) { $('iEpg').innerHTML = epgPanel(c); epgOsd(c); }
@@ -1574,7 +1588,7 @@
     const rl = rems.filter(r => r.e > now).sort((a, b) => a.s - b.s).map(r => ({ c: byId.get(r.id), p: [r.s, r.e, r.t, '', r.img], soon: true, rem: true })).filter(x => x.c);
     if (rl.length) rails.push({ t: 'Meeldetuletused', sub: 'sinu valitud saated', items: rl });
     const sp = sportRail(ok, now);
-    if (delfiData && delfiData.live) sp.unshift({ h: liveCard(delfiData.live) });
+    if (delfiData && delfiData.live && !channels.some(c => c.id === 'delfitv')) sp.unshift({ h: liveCard(delfiData.live) });
     if (sp.length) rails.push({ t: 'Täna spordis', sub: 'otse ja tulemas', items: sp });
     if (ytData && ytData.ch) for (const y of ytData.ch) rails.push({ t: y.name, sub: 'YouTube', items: ytItems(y) });
     else loadYt();
@@ -2591,9 +2605,40 @@
     try { const r = await fetch('/api/iptv?' + qs); if (r.ok) d = await r.json(); } catch {}
     if (!d || !d.live) return toast({ small: 'Delfi otse', title: 'Otsevoogu ei saanud lisada', ms: 4000 });
     delfiData = Object.assign({}, delfiData || { shows: [] }, { live: d.live });
+    delfiEpg();
     toast({ small: '🔴 Delfi otse · lisatud', title: d.live.t, sub: 'Näha 6 tundi kõigis seadmetes („Täna spordis“)', ms: 6000 });
     if (homeOpen) renderHome();
     playLive();
+  }
+
+  // Delfi TV kanal: otsevoog + ülekannete kava telekavasse
+  const dlfLiveUrl = () => (delfiData && delfiData.live && delfiData.live.url) || '';
+  const DLF_FAV = /mehed ei nuta|korvpall|basket/i;
+  function delfiEpg() {
+    const k = ((delfiData && delfiData.kava) || []).slice().sort((a, b) => a[0] - b[0]);
+    const ps = k.map((x, j) => {
+      const nx = k.slice(j + 1).find(y => y[0] > x[0]);
+      const e = Math.min(x[0] + 3 * 36e5, nx ? nx[0] : x[0] + 2 * 36e5);
+      return [x[0], Math.max(e, x[0] + 30 * 6e4), x[1], 'Delfi TV ülekanne' + (x[2] ? ' · ' + (x[2][0] === '/' ? 'https://tv.delfi.ee' + x[2] : x[2]) : ''), '', ''];
+    });
+    const l = delfiData && delfiData.live, now = Date.now();
+    if (l && !ps.some(p => p[0] <= now && now < p[1])) {
+      const nx = ps.find(p => p[0] > now);
+      ps.push([Math.min(l.at, now), nx ? nx[0] : Math.max(l.at + 6 * 36e5, now + 36e5), l.t, 'Delfi otseülekanne', '', '']);
+    }
+    if (ps.length) epg.delfitv = ps.sort((a, b) => a[0] - b[0]); else delete epg.delfitv;
+  }
+  async function addKava(json) {
+    const qs = new URLSearchParams({ f: 'delfi', kava: json });
+    if (store.get('pin', '')) qs.set('pin', store.get('pin', ''));
+    let d = null;
+    try { const r = await fetch('/api/iptv?' + qs); if (r.ok) d = await r.json(); } catch {}
+    if (!d || !Array.isArray(d.kava)) return toast({ small: 'Delfi TV · kava', title: 'Kava ei saanud salvestada', ms: 4000 });
+    delfiData = Object.assign({}, delfiData || { shows: [] }, { kava: d.kava });
+    delfiEpg();
+    const fav = d.kava.filter(x => DLF_FAV.test(x[1]) && x[0] > Date.now() - 3 * 36e5);
+    toast({ small: 'Delfi TV · kava', title: `${d.added} ülekannet lisatud telekavasse`, sub: fav.length ? fav.slice(0, 3).map(x => `${dayShort(x[0])} ${hhmm(x[0])} ${x[1]}`).join(' · ') : 'Telekavas kanalil Delfi TV' + (d.store ? '' : ' (ainult selles seadmes)'), ms: 9000 });
+    if (homeOpen) renderHome();
   }
 
   // --- Delfi TV (JW Playeri videod) ---
@@ -2606,6 +2651,7 @@
     delfiP = fetch('/api/iptv?' + qs).then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
       if (d && Array.isArray(d.shows)) {
         delfiData = d;
+        delfiEpg();
         // Salvestus serveris olemas → vii selles brauseris lisatud videod üle serverisse
         if (d.store && dlfLocal().length) {
           const q2 = new URLSearchParams({ f: 'delfi', add: dlfLocal().join(',') });
@@ -2726,7 +2772,7 @@
       for (const p of epg[c.id] || []) {
         if (p[1] <= now || p[0] > end.getTime()) continue;
         const t = p[2] || '';
-        if (!SPORT_RE.test(t) || SPORT_NO.test(t)) continue;
+        if (c.id !== 'delfitv' && (!SPORT_RE.test(t) || SPORT_NO.test(t))) continue;
         const k = c.id + '|' + p[0];
         if (seen.has(k)) continue;
         seen.add(k);
@@ -3196,9 +3242,69 @@
         if (d === Infinity || d < 0 || it.live || it.isLive) { var src = (it.sources || []).filter(function (x) { return /m3u8/.test(x.file || ''); })[0]; if (src) { live = src.file; if (it.mediaid) delete s[it.mediaid]; } } } } catch (e) {}
       if (!live) try { performance.getEntriesByType('resource').map(function (e) { return e.name; }).filter(function (u) { return /\.m3u8(\?|$)/.test(u) && !/jwplayer\.com\/manifests\//.test(u) && !/chunklist|media_|segment|\/(audio|video)[_-]/i.test(u); }).slice(0, 1).forEach(function (u) { live = u; }); } catch (e) {}
       if (live && live.indexOf('//') === 0) live = 'https:' + live;
+      // Ülekannete kava: loe lehe tekstist read "kuupäev / kellaaeg / pealkiri"
+      var kava = [];
+      try {
+        var MON = { jaan: 1, veebr: 2, 'märts': 3, marts: 3, apr: 4, mai: 5, juuni: 6, juuli: 7, aug: 8, sept: 9, okt: 10, nov: 11, dets: 12 };
+        var WD = ['pühapäev', 'esmaspäev', 'teisipäev', 'kolmapäev', 'neljapäev', 'reede', 'laupäev'];
+        var nw = new Date(), y0 = nw.getFullYear(), txt = document.body.innerText || '';
+        var colon = (txt.match(/(^|[^\d])([01]?\d|2[0-3]):[0-5]\d(?!\d)/g) || []).length >= 2;
+        var mk = function (d, m) { return new Date(m < nw.getMonth() ? y0 + 1 : y0, m - 1, d); };
+        var dWord = function (low) {
+          var m;
+          if (/(^|[^a-zõäöü])täna([^a-zõäöü]|$)/.test(low)) return new Date(y0, nw.getMonth(), nw.getDate());
+          if (/(^|[^a-zõäöü])homme([^a-zõäöü]|$)/.test(low)) return new Date(y0, nw.getMonth(), nw.getDate() + 1);
+          if ((m = low.match(/(\d{1,2})\.\s*(jaan|veebr|märts|marts|apr|mai|juuni|juuli|aug|sept|okt|nov|dets)/))) return mk(+m[1], MON[m[2]]);
+          for (var i = 0; i < 7; i++) if (low.indexOf(WD[i]) >= 0) return new Date(y0, nw.getMonth(), nw.getDate() + (i - nw.getDay() + 7) % 7);
+          return null;
+        };
+        var parse = function (l) {
+          var low = l.toLowerCase(), d = dWord(low), t = null, dots = [], rest = l;
+          (l.match(/\d{1,2}[:.]\d{2}(\.\d{2,4})?/g) || []).forEach(function (k) {
+            var p = k.split(/[:.]/);
+            if (p.length === 3) { if (!d && +p[1] >= 1 && +p[1] <= 12) d = mk(+p[0], +p[1]); rest = rest.replace(k, ' '); }
+            else if (k.indexOf(':') >= 0) { if (!t && +p[0] < 24) { t = [+p[0], +p[1]]; rest = rest.replace(k, ' '); } }
+            else dots.push([k, +p[0], +p[1]]);
+          });
+          dots.forEach(function (x, i) {
+            var asT = x[1] < 24 && x[2] < 60, asD = x[1] >= 1 && x[1] <= 31 && x[2] >= 1 && x[2] <= 12;
+            var wantT = !colon && asT && !t && (!asD || d || (dots.length > 1 && i === dots.length - 1) || new RegExp('kell\\s*' + x[0].replace('.', '\\.')).test(low));
+            if (wantT) { t = [x[1], x[2]]; rest = rest.replace(x[0], ' '); }
+            else if (asD && !d) { d = mk(x[1], x[2]); rest = rest.replace(x[0], ' '); }
+          });
+          rest = rest.replace(/\b(kell|täna|homme)\b/gi, ' ').replace(/(^|\s)(E|T|K|N|R|L|P)(\s|,|$)/g, ' ');
+          WD.forEach(function (w) { rest = rest.replace(new RegExp(w, 'ig'), ' '); });
+          rest = rest.replace(/\d{1,2}\.\s*(jaanuar|veebruar|märts|aprill|mai|juuni|juuli|august|september|oktoober|november|detsember)\w*/ig, ' ')
+            .replace(/^[\s,.|·•–—-]+|[\s,.|·•–—-]+$/g, '').replace(/\s+/g, ' ');
+          return { d: d, t: t, rest: rest };
+        };
+        var lines = txt.split(/\n+/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+        var info = lines.map(parse), cd = null, seen = {}, links = [].slice.call(document.links);
+        var junk = /^(otse|live|vaata|vaata otse|loe edasi|rohkem|järgmine|eelmine|reklaam|telli|logi sisse)$/i;
+        for (var n = 0; n < info.length && kava.length < 80; n++) {
+          var f = info[n];
+          if (!f.t) { if (f.d && f.rest.length < 4) cd = f.d; continue; }
+          var day = f.d || cd || new Date(y0, nw.getMonth(), nw.getDate());
+          var ttl = f.rest.length >= 3 && !junk.test(f.rest) ? f.rest : '';
+          if (!ttl) {
+            var parts = [];
+            for (var q = n + 1; q < info.length && q <= n + 3 && parts.length < 2; q++) { if (info[q].t || (info[q].d && info[q].rest.length < 4)) break; if (info[q].rest.length >= 2 && !junk.test(info[q].rest)) parts.push(info[q].rest); }
+            ttl = parts.join(' · ');
+          }
+          if (!ttl && n > 0 && !info[n - 1].t && info[n - 1].rest.length >= 3) ttl = info[n - 1].rest;
+          if (!ttl || ttl.length < 3) continue;
+          var ms = new Date(day.getFullYear(), day.getMonth(), day.getDate(), f.t[0], f.t[1]).getTime();
+          if (ms < Date.now() - 3 * 3600e3 || seen[ms + ttl]) continue;
+          seen[ms + ttl] = 1;
+          var key = ttl.split(' · ').pop().slice(0, 24), href = '';
+          for (var a = 0; a < links.length; a++) { var at = (links[a].innerText || '').replace(/\s+/g, ' '); if (at && at.indexOf(key) >= 0 && /delfi\.ee$/.test(links[a].hostname)) { href = links[a].pathname; break; } }
+          kava.push([ms, ttl.slice(0, 110), href.slice(0, 200)]);
+        }
+      } catch (e) {}
       var ids = Object.keys(s);
-      if (!ids.length && !live) { alert('Videot ei leitud. Pane video mängima ja vajuta uuesti.'); return; }
-      window.open('ORIGIN/iptv/?' + (ids.length ? 'jw=' + ids.join(',') : '') + (live ? '&live=' + encodeURIComponent(live) + '&t=' + encodeURIComponent(document.title) + '&ref=' + encodeURIComponent(location.origin) : ''), '_blank');
+      if (kava.length < 2 || (ids.length || live) && kava.length < 3) kava = [];
+      if (!ids.length && !live && !kava.length) { alert('Videot ega ülekannete kava ei leitud. Pane video mängima või ava ülekannete kava leht ja vajuta uuesti.'); return; }
+      window.open('ORIGIN/iptv/?' + (ids.length ? 'jw=' + ids.join(',') : '') + (live ? '&live=' + encodeURIComponent(live) + '&t=' + encodeURIComponent(document.title) + '&ref=' + encodeURIComponent(location.origin) : '') + (kava.length ? '&kava=' + encodeURIComponent(JSON.stringify(kava)) : ''), '_blank');
     };
     $('bmk').href = 'javascript:(' + encodeURIComponent(code.toString().replace('ORIGIN', location.origin)) + ')()';
     $('bmk').addEventListener('click', (e) => { e.preventDefault(); toast({ small: 'Järjehoidja', title: 'Lohista see nupp järjehoidjaribale', sub: 'Siis vajuta seda Delfi lehel', ms: 4000 }); });

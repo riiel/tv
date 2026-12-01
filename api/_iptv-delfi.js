@@ -1,6 +1,7 @@
 // Delfi TV saated (JW Playeri avalikud videod):
 //   GET /api/iptv?f=delfi[&ids=a,b]            → { store, shows: [{ name, items: [[id, pealkiri, pilt, kestus s, avaldatud ms, kirjeldus]] }] }
 //   GET /api/iptv?f=delfi&add=a,b&pin=...     → lisab videod (kontrollib JW-st, et video on olemas) → { added, shows }
+//   GET /api/iptv?f=delfi&kava=[[ms,pealkiri,link]]&pin=... → ülekannete kava (järjehoidjanupp Delfi kava lehel)
 // Videote nimekiri hoitakse Upstash Redis'es (Vercel → Storage), kui see on ühendatud; muidu saadab brauser oma nimekirja ise (&ids=).
 import { checkPin } from './_iptv.js';
 
@@ -69,6 +70,12 @@ async function build(ids) {
 // Otseülekanne (nt BC Pärnu mäng Delfis): brauser saadab järjehoidjanupuga voo aadressi, hoitakse 6 tundi
 const LIVE = 'iptv:delfi:live';
 async function getLive() { try { return JSON.parse((await kvCmd(['GET', LIVE])) || 'null'); } catch { return null; } }
+// Ülekannete kava (järjehoidjanupp ülekannete kava lehel): [[algus ms, pealkiri, link], ...], hoitakse 30 päeva
+const KAVA = 'iptv:delfi:kava';
+async function getKava() {
+  try { const a = JSON.parse((await kvCmd(['GET', KAVA])) || '[]'); return Array.isArray(a) ? a.filter(x => x[0] > Date.now() - 6 * 3600e3) : []; } catch { return []; }
+}
+const kNorm = (t) => String(t).toLowerCase().replace(/[^a-z0-9õäöüšž]+/g, '');
 
 export default async function handler(req, res) {
   if (req.query.live !== undefined) {
@@ -80,6 +87,20 @@ export default async function handler(req, res) {
     const live = { url, t: String(req.query.t || 'Delfi otseülekanne').replace(/\s*[|–-]\s*Delfi.*$/i, '').slice(0, 140), ref: String(req.query.ref || '').slice(0, 200), at: Date.now() };
     await kvCmd(['SET', LIVE, JSON.stringify(live), 'EX', 6 * 3600]);
     return res.status(200).json({ live });
+  }
+  if (req.query.kava !== undefined) {
+    if (!checkPin(req, res)) return;
+    res.setHeader('Cache-Control', 'no-store');
+    let inp = [];
+    try { inp = JSON.parse(String(req.query.kava || '[]')); } catch { return res.status(400).json({ error: 'kava' }); }
+    const now = Date.now();
+    const clean = (Array.isArray(inp) ? inp : []).slice(0, 120).map(x => Array.isArray(x) ? [Math.round(+x[0]) || 0, String(x[1] || '').replace(/\s+/g, ' ').trim().slice(0, 120), String(x[2] || '').slice(0, 300)] : null)
+      .filter(x => x && x[0] > now - 6 * 3600e3 && x[0] < now + 40 * 86400e3 && x[1].length >= 3 && (!x[2] || /^(https:\/\/[a-z0-9.-]*delfi\.ee\/|\/)/i.test(x[2])));
+    const by = new Map();
+    for (const x of [...(await getKava()), ...clean]) by.set(x[0] + '|' + kNorm(x[1]), x);
+    const kava = [...by.values()].sort((a, b) => a[0] - b[0]).slice(0, 300);
+    if (kv()) await kvCmd(['SET', KAVA, JSON.stringify(kava), 'EX', 30 * 86400]);
+    return res.status(200).json({ added: clean.length, kava, store: !!kv() });
   }
   const add = parseIds(req.query.add);
   if (add.length) {
@@ -94,9 +115,9 @@ export default async function handler(req, res) {
     }
     const ids = [...new Set([...ok, ...(await storedIds()), ...parseIds(req.query.ids), ...SEED])];
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json({ added: ok, store, shows: await build(ids), live: await getLive() });
+    return res.status(200).json({ added: ok, store, shows: await build(ids), live: await getLive(), kava: await getKava() });
   }
   const ids = [...new Set([...(await storedIds()), ...parseIds(req.query.ids), ...SEED])];
   res.setHeader('Cache-Control', 'no-store');
-  return res.status(200).json({ store: !!kv(), shows: await build(ids), live: await getLive() });
+  return res.status(200).json({ store: !!kv(), shows: await build(ids), live: await getLive(), kava: await getKava() });
 }

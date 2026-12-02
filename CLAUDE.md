@@ -1,0 +1,41 @@
+# Teleleht (tv-riiel.vercel.app)
+
+Seda faili loeb Claude igas vestluses, mis selle hoidlaga töötab. Siin on reeglid ja kaart, et kõik vestlused (Koduvaade, Sport, IPTV) teeksid asju ühtemoodi.
+
+## Reeglid
+- Räägi kasutajaga **eesti keeles**.
+- Pane muudatused **kohe live'i**, ära küsi luba: commit → `git push origin main` (Vercel avaldab mõne minutiga).
+- **Enne muutmist** tõmba uusim versioon: `git pull origin main`. Teine vestlus võis vahepeal midagi muuta.
+- Ainult **üks haru: `main`**. Kõrvalharusid ei kasuta.
+- Kui `git push` keeldub (keegi muutis vahepeal), tee `git pull --rebase origin main`, kontrolli ja proovi uuesti. Mitte kunagi `--force`.
+- Hoidla on **avalik**: ära pane koodi võtmeid, paroole, e-posti ega tokeneid. IPTV ligipääs on ainult Verceli keskkonnamuutujates (`IPTV_AUTH`, `IPTV_PIN`, `IPTV_ADULT_PIN`).
+- Täiskasvanute kanalid on alati `IPTV_ADULT_PIN` taga.
+- Ei mingeid piraatsaite ega tasuliste teenuste (Go3, Delfi Kogupakett jne) lukust möödahiilimist. Delfi lehti ei kraabita.
+
+## Kaart
+| Leht | Aadress | Fail(id) |
+|---|---|---|
+| Koduvaade (avaleht) | `/` | `index.html` |
+| Spordileht | `/sport` | `sport/index.html`, `sport/data.json` |
+| IPTV | `/iptv` | `iptv/index.html` (üks suur leht), logod `iptv/logos/` |
+| Android-äpp „Koduvaade” (Shield + telefon) | – | `android/` |
+| Varukoopia | `/Tagavara.html` | vana koduvaade, ei muuda |
+
+Kõigil kolmel lehel on üleval sama lehevahetaja **Koduvaade · Sport · IPTV**. Kui seda muudad, muuda kõigis kolmes failis ühtemoodi.
+
+## Serveri pool (Vercel, `api/`)
+- Verceli tasuta paketis on **kuni 12 funktsiooni**. Iga `api/*.js` ilma alakriipsuta on üks funktsioon; praegu on neid 11. **Uut faili `api/` alla ära lisa.**
+- IPTV kõik aadressid käivad ühe funktsiooni kaudu: `api/iptv.js?f=...` (playlist, stream, epg, logos, archive, vod, jupiter, movies, series, eps, delfi, health, yt, img). Uus IPTV asi = uus moodul `api/_iptv-<nimi>.js` + rida `api/iptv.js` loendisse.
+- `_`-ga algavad failid on abimoodulid, mitte eraldi funktsioonid (`_kv.js` = Upstash Redis, `_iptv.js` = ühised abifunktsioonid, `_kanalid.js`, `_epgmap.js`).
+- Koduvaate ja spordilehe API-d: `calendar`, `elering`, `laketemp`, `market(s)`, `online`, `ovation`, `radio`, `solarwind`, `sport`.
+- `vercel.json`: IPTV funktsiooni aeg 60 s; öine kanalite kontroll (cron 03:30 UTC).
+
+## Android-äpp
+- Push `main`-i, mis muudab `android/`, ehitab GitHub Actionsis APK (`.github/workflows/android.yml`) → GitHubi release „latest” → `koduvaade.apk`.
+- Kontroll: `gh run list -R riiel/tv -L 1 --workflow android.yml`.
+- Äpp näitab veebilehti (WebView); IPTV pleier on oma Java-tegevus (`IptvPlayerActivity`, Media3).
+
+## Kontrollimine enne pushi
+- IPTV/koduvaate skript: võta viimane `<script>` failist välja ja `node --check`.
+- Võimalusel Playwright brauseris (arvuti ~1600×900, teler 960×540, telefon 390×844), andmed mockidega.
+- Pärast pushi: `gh api repos/riiel/tv/commits/$(git rev-parse HEAD)/status --jq .state` → `success`.

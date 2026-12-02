@@ -96,9 +96,10 @@ h2{color:var(--label);font-weight:700;font-size:clamp(12px,1vw,16px);text-transf
   -webkit-mask-image:radial-gradient(ellipse 75% 70% at 70% 50%,#000 35%,transparent 72%);mask-image:radial-gradient(ellipse 75% 70% at 70% 50%,#000 35%,transparent 72%)}
 .card>:not(.card-bg){position:relative;z-index:1}
 /* Tänaku kaart: GR Gazoo Racingu embleem Eesti lipu peal */
-.card-bg.brandbg{height:auto;aspect-ratio:auto;width:22%;right:14%;opacity:.3;filter:none;mix-blend-mode:screen}
-/* Tänaku kaardil on lipp eredam, et GR embleem oleks selgelt lipu peal */
-.card[data-k="wrc"] .card-bg.flagbg{opacity:.32}
+/* Lipp ja GR embleem on üks pilt: embleem keset lippu (musta triibu peal) ja hääbub koos lipuga */
+.card-bg.flagwrap{opacity:.3}
+.card-bg.flagwrap img{display:block;width:100%;height:auto}
+.card-bg.flagwrap img.flagbrand{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46%}
 .card[aria-selected="true"]{border-color:var(--accent-strong);box-shadow:0 0 0 1px var(--accent-strong),0 8px 24px rgba(0,0,0,.35)}
 .card h3{font-size:clamp(18px,1.5vw,24px);font-weight:800;letter-spacing:-.02em}
 .card .status{font-size:clamp(20px,1.7vw,28px);font-weight:800;letter-spacing:-.03em}
@@ -477,8 +478,9 @@ function cardBg(k,t){
   const l=logoUrl(OWN[k]&&NATIONAL[k]?"Eesti":t.name)||logoUrl((OWN[k]||[])[0]||"");
   if(!l) return "";
   // Tiimi logo lipu peal (praegu Tänak: Toyota)
-  const brand=BRAND[k]?`<img class="card-bg brandbg" src="${BRAND[k]}" alt="" aria-hidden="true" onerror="this.remove()">`:"";
-  if(l.f) return `<img class="card-bg flagbg" src="https://flagcdn.com/w640/${l.u.split("/").pop()}" alt="" aria-hidden="true" onerror="this.remove()">`+brand;
+  const flag=l.f?`https://flagcdn.com/w640/${l.u.split("/").pop()}`:"";
+  if(l.f&&BRAND[k]) return `<div class="card-bg flagbg flagwrap" aria-hidden="true"><img src="${flag}" alt=""><img class="flagbrand" src="${BRAND[k]}" alt="" onerror="this.remove()"></div>`;
+  if(l.f) return `<img class="card-bg flagbg" src="${flag}" alt="" aria-hidden="true" onerror="this.remove()">`;
   // basket.ee annab logo 100x100; proovi suuremat, muidu algne
   const big=l.u.replace("_100x100x0","_400x400x0");
   return `<img class="card-bg" src="${big}" data-fb="${l.u}" alt="" aria-hidden="true" onerror="if(this.dataset.fb&&this.src!==this.dataset.fb){this.src=this.dataset.fb;this.dataset.fb='';}else this.remove()">`;

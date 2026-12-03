@@ -259,6 +259,8 @@
   .chgrid.pst{grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:24px 16px}
   @media (max-width:820px){ .rtrack .card.pst{width:140px} .chgrid.pst{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))} }
   .card .th .jb.dlf,.hero .hlogo .jb.dlf{background:#00b2a9;color:#fff}
+  .card .th .jb.duo,.hero .hlogo .jb.duo{background:#ec008c;color:#fff}
+  .hero .hlogo img.chl{max-height:30px;max-width:110px}
   .modal .bmk{display:inline-block;margin:6px 0 4px;padding:9px 16px;border-radius:9px;background:#00b2a9;color:#fff;font-weight:700;text-decoration:none;cursor:grab}
   .modal .addrow{display:flex;gap:8px}
   .modal .addrow input{flex:1}
@@ -350,6 +352,8 @@
   #stage.mini{position:fixed;right:24px;bottom:24px;left:auto;top:auto;width:min(420px,40vw);aspect-ratio:16/9;z-index:55;border-radius:12px;overflow:hidden;box-shadow:0 14px 44px rgba(0,0,0,.65);border:1px solid rgba(240,246,252,.18);cursor:pointer}
   #stage.mini .osd,#stage.mini .ovl,#stage.mini .tmenu,#stage.mini .minbtn{display:none!important}
   #stage.mini .msg{font-size:11px;padding:6px}
+  #stage.ytm .osd .ctrls .cb[data-a=play],#stage.ytm .osd .ctrls .cb[data-a=mute],#stage.ytm .osd .ctrls .cb[data-a=tracks],#stage.ytm .osd .ctrls .vol,#stage.ytm .osd .seek{display:none}
+  #stage.ytm.vodm .osd .ctrls .cb[data-a=prev],#stage.ytm.vodm .osd .ctrls .cb[data-a=next]{display:none}
   #stage .mini{display:none}
   #stage.mini .mini{display:flex;position:absolute;left:0;right:0;top:0;z-index:4;align-items:flex-start;gap:6px;padding:8px 8px 22px 12px;background:linear-gradient(rgba(0,0,0,.8),transparent)}
   #stage .mini .mt{flex:1;min-width:0;line-height:1.25}
@@ -690,6 +694,7 @@
     <button class="sb" data-v="favs"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.2-8.6C1.2 8.3 3 4.8 6.4 4.5c2-.2 3.9.9 5.6 2.9 1.7-2 3.6-3.1 5.6-2.9 3.4.3 5.2 3.8 3.6 6.9C19 15.6 12 20 12 20z"/></svg>Lemmikud</button>
     <button class="sb" data-v="guide"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Telekava</button>
     <button class="sb" data-v="jupiter"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.5 9.5c5 2 12 2 17 0M3.5 14.5c5 2 12 2 17 0"/></svg>Jupiter</button>
+    <button class="sb" data-v="duo"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M10 9l5 3-5 3z"/></svg>Duoplay</button>
     <button class="sb" data-v="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Otsing</button>
     <span class="sp"></span>
     <button class="sb" data-v="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Seaded</button>
@@ -997,7 +1002,7 @@
   }
 
   function stopPlayer() {
-    if (stage.classList.contains('ytm')) { stage.classList.remove('ytm'); $('ytf').src = 'about:blank'; }
+    if (stage.classList.contains('ytm')) { stage.classList.remove('ytm', 'vodm'); $('ytf').src = 'about:blank'; }
     if (hls) { hls.destroy(); hls = null; }
     if (ts) { try { ts.destroy(); } catch {} ts = null; }
     video.removeAttribute('src'); video.load();
@@ -1189,10 +1194,10 @@
     return h;
   }
   function epgOsd(c) {
-    if (c && c.vod && (c.vod.jup || c.vod.mov || c.vod.dlf || c.vod.ytb)) {
-      $('osdNow').innerHTML = `<i>${c.vod.ser ? 'SARI' : c.vod.mov ? 'FILM' : c.vod.dlf ? 'DELFI' : c.vod.ytb ? 'YOUTUBE' : 'ERR'}</i>${esc(c.vod.t)}`;
+    if (c && c.vod && (c.vod.jup || c.vod.mov || c.vod.dlf || c.vod.ytb || c.vod.duo)) {
+      $('osdNow').innerHTML = `<i>${c.vod.ser ? 'SARI' : c.vod.mov ? 'FILM' : c.vod.dlf ? 'DELFI' : c.vod.ytb ? 'YOUTUBE' : c.vod.duo ? 'DUOPLAY' : 'ERR'}</i>${esc(c.vod.t)}`;
       $('osdDesc').textContent = c.vod.d || '';
-      $('osdNext').textContent = c.vod.mov ? (c.vod.meta || 'Film') : c.vod.dlf ? (c.vod.meta || 'Delfi TV') : c.vod.ytb ? (c.vod.meta || 'YouTube') : 'ERR Jupiter';
+      $('osdNext').textContent = c.vod.mov ? (c.vod.meta || 'Film') : c.vod.dlf ? (c.vod.meta || 'Delfi TV') : c.vod.ytb ? (c.vod.meta || 'YouTube') : c.vod.duo ? 'Duoplay · mängi, keri ja heli Duoplay mängijas' : 'ERR Jupiter';
       return;
     }
     if (c && c.vod) {
@@ -1287,7 +1292,7 @@
     muted: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>'
   };
   let osdIdx = 1;
-  const cbs = () => [...document.querySelectorAll('#ctrls .cb')].filter(b => b.style.display !== 'none');
+  const cbs = () => [...document.querySelectorAll('#ctrls .cb')].filter(b => b.style.display !== 'none' && getComputedStyle(b).display !== 'none');
   // Salvestuse kerimine
   const tfmt = (x) => { x = Math.max(0, Math.floor(x || 0)); const h = Math.floor(x / 3600), m = Math.floor(x / 60) % 60, s2 = x % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s2).padStart(2, '0'); };
   function seekBy(sec) {
@@ -1312,9 +1317,9 @@
   function syncCtrls() {
     syncSeek();
     const vod = !!(playing && playing.vod);
-    const bs = cbs();
-    if (bs[0]) bs[0].innerHTML = vod ? '−30 s' : '<svg viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></svg>';
-    if (bs[2]) bs[2].innerHTML = vod ? '+30 s' : '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
+    const pv = document.querySelector('#ctrls .cb[data-a=prev]'), nx = document.querySelector('#ctrls .cb[data-a=next]');
+    if (pv) pv.innerHTML = vod ? '−30 s' : '<svg viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></svg>';
+    if (nx) nx.innerHTML = vod ? '+30 s' : '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
     $('bPlay').innerHTML = video.paused ? IC.play + ' Mängi' : IC.pause + ' Paus';
     $('bMute').innerHTML = video.muted || video.volume === 0 ? IC.muted : IC.vol;
     $('vol').value = video.muted ? 0 : video.volume;
@@ -1724,10 +1729,12 @@
       return 'kanalid' + (chKey !== '__all' && chKey !== '__lock' && !ADULT.test(chKey) ? '/' + chKey : '');
     }
     if (homeView === 'jupiter') return 'jupiter';
+    if (homeView === 'duo') return 'duoplay';
     if (homeView === 'favs') return 'lemmikud';
     if (homeView === 'jdet' && jdet) {
       if (jdet.kind === 'mov') return 'film/' + jdet.m[0];
       if (jdet.kind === 'ser') return jdet.x[1] ? 'sari/' + jdet.x[1] : 'sarjad';
+      if (jdet.kind === 'duo') return 'duo/' + jdet.id + '/' + jdet.slug;
       if (jdet.id) return 'jupiter/' + jdet.id;
     }
     return '';
@@ -1751,6 +1758,8 @@
     else if (a === 'lemmikud') sideGo('favs');
     else if (a === 'telekava') sideGo('guide');
     else if (a === 'jupiter') { sideGo('jupiter'); if (b) openJdet(b); }
+    else if (a === 'duoplay') sideGo('duo');
+    else if (a === 'duo') { sideGo('duo'); const [i, sl] = b.split('/'); if (i && sl) openDdet(i, sl); }
     else if (a === 'film') {
       sideGo('movies'); await loadMovies();
       const m = movData && movData.m.find(y => y[0] === b);
@@ -1987,6 +1996,8 @@
     // Delfi saated on avalehelt ja Jupiteri lehelt eemaldatud (kasutaja soov 03.12)
     if (jupData && jupData.rows && jupData.rows[0]) rails.push({ t: 'ERR Jupiter', sub: jupData.rows[0].h.toLowerCase(), items: jupData.rows[0].it.map(x => ({ h: jupCard(x) })) });
     else loadJup();
+    if (duoData && duoData.rows && duoData.rows[0]) rails.push({ t: 'Duoplay', sub: 'tasuta · Kanal 2 ja Duo', items: duoData.rows[0].it.map(x => ({ h: duoCard(x) })) });
+    else loadDuo();
     if (serData && serData.s.length) rails.push({ t: 'Sarjad', sub: 'uued osad', items: serData.s.slice(0, 24).map((x, i) => ({ h: serCard(x, i) })) });
     else loadSeries();
     if (movData && movData.m.length) rails.push({ t: 'Filmid', sub: 'viimati lisatud', items: movData.m.slice(0, 24).map((m, i) => ({ h: movCard(m, i) })) });
@@ -2015,6 +2026,7 @@
     if (homeView === 'channels') { renderCh(); return; }
     setFavBtn();
     if (homeView === 'jupiter') { renderJup(); return; }
+    if (homeView === 'duo') { renderDuo(); return; }
     if (homeView === 'favs') { renderFavs(); return; }
     if (homeView === 'jdet') { renderJdet(); return; }
     
@@ -2142,7 +2154,7 @@
       if (hFoc.r < hRails.length - 1) { const x = curX(); hFoc.r++; hFoc.c = nearest(hFoc.r, x); }
     } else if (k === 'ArrowUp') {
       if (hFoc.r > 0) { const x = curX(); hFoc.r--; hFoc.c = nearest(hFoc.r, x); }
-      else if (hFoc.r === 0 && homeView !== 'jupiter' && homeView !== 'favs') { hFoc.r = -1; hFoc.c = 0; }
+      else if (hFoc.r === 0 && homeView !== 'jupiter' && homeView !== 'favs' && homeView !== 'duo') { hFoc.r = -1; hFoc.c = 0; }
     } else if (k === 'Enter') {
       if (hFoc.r === -1) { const b = heroBtns()[hFoc.c]; if (b) b.click(); return; }
       const el = railEls(hFoc.r)[hFoc.c], rm = el && el.querySelector('.rmx');
@@ -2191,9 +2203,9 @@
     return best;
   }
   function playUrl(u) { const c = channels.find(x => x.url === u); if (c) { const ix = view.indexOf(c); if (ix >= 0) sel = ix; play(c, true); } }
-  function heroPlay() { if (homeView === 'jdet') { if (jdet && jdet.kind === 'ser') { if (jdet.best) serAct({ e: { rec: jdet.best, sn: jdet.best.sn, ep: jdet.best.ep, name: '' } }); else toast({ small: 'Sari', title: 'Ühtegi osa ei saa praegu vaadata', sub: 'Vaata allpool, millal järgmine osa tuleb', ms: 3500 }); } else if (jdet && jdet.kind === 'mov') playMovie(jdet.m); else if (jdet) playJup(jdet.id); return; } const h = heroList[heroIdx]; if (h) { if (h.mov) playMovie(h.mov); else playUrl(h.c.url); } }
+  function heroPlay() { if (homeView === 'jdet') { if (jdet && jdet.kind === 'ser') { if (jdet.best) serAct({ e: { rec: jdet.best, sn: jdet.best.sn, ep: jdet.best.ep, name: '' } }); else toast({ small: 'Sari', title: 'Ühtegi osa ei saa praegu vaadata', sub: 'Vaata allpool, millal järgmine osa tuleb', ms: 3500 }); } else if (jdet && jdet.kind === 'mov') playMovie(jdet.m); else if (jdet && jdet.kind === 'duo') duoPlay(duoLatest(jdet)); else if (jdet) playJup(jdet.id); return; } const h = heroList[heroIdx]; if (h) { if (h.mov) playMovie(h.mov); else playUrl(h.c.url); } }
   function heroSecond() {
-    if (homeView === 'jdet') return sideGo(detFrom === 'favs' ? 'favs' : detFrom === 'home' ? 'home' : jdet && jdet.kind === 'mov' ? 'movies' : jdet && jdet.kind === 'ser' ? 'series' : 'jupiter');
+    if (homeView === 'jdet') return sideGo(['favs', 'home', 'duo', 'jupiter'].includes(detFrom) ? detFrom : jdet && jdet.kind === 'mov' ? 'movies' : jdet && jdet.kind === 'ser' ? 'series' : jdet && jdet.kind === 'duo' ? 'duo' : 'jupiter');
     const h = heroList[heroIdx];
     if (h && h.mov) openMdet(h.mov); else sideGo('guide');
   }
@@ -2212,6 +2224,7 @@
     setTimeout(syncMini, 0); setTimeout(saveView, 0);
     $('home').classList.remove('jup');
     if (v === 'jupiter') { showJup(); return; }
+    if (v === 'duo') { showDuo(); return; }
     if (v === 'favs') { showFavs(); return; }
     if (v === 'movies') { showMovies(); return; }
     if (v === 'series') { showSeries(); return; }
@@ -2709,6 +2722,8 @@
     if (el.dataset.dlf) { playDelfi(el.dataset.dlf); return; }
     if (el.dataset.yt) { const [ch, v] = el.dataset.yt.split('|'); playYt(ch, v); return; }
     if (el.dataset.vod && /^dlf/.test(el.dataset.vod)) { playDelfi(el.dataset.vod.slice(3)); return; }
+    if (el.dataset.duo) { const [i, sl] = el.dataset.duo.split('|'); openDdet(i, sl); return; }
+    if (el.dataset.dep != null) { duoPlay(duoEps[+el.dataset.dep]); return; }
     if (el.dataset.jup) { openJdet(el.dataset.jup); return; }
     if (el.dataset.jep) { playJup(el.dataset.jep); return; }
     if (el.dataset.vod && /^jup/.test(el.dataset.vod)) { const v = vposGet(el.dataset.vod); if (v) playJup(v.id.slice(4)); return; }
@@ -2917,6 +2932,7 @@
     const d = jdet; if (!d) return showJup();
     if (d.kind === 'mov') return renderMdet();
     if (d.kind === 'ser') return renderSdet(true);
+    if (d.kind === 'duo') return renderDdet();
     const bg = $('heroBg');
     bg.className = 'bg'; bg.style.backgroundImage = d.img ? `url("${d.img}")` : 'none';
     $('heroLogo').innerHTML = `<span class="jb">ERR JUPITER</span>${d.series ? `<span class="cn">${esc(d.series)}</span>` : ''}`;
@@ -2944,6 +2960,97 @@
     const c = { name: d.series || 'ERR Jupiter', logo: '', group: 'ERR Jupiter', url: d.url, id: 'jup:' + d.id, i: -1,
       vod: { t: d.t + (d.sub ? ' · ' + d.sub : ''), s: 0, e: 0, d: d.d, img: d.img, k: 'jup' + d.id, jup: 1 } };
     play(c, true);
+  }
+
+  // --- Duoplay (Kanal 2 / Duo saated tasuta, ainult Eestis): mängib Duoplay enda embed-mängijas koos nende reklaamidega ---
+  let duoData = null, duoP = null, duoEps = [];
+  function loadDuo() {
+    if (duoP) return duoP;
+    duoP = fetch('/api/iptv?f=duo').then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
+      if (d && Array.isArray(d.rows)) {
+        duoData = d;
+        if (homeOpen && zone !== 'full' && (homeView === 'home' || homeView === 'duo')) renderHome();
+      } else setTimeout(() => { duoP = null; }, 60000);
+      return duoData;
+    });
+    return duoP;
+  }
+  function duoCard(x) {
+    const [id, slug, t, img] = x;
+    return `<div class="card" data-duo="${esc(id + '|' + slug)}"><div class="th${img ? '' : ' nopic'}">${img ? `<img class="pic" src="${esc(img)}" alt="" loading="lazy" onerror="imgAlt(this)">` : '<span class="bigt">DUO</span>'}<span class="jb duo">DUOPLAY</span></div><div class="ct">${esc(t)}</div><div class="cs">Duoplay</div></div>`;
+  }
+  function showDuo() {
+    $('jHead').innerHTML = '<h1><b style="color:#ec008c">Duo</b>play</h1><p>Kanal 2 ja Duo kanalite saated tasuta · vaadatav Eestis</p>';
+    homeView = 'duo';
+    $('home').classList.remove('channels'); $('home').classList.add('jup');
+    SB().forEach(b => b.classList.toggle('on', b.dataset.v === 'duo'));
+    zone = 'home'; hFoc = { r: 0, c: 0 }; $('hScroll').scrollTop = 0;
+    renderDuo();
+  }
+  function renderDuo() {
+    $('home').classList.add('jup');
+    if (!duoData) { $('rails').innerHTML = '<p class="hempty">Laen Duoplay saateid…</p>'; hRails = []; loadDuo(); return; }
+    drawRails(duoData.rows.map(r => ({ t: r.h, items: r.it.map(x => ({ h: duoCard(x) })) })));
+    hFoc.r = Math.min(Math.max(0, hFoc.r), hRails.length - 1);
+    const sc = $('hScroll'), keep = sc.scrollTop;
+    markHome(true); sc.scrollTop = keep;
+  }
+  async function openDdet(id, slug) {
+    toast({ small: 'Duoplay', title: 'Laen…', ms: 1500 });
+    let d = null;
+    try { const r = await fetch('/api/iptv?f=duo&id=' + encodeURIComponent(id) + '&slug=' + encodeURIComponent(slug)); if (r.ok) d = await r.json(); } catch {}
+    hideToast();
+    if (!d || !d.id) return toast({ small: 'Duoplay', title: 'Saadet ei saanud laadida', ms: 3000 });
+    jdet = Object.assign({ kind: 'duo' }, d);
+    if (homeView !== 'jdet') detFrom = homeView;
+    homeView = 'jdet';
+    $('home').classList.remove('jup', 'channels');
+    SB().forEach(b => b.classList.toggle('on', b.dataset.v === 'duo'));
+    zone = 'home'; hFoc = { r: -1, c: 0 }; $('hScroll').scrollTop = 0;
+    renderDdet();
+  }
+  const duoAll = (d) => (d.seasons || []).flatMap(s => s.eps);
+  const duoLatest = (d) => duoAll(d).slice().sort((a, b) => String(b[5]).localeCompare(String(a[5])))[0] || null;
+  const duoDate = (s) => { const m = String(s || '').match(/(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).getTime() : 0; };
+  function duoEpCard(d, e, i) {
+    const t = duoDate(e[5]), until = duoDate(e[6]);
+    const left = until ? Math.ceil((until - Date.now()) / 864e5) : -1;
+    const sub = [t ? `${dayShort(t)} ${hhmm(t)}` : '', e[2] ? `osa ${e[2]}` : ''].filter(Boolean).join(' · ');
+    const title = e[1] && !/^\d{1,2}\.\d{1,2}\.\d{4}$/.test(e[1]) ? e[1] : d.t + (e[1] ? ' ' + e[1] : '');
+    return `<div class="card ep" data-dep="${i}"><div class="th${e[4] ? '' : ' nopic'}">${e[4] ? `<img class="pic" src="${esc(e[4])}" alt="" loading="lazy" onerror="imgAlt(this)">` : '<span class="bigt">DUO</span>'}<span class="pl"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>${left >= 0 ? `<span class="when">${left <= 1 ? 'aegub täna' : `${left} p vaadata`}</span>` : ''}</div><div class="ct">${esc(title)}</div><div class="cs">${esc(sub)}</div>${e[3] ? `<p class="cd">${esc(e[3])}</p>` : ''}</div>`;
+  }
+  function renderDdet() {
+    const d = jdet;
+    const bg = $('heroBg');
+    bg.className = 'bg'; bg.style.backgroundImage = d.img ? `url("${d.img}")` : 'none';
+    $('heroLogo').innerHTML = `<span class="jb duo">DUOPLAY</span>${d.logo ? `<img class="chl" src="${esc(d.logo)}" alt="" onerror="this.remove()">` : ''}`;
+    $('heroTitle').textContent = d.t;
+    const n = duoAll(d).length;
+    $('heroMeta').innerHTML = [d.sub, d.year, n ? n + (n === 1 ? ' osa vaadatav' : ' osa vaadatav') : 'praegu pole osi', 'tasuta · Eestis'].filter(Boolean).map(t => `<span>${esc(String(t))}</span>`).join('');
+    $('heroDesc').textContent = d.d || '';
+    $('heroDots').innerHTML = '';
+    const lt = duoLatest(d);
+    $('heroPlay').lastChild.textContent = lt ? 'Vaata uusimat' : 'Pole vaadatav';
+    $('heroGuide').innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Tagasi';
+    duoEps = [];
+    const rails = [];
+    const ss = d.seasons || [];
+    ss.forEach(sn => rails.push({ t: ss.length > 1 ? 'Hooaeg ' + sn.n : 'Osad', sub: sn.eps.length + ' osa', items: sn.eps.map(e => { duoEps.push(e); return { h: duoEpCard(d, e, duoEps.length - 1) }; }) }));
+    if (duoData) {
+      const row = duoData.rows.find(r => r.it.some(x => x[0] === d.id)) || duoData.rows[0];
+      if (row) rails.push({ t: 'Veel Duoplays', sub: row.h.toLowerCase(), items: row.it.filter(x => x[0] !== d.id).map(x => ({ h: duoCard(x) })) });
+    } else loadDuo();
+    drawRails(rails);
+    setFavBtn();
+    markHome();
+  }
+  function duoPlay(e) {
+    const d = jdet && jdet.kind === 'duo' ? jdet : null;
+    if (!d || !e) return toast({ small: 'Duoplay', title: 'Seda osa ei saa praegu vaadata', ms: 3000 });
+    const t = duoDate(e[5]);
+    const title = e[1] && !/^\d{1,2}\.\d{1,2}\.\d{4}$/.test(e[1]) ? e[1] : (t ? dayShort(t) + ' ' + hhmm(t) : '');
+    play({ name: d.t, logo: d.logo || '', group: 'Duoplay', url: `https://duoplay.ee/embed/${d.id}/${d.slug}?ep=${e[0]}`, id: 'duo:' + e[0], i: -1, yt: 1,
+      vod: { t: d.t + (title ? ' · ' + title : ''), s: 0, e: 0, d: e[3] || d.d, img: e[4] || d.img, meta: 'Duoplay', duo: 1 } }, true);
   }
 
   // --- Filmid (AmazerTV) ---
@@ -3301,6 +3408,7 @@
     updateInfo(c);
     $('msg').classList.remove('show'); $('spin').classList.remove('show');
     stage.classList.add('ytm');
+    stage.classList.toggle('vodm', !!(c.vod && c.vod.duo));
     $('ytf').src = c.url;
     if (full) enterFull();
     showOsd();
@@ -3580,6 +3688,7 @@
     if (homeView !== 'jdet' || !jdet) return null;
     if (jdet.kind === 'ser') { const x = jdet.x; return { k: favSerKey(x), t: 'ser', name: x[1], ch: x[5], chn: x[6], img: x[7] || x[8] || '', poster: x[8] || '' }; }
     if (jdet.kind === 'mov') { const m = jdet.m; return { k: favMovKey(m), t: 'mov', name: m[1], year: m[2] || '', img: m[5] || m[6] || '' }; }
+    if (jdet.kind === 'duo') return { k: 'duo:' + jdet.id, t: 'duo', name: jdet.t, id: jdet.id, slug: jdet.slug, img: jdet.img || '' };
     if (jdet.id) { const n = jdet.series || jdet.t; return { k: 'jup:' + n, t: 'jup', name: n, id: jdet.id, img: jdet.img || '' }; }
     return null;
   }
@@ -3632,6 +3741,8 @@
       if (mi >= 0) return { h: movCard(movData.m[mi], mi) };
       return { h: favCard(f, favItems.push(f) - 1) };
     }) });
+    const duos = vfav.filter(f => f.t === 'duo');
+    if (duos.length) rails.push({ t: 'Duoplay', sub: duos.length + '', items: duos.map(f => ({ h: duoCard([f.id, f.slug, f.name, f.img]).replace('<span class="jb duo">DUOPLAY</span>', '<span class="fvb">♥</span>') })) });
     const jups = vfav.filter(f => f.t === 'jup');
     if (jups.length) rails.push({ t: 'ERR Jupiter', sub: jups.length + '', items: jups.map(f => ({ h: jupCard([f.id, f.name, '', f.img, '', '']).replace('<span class="jb">JUPITER</span>', '<span class="fvb">♥</span>') })) });
     if (!rails.length) {

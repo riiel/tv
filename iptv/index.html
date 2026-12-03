@@ -853,6 +853,7 @@
         setTimeout(() => play(c, true), 300);
       }
     }
+    if (!viewRestored) { if (want) viewRestored = true; else setTimeout(restoreView, 0); }
     return { wrong };
   }
   let wantDone = false;
@@ -1581,6 +1582,7 @@
     return Math.max(1, n);
   }
   function markCh() {
+    saveView();
     document.querySelectorAll('#chv .foc').forEach(e => e.classList.remove('foc'));
     stage.classList.remove('dfoc');
     if (zone !== 'home' || homeView !== 'channels') return;
@@ -1665,6 +1667,57 @@
   $('chQ').addEventListener('input', () => { chFoc = { r: -2, c: 0 }; renderCh(); clearTimeout(chQT); chQT = setTimeout(() => { if ($('chQ').value.trim().length >= 3) loadWeek(); }, 350); });
   $('chQ').addEventListener('focus', () => { if (homeView === 'channels') { zone = 'home'; chFoc = { r: -2, c: 0 }; markCh(); } });
 
+  // ================= VAATE MEELESPIDAMINE (värskendus / äpi uus avamine jätkab samast kohast) =================
+  // Aadressi lõpus #kanalid/g:Sport, #filmid, #sarjad, #lemmikud, #telekava, #jupiter, #film/<võti>, #sari/<nimi>, #jupiter/<id>
+  let viewRestored = false, lastVk = null;
+  function viewKey() {
+    if (guideOpen()) return 'telekava';
+    if (!homeOpen) return '';
+    if (homeView === 'channels') {
+      if (chMode === 'mov') return 'filmid';
+      if (chMode === 'ser') return 'sarjad';
+      return 'kanalid' + (chKey !== '__all' && chKey !== '__lock' && !ADULT.test(chKey) ? '/' + chKey : '');
+    }
+    if (homeView === 'jupiter') return 'jupiter';
+    if (homeView === 'favs') return 'lemmikud';
+    if (homeView === 'jdet' && jdet) {
+      if (jdet.kind === 'mov') return 'film/' + jdet.m[0];
+      if (jdet.kind === 'ser') return jdet.x[1] ? 'sari/' + jdet.x[1] : 'sarjad';
+      if (jdet.id) return 'jupiter/' + jdet.id;
+    }
+    return '';
+  }
+  function saveView() {
+    if (!viewRestored) return;
+    const k = viewKey(); if (k === lastVk) return; lastVk = k;
+    try { history.replaceState(history.state, '', location.pathname + location.search + (k ? '#' + encodeURI(k) : '')); } catch {}
+    store.set('view', { k, at: Date.now() });
+  }
+  async function restoreView() {
+    let k = '';
+    try { k = decodeURI(location.hash.slice(1)); } catch {}
+    if (!k) { const v = store.get('view', null); if (v && v.k && Date.now() - (v.at || 0) < 12 * 36e5) k = v.k; }
+    viewRestored = true;
+    if (!k || !homeOpen) return;
+    const i = k.indexOf('/'), a = i < 0 ? k : k.slice(0, i), b = i < 0 ? '' : k.slice(i + 1);
+    if (a === 'kanalid') { if (b && !ADULT.test(b)) chKey = b; sideGo('channels'); }
+    else if (a === 'filmid') sideGo('movies');
+    else if (a === 'sarjad') sideGo('series');
+    else if (a === 'lemmikud') sideGo('favs');
+    else if (a === 'telekava') sideGo('guide');
+    else if (a === 'jupiter') { sideGo('jupiter'); if (b) openJdet(b); }
+    else if (a === 'film') {
+      sideGo('movies'); await loadMovies();
+      const m = movData && movData.m.find(y => y[0] === b);
+      if (m && homeView === 'channels' && chMode === 'mov') openMdet(m);
+    } else if (a === 'sari') {
+      sideGo('series'); await loadSeries();
+      const x = serData && serData.s.find(y => y[1] === b);
+      if (x && homeView === 'channels' && chMode === 'ser') openSdet(x);
+    }
+    lastVk = null; saveView();
+  }
+
   // ================= OTSE-TV VAADE (kanalid | kava | pilt + info) =================
   let lvList = [], lvSel = null, lvFoc = { col: 0, i: 0, p: 0 }, lvPs = [], lvTok = 0, lvT = null, lvHover = -1;
   const lvWant = () => innerWidth >= 900 && store.get('chLay', 'lv') === 'lv';
@@ -1680,7 +1733,7 @@
   }
   function renderLv(list) {
     lvList = list;
-    if (!lvSel || !list.includes(lvSel)) lvSel = list.find(isPlayingCh) || list[0] || null;
+    if (!lvSel || !list.includes(lvSel)) { const last = store.get('last', ''); lvSel = list.find(isPlayingCh) || list.find(c => c.url === last) || list[0] || null; }
     const lockRow = chKey === '__all' && groups.some(g => g.locked);
     $('lvCh').innerHTML = list.map((c, i) => `<div class="lvc${c === lvSel ? ' sel' : ''}${isPlayingCh(c) ? ' on' : ''}${badCh[c.id] ? ' bad' : ''}" data-i="${i}"><span class="nu">${c.i + 1}</span><span class="lg">${lvLogo(c)}</span><span class="nm">${esc(c.name)}</span>${favs.has(c.url) ? '<span class="fv">★</span>' : ''}</div>`).join('')
       + (lockRow ? `<div class="lvc lock" data-lock="1"><span class="nu"></span><span class="lg">${LOCK}</span><span class="nm">Täiskasvanud<small>avamiseks sisesta kood</small></span></div>` : '')
@@ -1969,6 +2022,7 @@
   }
   function railEls(ri) { const t = document.querySelector(`.rtrack[data-r="${ri}"]`); return t ? [...t.children] : []; }
   function markHome(noScroll) {
+    saveView();
     document.querySelectorAll('#home .foc').forEach(e => e.classList.remove('foc'));
     if (zone === 'side') { SB()[sideIdx] && SB()[sideIdx].classList.add('foc'); return; }
     if (zone !== 'home') return;
@@ -2040,7 +2094,7 @@
     setZone(to || 'list');
   }
   function sideGo(v) {
-    setTimeout(syncMini, 0);
+    setTimeout(syncMini, 0); setTimeout(saveView, 0);
     $('home').classList.remove('jup');
     if (v === 'jupiter') { showJup(); return; }
     if (v === 'favs') { showFavs(); return; }
@@ -2154,6 +2208,7 @@
   $('gFind').addEventListener('input', () => { clearTimeout(gFindT); gFindT = setTimeout(() => { gBuildList(); gRow = 0; showDay(gDay); }, 200); });
   function openGuide() {
     if (zone === 'full') exitFull();
+    setTimeout(saveView, 0);
     gFillBar();
     gBuildList();
     $('guide').classList.add('show');
@@ -2224,7 +2279,7 @@
   function closeGuide() {
     if (homeOpen && gPrevSide && gPrevSide.v) { const v = gPrevSide.v; SB().forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
     gPrevSide = null;
-    $('guide').classList.remove('show'); setZone(homeOpen ? 'home' : 'list'); if (homeOpen) markHome(); }
+    $('guide').classList.remove('show'); setZone(homeOpen ? 'home' : 'list'); if (homeOpen) markHome(); saveView(); }
   function gEl() { return $('gIn').querySelector(`.gp[data-r="${gRow}"][data-p="${gCol}"]`); }
   function gFocus(center, noScroll) {
     if (!gRows.length) return;
@@ -2826,6 +2881,7 @@
     loadMovies();
   }
   function renderMov() {
+    $('home').classList.remove('lvon'); $('chLay').style.display = 'none'; setTimeout(syncMini, 0);
     $('chGrid').classList.add('pst');
     const gs = movGroups();
     if (!gs.some(g => g.key === movG)) movG = '__new';
@@ -3186,6 +3242,7 @@
     loadSeries();
   }
   function renderSer() {
+    $('home').classList.remove('lvon'); $('chLay').style.display = 'none'; setTimeout(syncMini, 0);
     const gs = serGroups();
     if (!gs.some(g => g.key === serG)) serG = '__new';
     $('chTabs').innerHTML = gs.map((g, i) => `<button class="chtab${g.key === serG ? ' on' : ''}" data-i="${i}">${esc(g.name)}${g.n ? `<small>${g.n}</small>` : ''}</button>`).join('');

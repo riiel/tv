@@ -1108,6 +1108,7 @@
     }
     if (tok !== playToken) return;
     $('spin').classList.remove('show');
+    if (c.vod && c.vod.duo && c.vod.emb && !c.yt) return playYtC(Object.assign({}, c, { url: c.vod.emb, yt: 1 }), zone === 'full');
     if (c.vod && c.vod.mov) {
       $('msg').innerHTML = 'Filmi ei õnnestunud brauseris mängida.<br>Proovi Koduvaate äpis (Shield / telefon) või hiljem uuesti.';
     } else if (c.vod && c.vod.dlf) {
@@ -1197,7 +1198,7 @@
     if (c && c.vod && (c.vod.jup || c.vod.mov || c.vod.dlf || c.vod.ytb || c.vod.duo)) {
       $('osdNow').innerHTML = `<i>${c.vod.ser ? 'SARI' : c.vod.mov ? 'FILM' : c.vod.dlf ? 'DELFI' : c.vod.ytb ? 'YOUTUBE' : c.vod.duo ? 'DUOPLAY' : 'ERR'}</i>${esc(c.vod.t)}`;
       $('osdDesc').textContent = c.vod.d || '';
-      $('osdNext').textContent = c.vod.mov ? (c.vod.meta || 'Film') : c.vod.dlf ? (c.vod.meta || 'Delfi TV') : c.vod.ytb ? (c.vod.meta || 'YouTube') : c.vod.duo ? 'Duoplay · mängi, keri ja heli Duoplay mängijas' : 'ERR Jupiter';
+      $('osdNext').textContent = c.vod.mov ? (c.vod.meta || 'Film') : c.vod.dlf ? (c.vod.meta || 'Delfi TV') : c.vod.ytb ? (c.vod.meta || 'YouTube') : c.vod.duo ? (c.yt ? 'Duoplay · mängi, keri ja heli Duoplay mängijas' : 'Duoplay') : 'ERR Jupiter';
       return;
     }
     if (c && c.vod) {
@@ -1977,7 +1978,7 @@
     const live = (list) => list.map(c => ({ c, p: liveProg(c, now) }));
     const hist = store.get('hist', []).map(u => byUrl.get(u)).filter(Boolean);
     const byId = new Map(ok.map(c => [c.id, c]));
-    const vl = vpos.map(v => ({ v, c: /^(jup|mov|dlf|ser):/.test(v.id) ? JUPC : byId.get(v.id) })).filter(x => x.c);
+    const vl = vpos.map(v => ({ v, c: /^(jup|mov|dlf|ser|duo):/.test(v.id) ? JUPC : byId.get(v.id) })).filter(x => x.c);
     const rmx = (h, key) => h.replace(/^<div class="card/, '<div class="card cont').replace(/(<div class="th[^"]*">)/, `$1<button class="rmx" data-rm="${esc(key)}" title="Eemalda jätka vaatamisest" aria-label="Eemalda">×</button>`);
     if (vl.length || hist.length) rails.push({ t: 'Jätka vaatamist', cont: 1, items: [...vl.map(x => ({ c: x.c, h: rmx(vodCard(x.v, x.c), 'vod:' + x.v.k) })), ...hist.map(c => ({ c, h: rmx(cardHtml(c, liveProg(c, now), {}), 'hist:' + c.url) }))] });
     // Hetkel eetris: lemmikud, siis Eesti ja teised kanalid – praegused saated piltidega eespool
@@ -2688,8 +2689,9 @@
     toast({ small: 'Salvestus', title: 'Jätkan kohast ' + tfmt(sv.pos), sub: c.vod.t, ms: 7000, btns: [{ t: 'Algusest', f: () => { video.currentTime = 0; } }] });
   }
   function vodCard(v, c) {
-    if (/^(jup|mov|dlf|ser):/.test(v.id)) {
-      const pct = Math.max(2, Math.round(v.pos / v.dur * 100)), sr = /^ser:/.test(v.id), mv = /^mov:/.test(v.id) || sr, dl = /^dlf:/.test(v.id);
+    if (/^(jup|mov|dlf|ser|duo):/.test(v.id)) {
+      const pct = Math.max(2, Math.round(v.pos / v.dur * 100)), sr = /^ser:/.test(v.id), mv = /^mov:/.test(v.id) || sr, dl = /^dlf:/.test(v.id), du = /^duo:/.test(v.id);
+      if (du) return `<div class="card" data-vod="${esc(v.k)}"><div class="th${v.img ? '' : ' nopic'}">${v.img ? `<img class="pic" src="${esc(v.img)}" alt="" loading="lazy" onerror="imgAlt(this)">` : '<span class="bigt">DUO</span>'}<span class="jb duo">DUOPLAY</span><span class="pb"><i style="width:${pct}%"></i></span></div><div class="ct">${esc(v.t)}</div><div class="cs">Duoplay · jätka ${tfmt(v.pos)}</div></div>`;
       const mm = mv && movData && movData.m.find(x => x[0] === v.k);
       const ims = [...new Set((mm ? [mm[6], ...(mm[12] || []), mm[5]] : [v.img]).filter(Boolean))];
       return `<div class="card" data-vod="${esc(v.k)}"><div class="th${ims.length ? '' : ' nopic'}">${ims.length ? `<img class="pic" src="${esc(ims[0])}" data-a="${esc(ims.slice(1).join(' '))}" alt="" loading="lazy" onerror="imgAlt(this)">` : `<span class="bigt">${mv ? 'FILM' : 'ERR'}</span>`}<span class="jb${dl ? ' dlf' : ''}">${sr ? 'SARI' : mv ? 'FILM' : dl ? 'DELFI' : 'JUPITER'}</span><span class="pb"><i style="width:${pct}%"></i></span></div><div class="ct">${esc(v.t)}</div><div class="cs">${sr ? 'Sari' : mv ? 'Film' : dl ? 'Delfi TV' : 'ERR Jupiter'} · jätka ${tfmt(v.pos)}</div></div>`;
@@ -2713,6 +2715,10 @@
     if (el.dataset.si != null) { const x = serData && serData.s[+el.dataset.si]; if (x) openSdet(x); return; }
     if (el.dataset.se != null) { serAct(serEps[+el.dataset.se]); return; }
     if (el.dataset.ssn != null) { if (jdet && jdet.kind === 'ser') { jdet.sn = +el.dataset.ssn; renderSdet(true); } return; }
+    if (el.dataset.vod && vposGet(el.dataset.vod) && /^duo:/.test(vposGet(el.dataset.vod).id)) {
+      const v = vposGet(el.dataset.vod), [, id, slug, ep] = v.k.split('|');
+      duoPlayRaw(id, slug, ep, v.t, v.d, v.img, ''); return;
+    }
     if (el.dataset.vod && vposGet(el.dataset.vod) && /^mov:/.test(vposGet(el.dataset.vod).id)) {
       const v = vposGet(el.dataset.vod);
       const m = (movData && movData.m.find(x => x[0] === v.k)) || [v.k, v.t, 0, 0, '', '', v.img, v.d, [], '', -1, v.s];
@@ -3049,8 +3055,16 @@
     if (!d || !e) return toast({ small: 'Duoplay', title: 'Seda osa ei saa praegu vaadata', ms: 3000 });
     const t = duoDate(e[5]);
     const title = e[1] && !/^\d{1,2}\.\d{1,2}\.\d{4}$/.test(e[1]) ? e[1] : (t ? dayShort(t) + ' ' + hhmm(t) : '');
-    play({ name: d.t, logo: d.logo || '', group: 'Duoplay', url: `https://duoplay.ee/embed/${d.id}/${d.slug}?ep=${e[0]}`, id: 'duo:' + e[0], i: -1, yt: 1,
-      vod: { t: d.t + (title ? ' · ' + title : ''), s: 0, e: 0, d: e[3] || d.d, img: e[4] || d.img, meta: 'Duoplay', duo: 1 } }, true);
+    duoPlayRaw(d.id, d.slug, e[0], d.t + (title ? ' · ' + title : ''), e[3] || d.d, e[4] || d.img, d.logo || '');
+  }
+  // Osa mängib meie pleieris (Duoplay HLS); kui see ei õnnestu, Duoplay enda mängijas
+  async function duoPlayRaw(id, slug, ep, t, desc, img, logo) {
+    const emb = `https://duoplay.ee/embed/${id}/${slug}?ep=${ep}`;
+    let url = '';
+    try { const r = await fetch(`/api/iptv?f=duo&id=${encodeURIComponent(id)}&slug=${encodeURIComponent(slug)}&ep=${encodeURIComponent(ep)}`); if (r.ok) url = (await r.json()).url || ''; } catch {}
+    const vod = { t, s: 0, e: 0, d: desc || '', img: img || '', k: `duo|${id}|${slug}|${ep}`, meta: 'Duoplay', duo: 1, emb };
+    if (!url) return play({ name: t.split(' · ')[0], logo, group: 'Duoplay', url: emb, id: 'duo:' + ep, i: -1, yt: 1, vod }, true);
+    play({ name: t.split(' · ')[0], logo, group: 'Duoplay', url, id: 'duo:' + ep, i: -1, vod }, true);
   }
 
   // --- Filmid (AmazerTV) ---

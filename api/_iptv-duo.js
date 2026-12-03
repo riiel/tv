@@ -1,4 +1,4 @@
-// Duoplay (Duo Media Networks, tasuta, ainult Eestis): saadete nimekiri + Duoplay enda embed-mängija.
+// Duoplay (Duo Media Networks, tasuta, ainult Eestis): saadete nimekiri, osad ja osa video aadress (&ep=).
 // GET /api/iptv?f=duo&dbg=1&u=/11742/reeturid  → silumiseks: lehe struktuuri lõigud (ainult duoplay.ee)
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 async function get(url) {
@@ -31,6 +31,15 @@ export default async function handler(req, res) {
   }
   try {
     const id = String(req.query.id || '').replace(/\D/g, ''), slug = String(req.query.slug || '').replace(/[^\w.-]/g, '').slice(0, 120);
+    const ep = String(req.query.ep || '').replace(/\D/g, '');
+    if (id && slug && ep) {
+      // Osa video aadress (HLS) Duoplay embed-lehelt – mängib kasutaja enda pleieris (isiklikuks kasutuseks)
+      const { st, t } = await get(`https://duoplay.ee/embed/${id}/${slug}?ep=${ep}`);
+      const url = ent((t.match(/\bmanifest-url="([^"]+)"/) || [])[1] || '');
+      const poster = ent((t.match(/\bposter-url="([^"]+)"/) || [])[1] || '');
+      res.setHeader('Cache-Control', 'public, max-age=120, s-maxage=600');
+      return res.status(url || req.query.why ? 200 : 404).json(url ? { url: abs(url), poster: abs(poster) } : { error: 'nourl', st });
+    }
     if (id && slug) {
       const d = await show(id, slug);
       res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=900, stale-while-revalidate=3600');

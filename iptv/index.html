@@ -3123,18 +3123,30 @@
     if (movP) return movP;
     const qs = new URLSearchParams({ f: 'movies', v: '4' });
     if (store.get('pin', '')) qs.set('pin', store.get('pin', ''));
+    // Duoplay tasuta filmid laetakse samal ajal ja lisatakse samasse nimekirja
+    const pD = fetch('/api/iptv?f=duo&movies=1').then(r => r.ok ? r.json() : null).catch(() => null);
+    const redraw = () => { if (homeOpen && zone !== 'full') { if (homeView === 'home' || homeView === 'channels' || homeView === 'favs') renderHome(); } };
     movP = fetch('/api/iptv?' + qs).then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
-      if (d && Array.isArray(d.m) && d.m.length) {
-        movData = d;
-        if (homeOpen && zone !== 'full') { if (homeView === 'home' || homeView === 'channels' || homeView === 'favs') renderHome(); }
-      } else setTimeout(() => { movP = null; }, 60000);
+      if (d && Array.isArray(d.m) && d.m.length) { movData = d; redraw(); }
+      pD.then(dd => {
+        if (!dd || !Array.isArray(dd.m) || !dd.m.length) { if (!movData) setTimeout(() => { movP = null; }, 60000); return; }
+        const base = movData ? movData.m.filter(m => !isDuoM(m)) : [];
+        const have = new Set(base.map(m => nrm(m[1]) + '|' + (m[2] || '')));
+        const add = dd.m.filter(m => !have.has(nrm(m[1]) + '|' + (m[2] || '')));
+        movData = Object.assign({}, movData || {}, { m: [...base, ...add].sort((a, b) => (b[11] || 0) - (a[11] || 0)) });
+        redraw();
+      });
+      if (!(d && Array.isArray(d.m) && d.m.length)) pD.then(dd => { if (!dd) setTimeout(() => { movP = null; }, 60000); });
       return d;
     });
     return movP;
   }
+  const isDuoM = (m) => String(m[0]).startsWith('duo:');
   function movGroups() {
     const out = [{ key: '__new', name: 'Viimati lisatud' }, { key: '__top', name: 'Parimad' }, { key: '__exp', name: 'Aeguvad varsti' }];
     if (!movData) return out;
+    const nd = movData.m.filter(isDuoM).length;
+    if (nd) out.splice(1, 0, { key: '__duo', name: 'Duoplay · tasuta', n: nd });
     const cnt = {};
     for (const m of movData.m) for (const g of m[8]) cnt[g] = (cnt[g] || 0) + 1;
     Object.keys(cnt).filter(g => cnt[g] >= 2).sort((a, b) => cnt[b] - cnt[a]).slice(0, 16).forEach(g => out.push({ key: 'g' + g, name: g, n: cnt[g] }));
@@ -3147,7 +3159,7 @@
     const exp = m[10] >= 0 && m[10] <= 3 ? `<span class="exp">aegub ${m[10] === 0 ? 'täna' : m[10] + ' p'}</span>` : '';
     const sv = vposGet(m[0]);
     return `<div class="card pst" data-mi="${i}"><div class="th${img ? '' : ' nopic'}">${img ? `<img class="pic" src="${esc(img)}" data-a="${esc(alts.join(' '))}" alt="" loading="lazy" onerror="imgAlt(this)">` : '<span class="bigt">FILM</span>'}` +
-      `${isVfav(favMovKey(m)) ? '<span class="fvb">♥</span>' : ''}${m[4] ? `<span class="imdb">IMDb ${esc(m[4])}</span>` : ''}${exp}${sv ? `<span class="pb"><i style="width:${Math.round(sv.pos / sv.dur * 100)}%"></i></span>` : ''}</div>` +
+      `${isVfav(favMovKey(m)) ? '<span class="fvb">♥</span>' : ''}${isDuoM(m) ? '<span class="jb duo" style="top:auto;bottom:10px">DUOPLAY</span>' : ''}${m[4] ? `<span class="imdb">IMDb ${esc(m[4])}</span>` : ''}${exp}${sv ? `<span class="pb"><i style="width:${Math.round(sv.pos / sv.dur * 100)}%"></i></span>` : ''}</div>` +
       `<div class="ct">${esc(m[1])}</div><div class="cs">${[m[2] || '', durTxt(m[3]), m[8][0] || ''].filter(Boolean).join(' · ')}</div></div>`;
   }
   function showMovies() {
@@ -3171,6 +3183,7 @@
     if (q) list = list.filter(([m]) => m[1].toLowerCase().includes(q) || m[7].toLowerCase().includes(q));
     else if (movG === '__top') list = list.filter(([m]) => parseFloat(m[4]) > 0).sort((a, b) => parseFloat(b[0][4]) - parseFloat(a[0][4]));
     else if (movG === '__exp') list = list.filter(([m]) => m[10] >= 0).sort((a, b) => a[0][10] - b[0][10]);
+    else if (movG === '__duo') list = list.filter(([m]) => isDuoM(m));
     else if (movG[0] === 'g') { const g = movG.slice(1); list = list.filter(([m]) => m[8].includes(g)); }
     $('chGrid').innerHTML = list.length ? list.slice(0, 300).map(([m, i]) => movCard(m, i)).join('') : '<p class="hempty" style="padding:0">Filme ei leitud.</p>';
     markCh();
@@ -3190,7 +3203,7 @@
     const hp = [m[6], ...(m[12] || [])].filter(Boolean);
     bg.className = 'bg'; bg.style.backgroundImage = hp.length ? hp.map(u => `url("${u}")`).join(', ') : 'none';
     const gn = m[8];
-    $('heroLogo').innerHTML = `<span class="jb" style="background:#58a6ff">FILM</span>${m[4] ? `<span class="jb" style="background:#f5c518">IMDb ${esc(m[4])}</span>` : ''}`;
+    $('heroLogo').innerHTML = `<span class="jb" style="background:#58a6ff">FILM</span>${m[4] ? `<span class="jb" style="background:#f5c518">IMDb ${esc(m[4])}</span>` : ''}${isDuoM(m) ? '<span class="jb duo">DUOPLAY · TASUTA</span>' : ''}`;
     $('heroTitle').textContent = m[1];
     $('heroMeta').innerHTML = [m[2] || '', durTxt(m[3]), gn.join(', '), m[10] >= 0 ? `aegub ${m[10] === 0 ? 'täna' : m[10] + ' päeva pärast'}` : ''].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('');
     $('heroDesc').textContent = m[7] || '';
@@ -3210,6 +3223,14 @@
     markHome();
   }
   async function playMovie(m) {
+    if (isDuoM(m)) {
+      const [, id, slug] = String(m[0]).split(':');
+      let url = '';
+      try { const r = await fetch('/api/iptv?f=duo&cu=' + encodeURIComponent(id)); if (r.ok) url = (await r.json()).url || ''; } catch {}
+      const vod = { t: m[1], s: m[11] || 0, e: (m[11] || 0) + m[3] * 6e4, d: m[7], img: m[6] || '', poster: m[5] || '', k: m[0], mov: 1, duo: 1,
+        emb: `https://duoplay.ee/embed/${id}/${slug}`, meta: ['Duoplay', m[2] || ''].filter(Boolean).join(' · ') };
+      return play({ name: m[1], logo: '', group: 'Filmid', url: url || vod.emb, id: 'mov:' + m[0], i: -1, yt: url ? 0 : 1, vod }, true);
+    }
     const qs = new URLSearchParams({ f: 'vod', key: m[0] });
     if (store.get('pin', '')) qs.set('pin', store.get('pin', ''));
     let url = '';

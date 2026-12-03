@@ -254,7 +254,23 @@
   #home.channels.lvon .chv{padding:72px 28px 0}
   #home.channels.lvon .chhead{margin-bottom:10px}
   #home.channels.lvon .chhead h1{font-size:26px}
-  #home.channels.lvon .chtabs{padding-bottom:12px}
+  #home.channels.lvon .chv{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(170px,260px) auto;column-gap:14px;align-items:center;align-content:start}
+  #home.channels.lvon .chhead{display:contents}
+  #home.channels.lvon #chTitle{grid-column:1;grid-row:1}
+  #home.channels.lvon .chtw{grid-column:2;grid-row:1}
+  #home.channels.lvon #chSearchBox{grid-column:3;grid-row:1;max-width:none}
+  #home.channels.lvon #chSearchBox input{font-size:15px;padding:9px 0}
+  #home.channels.lvon #chLay{grid-column:4;grid-row:1}
+  #home.channels.lvon .lv{grid-column:1/-1;grid-row:2;margin-top:12px}
+  #home.channels.lvon .chtabs{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:4px 2px;gap:8px}
+  #home.channels.lvon .chtab{padding:7px 14px;font-size:14px}
+  .chtw{position:relative;min-width:0}
+  .tarr{display:none}
+  #home.channels.lvon .chtw.ovf .tarr{display:flex;position:absolute;top:50%;margin-top:-17px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(240,246,252,.2);background:rgba(13,17,23,.92);color:var(--text);align-items:center;justify-content:center;cursor:pointer;z-index:2;box-shadow:0 0 14px 8px var(--bg)}
+  #home.channels.lvon .chtw .tarr.l{left:0} #home.channels.lvon .chtw .tarr.r{right:0}
+  #home.channels.lvon .chtw.atl .tarr.l,#home.channels.lvon .chtw.atr .tarr.r{display:none}
+  .tarr svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4}
+  @media (max-width:1150px){ #home.channels.lvon #chTitle{display:none} #home.channels.lvon .chv{grid-template-columns:0 minmax(0,1fr) minmax(150px,200px) auto;column-gap:10px} }
   .lvtog{margin-left:auto;flex:none;height:44px;padding:0 14px;border-radius:10px;border:1px solid rgba(240,246,252,.18);background:rgba(240,246,252,.04);color:var(--text);font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
   .lvtog svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
   .lvtog.foc,.lvtog:hover{border-color:#58a6ff}
@@ -307,7 +323,7 @@
   .lvinfo .im b{color:var(--accent);font-weight:600}
   .lvinfo p{margin:0;font-size:15px;line-height:1.5;color:#c9d1d9}
   #stage.dock{position:fixed;z-index:45;aspect-ratio:auto;cursor:pointer}
-  @media (max-height:700px) and (min-width:821px){ #home.channels.lvon .chv{padding-top:60px} #home.channels.lvon .chhead{margin-bottom:6px} #home.channels.lvon .chhead h1{font-size:22px} #home.channels.lvon .chsearch{height:40px} #home.channels.lvon .chtabs{padding-bottom:8px} #home.channels.lvon .chtab{padding-top:7px;padding-bottom:7px} .lvc{height:54px} .lvp{padding:9px 12px} .lvinfo{padding:12px 14px} .lvinfo .ih h2{font-size:18px} .lvinfo p{font-size:14px} .lvtog{height:40px} }
+  @media (max-height:700px) and (min-width:821px){ #home.channels.lvon .chv{padding-top:60px} #home.channels.lvon .chhead h1{font-size:22px} #home.channels.lvon .lv{margin-top:8px} .lvc{height:54px} .lvp{padding:9px 12px} .lvinfo{padding:12px 14px} .lvinfo .ih h2{font-size:18px} .lvinfo p{font-size:14px} .lvtog{height:40px} }
   @media (max-width:1150px){ .lvinfo .ih .zb button{width:34px;height:34px} .lvinfo .ih .lg{width:56px} .lvc .lg{width:48px} .lvp{grid-template-columns:46px 1fr 24px;gap:8px} }
   #stage.dock .osd,#stage.dock .ovl,#stage.dock .tmenu,#stage.dock .minbtn,#stage.dock .mini{display:none!important}
   #stage.dock .msg{font-size:13px;padding:10px}
@@ -678,7 +694,7 @@
         <div class="chsearch" id="chSearchBox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="chQ" type="text" placeholder="Otsi kanalit või saadet" autocomplete="off"></div>
         <button class="lvtog" id="chLay" title="Vaheta vaadet"></button>
       </div>
-      <div class="chtabs" id="chTabs"></div>
+      <div class="chtw" id="chTw"><button class="tarr l" id="chTL" tabindex="-1" aria-label="Vasakule"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><div class="chtabs" id="chTabs"></div><button class="tarr r" id="chTR" tabindex="-1" aria-label="Paremale"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button></div>
       <div class="chgrid" id="chGrid"></div>
       <!-- Otse-TV vaade: kanalid | kava | pilt + info -->
       <div class="lv" id="lv"><div class="lvch" id="lvCh"></div><div class="lvpg" id="lvPg"></div><div class="lvpl"><div class="lvscr" id="lvScr"></div><div class="lvinfo" id="lvInfo"></div></div></div>
@@ -1526,7 +1542,13 @@
     $('chLay').style.display = innerWidth >= 900 && !q ? '' : 'none';
     $('chLay').innerHTML = lvOn ? '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Ruudud'
       : '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg>Otse-TV vaade';
-    if (lvOn) { $('chGrid').innerHTML = ''; renderLv(list); markCh(); setTimeout(syncMini, 0); return; }
+    if (lvOn) {
+      $('chGrid').innerHTML = '';
+      const on = $('chTabs').querySelector('.chtab.on');
+      if (on) { const t = $('chTabs'); if (on.offsetLeft < t.scrollLeft || on.offsetLeft + on.offsetWidth > t.scrollLeft + t.clientWidth) t.scrollLeft = on.offsetLeft - 40; }
+      chTabArr();
+      renderLv(list); markCh(); setTimeout(syncMini, 0); return;
+    }
     setTimeout(syncMini, 0);
     $('chGrid').innerHTML = list.length ? list.map(c => {
       const p = liveProg(c, now);
@@ -1622,6 +1644,21 @@
     else if (back) { zone = 'side'; sideIdx = sideOn(); markHome(); return; }
     markCh();
   }
+  // Otse-TV vaates on grupid ühel real: ratas kerib külgsuunas, nooled ääres
+  function chTabArr() {
+    const t = $('chTabs'), w = $('chTw');
+    w.classList.toggle('ovf', t.scrollWidth > t.clientWidth + 4);
+    w.classList.toggle('atl', t.scrollLeft < 4);
+    w.classList.toggle('atr', t.scrollLeft + t.clientWidth >= t.scrollWidth - 4);
+  }
+  $('chTabs').addEventListener('scroll', chTabArr);
+  $('chTabs').addEventListener('wheel', (e) => {
+    const t = $('chTabs'); if (t.scrollWidth <= t.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    e.preventDefault(); t.scrollLeft += e.deltaY;
+  }, { passive: false });
+  $('chTL').addEventListener('click', () => { const t = $('chTabs'); t.scrollLeft -= t.clientWidth * 0.7; });
+  $('chTR').addEventListener('click', () => { const t = $('chTabs'); t.scrollLeft += t.clientWidth * 0.7; });
+  addEventListener('resize', () => setTimeout(chTabArr, 50));
   $('chTabs').addEventListener('click', (e) => { const t = e.target.closest('.chtab'); if (t) { chFoc = { r: -1, c: +t.dataset.i }; chPick(+t.dataset.i); } });
   $('chGrid').addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) openCard(c); });
   let chQT = null;

@@ -273,6 +273,7 @@
   @media (max-width:820px){ .rtrack .card.pst{width:140px} .chgrid.pst{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))} }
   .card .th .jb.dlf,.hero .hlogo .jb.dlf{background:#00b2a9;color:#fff}
   .card .th .jb.duo,.hero .hlogo .jb.duo{background:#ec008c;color:#fff}
+  .card .th .jb.live{background:#e5484d;color:#fff}
   .hero .hlogo img.chl{max-height:30px;max-width:110px}
   .modal .bmk{display:inline-block;margin:6px 0 4px;padding:9px 16px;border-radius:9px;background:#00b2a9;color:#fff;font-weight:700;text-decoration:none;cursor:grab}
   .modal .addrow{display:flex;gap:8px}
@@ -2094,7 +2095,10 @@
     const byId = new Map(ok.map(c => [c.id, c]));
     const vl = vpos.map(v => ({ v, c: /^(jup|mov|dlf|ser|duo):/.test(v.id) ? JUPC : byId.get(v.id) })).filter(x => x.c);
     const rmx = (h, key) => h.replace(/^<div class="card/, '<div class="card cont').replace(/(<div class="th[^"]*">)/, `$1<button class="rmx" data-rm="${esc(key)}" title="Eemalda jätka vaatamisest" aria-label="Eemalda">×</button>`);
-    if (vl.length || hist.length) rails.push({ t: 'Jätka vaatamist', cont: 1, items: [...vl.map(x => ({ c: x.c, h: rmx(vodCard(x.v, x.c), 'vod:' + x.v.k) })), ...hist.map(c => ({ c, h: rmx(cardHtml(c, liveProg(c, now), {}), 'hist:' + c.url) }))] });
+    // Jätka vaatamist = ainult salvestused/filmid/sarjad (jätkab sealt, kus pooleli jäi). Otsekanalid on eraldi real, et neid ei aetaks segi.
+    if (vl.length) rails.push({ t: 'Jätka vaatamist', cont: 1, items: vl.map(x => ({ c: x.c, h: rmx(vodCard(x.v, x.c), 'vod:' + x.v.k) })) });
+    const liveCard = (c) => rmx(cardHtml(c, liveProg(c, now), {}), 'hist:' + c.url).replace(/(<div class="th[^"]*">)/, '$1<span class="jb live">● OTSE</span>').replace('<div class="cs">', '<div class="cs">Otse · ');
+    if (hist.length) rails.push({ t: 'Viimati vaadatud kanalid', cont: 1, items: hist.map(c => ({ c, h: liveCard(c) })) });
     // Hetkel eetris: lemmikud, siis Eesti ja teised kanalid – praegused saated piltidega eespool
     {
       const pr = (c) => favs.has(c.url) ? 0 : c.group === 'Eesti' ? 1 : ['Sport', 'Filmid', 'Sarjad'].includes(c.group) ? 2 : 3;
@@ -2308,7 +2312,7 @@
       markHome(true);
     };
     redraw();
-    toast({ small: 'Eemaldatud jätka vaatamisest', title: name, noKeys: 1, ms: 6000, btns: [{ t: 'Võta tagasi', f: () => { vpos = pv; store.set('vpos', vpos); store.set('hist', ph); redraw(); } }] });
+    toast({ small: key.startsWith('hist:') ? 'Eemaldatud viimati vaadatud kanalitest' : 'Eemaldatud jätka vaatamisest', title: name, noKeys: 1, ms: 6000, btns: [{ t: 'Võta tagasi', f: () => { vpos = pv; store.set('vpos', vpos); store.set('hist', ph); redraw(); } }] });
   }
   // Rea vahetusel jää umbes samale kõrgusele ekraanil
   function curX() { const el = railEls(hFoc.r)[hFoc.c]; return el ? el.getBoundingClientRect().left : 0; }

@@ -472,6 +472,10 @@
   .gtop{display:flex;gap:20px;padding:18px 24px;border-bottom:1px solid var(--line);height:186px;box-sizing:border-box;overflow:hidden;flex:none}
   .gtop .gimg{height:100%;width:auto;aspect-ratio:16/9;border-radius:10px;object-fit:cover;background:var(--panel2);flex:none}
   .gtop .gtx{flex:1;min-width:0}
+  .gmini{display:none;height:100%;aspect-ratio:16/9;flex:none;border-radius:10px;background:#000}
+  .guide.pv .gmini{display:block}
+  #stage.dockg{z-index:75;border-radius:10px;overflow:hidden;border:1px solid rgba(240,246,252,.18)}
+  #stage.minig{z-index:75}
   .gtop .gtx .gch{color:var(--muted);font-size:14px}
   .gtop .gtx b{display:block;font-size:24px;margin:4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .gtop .gtx .gtm{color:var(--accent);font-size:15px;font-variant-numeric:tabular-nums}
@@ -709,6 +713,7 @@
   <div class="gtop">
     <img class="gimg" id="gImg" alt="">
     <div class="gtx"><span class="gch" id="gCh"></span><b id="gTitle"></b><span class="gtm" id="gTime"></span><p id="gDesc"></p></div>
+    <div class="gmini" id="gMini" title="Mängib – vajuta, et vaadata täisekraanil"></div>
     <button class="iconbtn gclose" id="gClose" title="Sulge"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
   </div>
   <!-- Tööriistariba kohe ajajoone kohal: päev, kanalite grupp, otsing -->
@@ -1345,7 +1350,9 @@
   function enterFull() {
     if (APP && !(playing && playing.yt)) { if (playing) playInApp(playing); return; }
     if (zone === 'full') return;
-    stage.classList.remove('mini', 'dock', 'dfoc'); undock();
+    if (guideOpen()) closeGuide();
+    stage.classList.remove('mini', 'dock', 'dockg', 'minig', 'dfoc'); undock();
+    $('guide').classList.remove('pv');
     stage.classList.add('full');
     setZone('full');
     history.pushState({ iptvFull: 1 }, '');
@@ -1504,12 +1511,17 @@
   // Minipleier
   function syncMini() {
     const base = homeOpen && zone !== 'full' && (!APP || stage.classList.contains('ytm')) && !!playing;
-    const dock = base && lvActive();
+    // Telekava lahti: pilt mängib telekava päises (telefonis nurgas telekava peal)
+    const inG = base && guideOpen(), gDock = inG && innerWidth > 700;
+    $('guide').classList.toggle('pv', gDock);
+    const dock = base && (gDock || lvActive());
     const on = !dock && base && (stage.classList.contains('ytm') || !!(video.currentSrc || video.getAttribute('src')));
     stage.classList.toggle('dock', dock);
+    stage.classList.toggle('dockg', gDock);
     stage.classList.toggle('mini', on);
+    stage.classList.toggle('minig', on && inG);
     if (dock) {
-      const r = $('lvScr').getBoundingClientRect();
+      const r = (gDock ? $('gMini') : $('lvScr')).getBoundingClientRect();
       Object.assign(stage.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
     } else undock();
     if (!on) return;
@@ -1902,7 +1914,7 @@
   $('lvScr').addEventListener('click', () => lvPlay(lvSel));
   $('chLay').addEventListener('click', () => { store.set('chLay', lvWant() ? 'grid' : 'lv'); chFoc = { r: -1, c: Math.max(0, curTabRaw()) }; renderCh(); });
   addEventListener('resize', () => { if (homeView === 'channels' && homeOpen && chMode === 'ch' && zone !== 'full') { const was = $('home').classList.contains('lvon'); if (was !== (lvWant() && !$('chQ').value.trim())) renderCh(); else if (was) { lvSize(); syncMini(); } } });
-  if (window.ResizeObserver) new ResizeObserver(() => { if (stage.classList.contains('dock')) syncMini(); }).observe($('lvScr'));
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (stage.classList.contains('dock')) syncMini(); }); ro.observe($('lvScr')); ro.observe($('gMini')); }
   video.addEventListener('playing', () => { if (homeOpen && zone !== 'full') syncMini(); });
   setInterval(() => { if (lvActive() && lvSel) { const st = $('lvPg').scrollTop; lvDraw(false); $('lvPg').scrollTop = st; lvInfo(); markCh(); } }, 60000);
 

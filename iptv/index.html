@@ -484,6 +484,10 @@
   .card.ep.foc .th .pl{opacity:1;background:var(--accent);border-color:var(--accent)}
   .card.ep.na .th img.pic{opacity:.4;filter:grayscale(.7)}
   .card.ep.na .ct{color:var(--muted)}
+  .card .th .seen{position:absolute;right:10px;bottom:10px;font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;background:rgba(13,17,23,.85);color:#3fb950;z-index:2}
+  .card.isseen .th img.pic{opacity:.55}
+  .card .th .epc{position:absolute;left:10px;top:10px;font-size:12px;font-weight:800;padding:3px 8px;border-radius:6px;background:#a371f7;color:#fff;z-index:2}
+  .card.prog .cs .rr{color:var(--muted);opacity:.8}
   .card .th .when.na{color:var(--muted)}
   .card .th .when.duo{background:#ec008c;color:#fff}
   .card .th .when.norec{color:var(--muted)}
@@ -1773,22 +1777,25 @@
     chProgs = [];
     if (q.length >= 3) {
       chProgs = progSearch(q);
-      let h = `<div class="chsec">Saated<small>${weekData ? (chProgs.length ? 'eelmised 7 päeva, täna ja homme' : 'ei leidnud ühtegi saadet') : 'otsin 7 päeva kavast…'}</small></div>`;
-      h += chProgs.map((r, i) => progCard(r.c, r.p, i)).join('');
-      if (!list.length) h = '<div class="chsec">Kanaleid ei leitud</div>' + h;
-      if (movData) {
-        const ms = movData.m.map((m, i) => [m, i]).filter(([m]) => m[1].toLowerCase().includes(q)).slice(0, 24);
-        if (ms.length) h += `<div class="chsec">Filmid<small>${ms.length}</small></div>` + ms.map(([m, i]) => movCard(m, i)).join('');
-      } else loadMovies();
-      // Sarjad (salvestused), Duoplay ja ERR Jupiter
+      let h = '';
+      // Sarjad enne saateid: sarja lehel on osad korras (hooaeg, osa number, vaadatud)
       if (serData) {
         const ss = serData.s.map((y, i) => [y, i]).filter(([y]) => y[1].toLowerCase().includes(q)).slice(0, 12);
         if (ss.length) h += `<div class="chsec">Sarjad<small>${ss.length}</small></div>` + ss.map(([y, i]) => serCard(y, i)).join('');
       } else loadSeries();
+      h += `<div class="chsec">Saated<small>${weekData ? (chProgs.length ? 'eelmised 7 päeva, täna ja homme' : 'ei leidnud ühtegi saadet') : 'otsin 7 päeva kavast…'}</small></div>`;
+      h += chProgs.map((r, i) => progCard(r.c, r.p, i, r)).join('');
+      if (!list.length) h = '<div class="chsec">Kanaleid ei leitud</div>' + h;
+      if (chProgs.some(g => g.all.length > 1 || g.code)) h = h.replace(/(<div class="chsec">Saated<small>)/, '$1sama osa kordused on koos · parem klõps = märgi vaadatuks · ');
+      if (movData) {
+        const ms = movData.m.map((m, i) => [m, i]).filter(([m]) => m[1].toLowerCase().includes(q)).slice(0, 24);
+        if (ms.length) h += `<div class="chsec">Filmid<small>${ms.length}</small></div>` + ms.map(([m, i]) => movCard(m, i)).join('');
+      } else loadMovies();
+      // Duoplay ja ERR Jupiter
       if (duoData) {
         const ds = duoItems().filter(y => y[2].toLowerCase().includes(q)).slice(0, 12);
         if (ds.length) h += `<div class="chsec">Duoplay<small>tasuta · ${ds.length}</small></div>` + ds.map(duoCard).join('');
-      } else loadDuo().then(() => { if (homeView === 'channels' && $('chQ').value.trim().length >= 3) renderCh(); });
+      } else loadDuo().then((d) => { if (d && homeView === 'channels' && $('chQ').value.trim().length >= 3) renderCh(); });   // ainult kui andmed tulid (muidu lõputu ring)
       if (jupData) {
         const seen = new Set(), js = [];
         for (const r of jupData.rows) for (const y of r.it) if (!seen.has(y[0]) && (y[1] + ' ' + (y[2] || '')).toLowerCase().includes(q)) { seen.add(y[0]); js.push(y); }
@@ -1868,6 +1875,7 @@
     else if (k === 'PageDown' || k === 'ChannelDown') chFoc.c = Math.min(n - 1, chFoc.c + cols * 3);
     else if (k === 'PageUp' || k === 'ChannelUp') chFoc.c = Math.max(0, chFoc.c - cols * 3);
     else if (k === 'Enter') { openCard(chCards()[chFoc.c]); return; }
+    else if (k === 'ContextMenu' && chFoc.r >= 0) { toggleSeenEl(chCards()[chFoc.c]); return; }
     else if (back) { zone = 'side'; sideIdx = sideOn(); markHome(); return; }
     markCh();
   }
@@ -2337,18 +2345,41 @@
       if (hFoc.r === -1) { const b = heroBtns()[hFoc.c]; if (b) b.click(); return; }
       const el = railEls(hFoc.r)[hFoc.c], rm = el && el.querySelector('.rmx');
       if (rm) { lpDown(e, el, rm.dataset.rm); return; }
+      if (el && el.classList.contains('ep') && !el.classList.contains('na')) { lpDown(e, el, 'seen'); return; }
       openCard(el); return;
     } else if ((k === 'Delete' || k === 'ContextMenu') && hFoc.r >= 0) {
       const el = railEls(hFoc.r)[hFoc.c], rm = el && el.querySelector('.rmx');
-      if (rm) contRemove(rm.dataset.rm);
+      if (rm) contRemove(rm.dataset.rm); else toggleSeenEl(el);
       return;
     }
     markHome();
   }
+  // Osa käsitsi vaadatuks / tagasi (sarja leht ja otsing): parem klõps, menüüklahv või hoia OK
+  function toggleSeenEl(el) {
+    if (!el) return false;
+    let k = '', id = '', name = '', more = [];
+    if (el.dataset.se != null && serEps[+el.dataset.se]) {
+      const it = serEps[+el.dataset.se], r = it.e && it.e.rec; if (!r) return false;
+      k = r.key; id = epId(r.t, r.d); name = (it.e.sn && it.e.ep ? seCode(it.e.sn, it.e.ep) + ' · ' : '') + (epSub(r.t) || r.t);
+    } else if (el.dataset.pi != null && chProgs[+el.dataset.pi]) {
+      const g = chProgs[+el.dataset.pi], rk = g.all.find(r => r.p[5]);
+      if (!rk && g.p[0] > Date.now()) return false;
+      k = rk ? rk.p[5] : ''; id = g.id; name = g.p[2]; more = g.all.map(r => r.p[5]).filter(Boolean);
+    } else return false;
+    if (!k && !id) return false;
+    const on = !(isSeen(k, id) || more.some(x => isSeen(x)));
+    if (!on) more.forEach(x => setSeen(x, '', false));
+    setSeen(k, id, on);
+    toast({ small: on ? 'Märgitud vaadatuks' : 'Vaadatud märge eemaldatud', title: name, ms: 2500, noKeys: 1 });
+    if (homeView === 'jdet' && jdet && jdet.kind === 'ser') renderSdet(true); else if (homeView === 'channels') renderCh();
+    return true;
+  }
+  document.addEventListener('contextmenu', (e) => { const el = e.target.closest('.card.ep, .card.prog'); if (el && toggleSeenEl(el)) e.preventDefault(); });
   // Jätka vaatamise kaart: lühike OK = vaata, pikk OK (hoia ~1 s) = eemalda
   let lp = null;
+  const lpAct = (l) => l.key === 'seen' ? toggleSeenEl(l.el) : contRemove(l.key);
   function lpDown(e, el, key) {
-    if (e.repeat) { if (lp && !lp.done && Date.now() - lp.t >= 700) { lp.done = true; clearTimeout(lp.fb); contRemove(lp.key); } return; }
+    if (e.repeat) { if (lp && !lp.done && Date.now() - lp.t >= 700) { lp.done = true; clearTimeout(lp.fb); lpAct(lp); } return; }
     if (lp) clearTimeout(lp.fb);
     lp = { el, key, t: Date.now(), done: false };
     lp.fb = setTimeout(() => { if (lp && !lp.done) { lp.done = true; openCard(lp.el); } }, 1500);
@@ -2356,7 +2387,7 @@
   addEventListener('keyup', (e) => {
     if (e.key !== 'Enter' || !lp || lp.done) return;
     lp.done = true; clearTimeout(lp.fb);
-    if (Date.now() - lp.t >= 700) contRemove(lp.key); else openCard(lp.el);
+    if (Date.now() - lp.t >= 700) lpAct(lp); else openCard(lp.el);
   });
   function contRemove(key) {
     const pv = vpos.slice(), ph = store.get('hist', []);
@@ -2660,7 +2691,7 @@
       if (r.ok) { const j = await r.json(); if (j.url) url = j.url; vodSt = j.ready === false ? (j.st || 503) : 0; }
       else vodSt = r.status;
     } catch {}
-    const v = { name: c.name, logo: c.logo, group: c.group, url, id: c.id, i: c.i, vod: { t: p[2], s: p[0], e: p[1], d: p[3], img: p[4], k: p[5], st: vodSt } };
+    const v = { name: c.name, logo: c.logo, group: c.group, url, id: c.id, i: c.i, vod: { t: p[2], raw: p[2], s: p[0], e: p[1], d: p[3], img: p[4], k: p[5], st: vodSt } };
     if (APP) return playInApp(v);
     play(v, true);
   }
@@ -2850,7 +2881,9 @@
   function vposPut(c, t, d) {
     const v = c && c.vod; if (!v || !v.k || !isFinite(d) || d < 60) return;
     vpos = vpos.filter(x => x.k !== v.k);
-    if (t > 20 && t < d - 90) vpos.unshift({ k: v.k, id: c.id, s: v.s, e: v.e, t: v.t, d: v.d || '', img: v.img || '', pos: t, dur: d, at: Date.now() });
+    const pl = v.e > v.s ? (v.e - v.s) / 1000 : 0;
+    if ((t >= d - 90 || (pl > 600 && t >= pl * 0.95 && t >= d * 0.6)) && !isSeen(v.k)) setSeen(v.k, v.raw ? epId(v.raw, v.d) : '', true);
+    if (t > 20 && t < d - 90) vpos.unshift({ k: v.k, id: c.id, s: v.s, e: v.e, t: v.t, raw: v.raw || '', d: v.d || '', img: v.img || '', pos: t, dur: d, at: Date.now() });
     vpos = vpos.slice(0, 20); store.set('vpos', vpos);
   }
   function vposSave() { if (!APP && playing && playing.vod && video.currentTime > 0) vposPut(playing, video.currentTime, video.duration); }
@@ -2887,7 +2920,7 @@
     if (el.dataset.mi != null) { const m = movData && movData.m[+el.dataset.mi]; if (m) openMdet(m); return; }
     if (el.dataset.vod && vposGet(el.dataset.vod) && /^ser:/.test(vposGet(el.dataset.vod).id)) {
       const v = vposGet(el.dataset.vod);
-      playSerEp({ key: v.k, t: v.t, s: v.s, e: v.e, d: v.d, img: v.img, meta: 'Sari' }); return;
+      playSerEp({ key: v.k, t: v.t, raw: v.raw || '', s: v.s, e: v.e, d: v.d, img: v.img, meta: 'Sari' }); return;
     }
     if (el.dataset.si != null) { const x = serData && serData.s[+el.dataset.si]; if (x) openSdet(x); return; }
     if (el.dataset.se != null) { serAct(serEps[+el.dataset.se]); return; }
@@ -2957,17 +2990,48 @@
     for (const c of ok) for (const p of epg[c.id] || []) if (p[2] && p[2].toLowerCase().includes(q)) add(c, p);
     const st = (p) => p[0] <= now && now < p[1] ? 0 : p[0] > now ? 1 : 2;
     res.sort((a, b) => st(a.p) - st(b.p) || (st(a.p) === 2 ? b.p[0] - a.p[0] : a.p[0] - b.p[0]));
-    return res.slice(0, 60);
+    // Sama osa kordused (ja sama saade topeltkanalil) = üks kaart; eelistame salvestust, siis otse, siis tulevat
+    const grp = new Map(), out = [];
+    const pri = (r) => { const t = st(r.p); return t === 2 ? (r.p[5] ? 0 : 3) : t === 0 ? 1 : 2; };
+    for (const r of res) {
+      const id = epId(r.p[2], r.p[3]), gk = id || r.c.id + '|' + r.p[2] + '|' + r.p[0];
+      const g = grp.get(gk);
+      if (!g) { const n = Object.assign({}, r, { id, all: [r] }); grp.set(gk, n); out.push(n); continue; }
+      g.all.push(r);
+      if (pri(r) < pri(g) || (pri(r) === pri(g) && pri(r) === 0 && r.p[0] > g.p[0])) { g.c = r.c; g.p = r.p; }
+    }
+    // Osa numbrid sarja järgi (sama loogika mis sarja lehel)
+    const codes = new Map();
+    if (serData) for (const g of out) {
+      if (!g.id || codes.has(g.id)) continue;
+      const x = serData.s.find(y => g.all.some(r => r.c.id === y[5]) && serT(y[2]) === serT(g.p[2])); if (!x) continue;
+      const info = serInfo[serT(x[1])], recs = serRecs(x);
+      epNumber(recs, !(info && info.show && info.eps.length));
+      for (const r of recs) { const id = epId(r.t, r.d); if (id && r.sn && r.ep && !codes.has(id)) codes.set(id, seCode(r.sn, r.ep)); }
+    }
+    for (const g of out) g.code = (g.id && codes.get(g.id)) || seCode(...(g.p[6] && g.p[7] ? [g.p[6], g.p[7]] : parseSE(g.p[2] + ' ' + (g.p[3] || ''))));
+    // Mitu osa samast sarjast → kaardil osa nimi
+    const pre = new Map(); for (const g of out) if (g.id) pre.set(serT(g.p[2]), (pre.get(serT(g.p[2])) || 0) + 1);
+    for (const g of out) g.short = g.id && pre.get(serT(g.p[2])) > 1 && epSub(g.p[2]) ? epSub(g.p[2]) : '';
+    return out.slice(0, 60);
   }
-  function progCard(c, p, i) {
+  function progCard(c, p, i, g) {
     const now = Date.now();
     let badge;
     if (p[0] <= now && now < p[1]) badge = '<span class="when live">OTSE</span>';
     else if (p[0] > now) badge = `<span class="when">${hasRem(c.id, p[0]) ? '🔔 ' : ''}${dayShort(p[0])} ${hhmm(p[0])}</span>`;
     else { const sv = p[5] && vposGet(p[5]); badge = `<span class="when ${p[5] ? 'rec' : 'norec'}">${p[5] ? '⟲ ' : ''}${dayShort(p[0])} ${hhmm(p[0])}</span>` + (sv ? `<span class="pb"><i style="width:${Math.round(sv.pos / sv.dur * 100)}%"></i></span>` : ''); }
-    let h = cardHtml(c, p, {});
+    g = g || {};
+    const keys = (g.all || [{ p }]).map(r => r.p[5]).filter(Boolean);
+    const ok = keys.some(k => isSeen(k)) || (g.id && isSeen('', g.id));
+    if (!badge.includes('class="pb"')) { const sv2 = keys.map(vposGet).find(Boolean); if (sv2) badge += `<span class="pb"><i style="width:${Math.round(sv2.pos / sv2.dur * 100)}%"></i></span>`; }
+    if (g.code) badge += `<span class="epc">${esc(g.code)}</span>`;
+    if (ok) badge += '<span class="seen">✓ Vaadatud</span>';
+    let h = cardHtml(c, p, g.short ? { title: g.short } : {});
     h = h.replace('</div><div class="ct">', badge + '</div><div class="ct">');
-    return h.replace('<div class="card"', `<div class="card prog" data-pi="${i}"`);
+    const nre = (g.all || []).length - 1;
+    if (nre > 0) h = h.replace(/(<div class="cs">.*?)(<\/div><\/div>)$/, `$1 <span class="rr">· +${nre} ${nre === 1 ? 'kordus' : 'kordust'}</span>$2`);
+    return h.replace('<div class="card"', `<div class="card prog${ok ? ' isseen' : ''}" data-pi="${i}"`);
   }
   // Kaartide vahel üles-alla liikumine asukoha järgi (kanalid + saated eri plokkides)
   function chVert(dir) {
@@ -3662,6 +3726,40 @@
   // --- Sarjad (AmazerTV "Saated": salvestatud sarjad, osad 7 päeva salvestustest) ---
   let serData = null, serP = null, serG = '__new', serEps = [];
   const serT = (n) => String(n || '').trim().replace(/\s*\(\d+\/\d+\)\s*$/, '').split(/:\s/)[0].trim().toLowerCase();
+  // Sama osa eri kordustel: sarja nimi + osa nimi (koolonist edasi) või kirjelduse algus
+  const epSub = (t) => String(t || '').replace(/\s*\(\d+\/\d+\)\s*$/, '').split(/:\s/).slice(1).join(': ').trim();
+  const epId = (t, d) => { const a = nrm(epSub(t)) || nrm(d).slice(0, 60); return a ? serT(t) + '|' + a : ''; };
+  // Kordused saavad sama osa numbri; numbrita osad nummerdatakse esmaeetri järjekorras teadaoleva osa järgi (infer)
+  function epNumber(items, infer) {
+    const g = new Map();
+    for (const r of items) {
+      const id = epId(r.t, r.d); if (!id) continue;
+      let x = g.get(id); if (!x) g.set(id, x = { s: r.s || 0, sn: 0, ep: 0, m: [] });
+      x.m.push(r); if (r.s && (!x.s || r.s < x.s)) x.s = r.s;
+      if (r.sn && r.ep && !x.ep) { x.sn = r.sn; x.ep = r.ep; }
+    }
+    const gs = [...g.values()].sort((a, b) => a.s - b.s);
+    const known = gs.map((x, i) => [x, i]).filter(([x]) => x.ep);
+    if (infer && known.length) {
+      const used = new Set(known.map(([x]) => x.sn + 'x' + x.ep));
+      gs.forEach((x, i) => {
+        if (x.ep) return;
+        const [k, ki] = known.reduce((b, c) => Math.abs(c[1] - i) < Math.abs(b[1] - i) ? c : b);
+        const ep = k.ep + (i - ki);
+        if (ep >= 1 && !used.has(k.sn + 'x' + ep)) { x.sn = k.sn; x.ep = ep; used.add(k.sn + 'x' + ep); }
+      });
+    }
+    for (const x of gs) if (x.ep) for (const r of x.m) if (!(r.sn && r.ep)) { r.sn = x.sn; r.ep = x.ep; }
+    return gs;
+  }
+  // Vaadatud osad (märgitakse lõpuni vaatamisel või käsitsi: parem klõps / hoia OK)
+  let seen = store.get('seen', []);
+  const isSeen = (k, id) => seen.some(x => (k && x.k === k) || (id && x.id === id));
+  function setSeen(k, id, on) {
+    seen = seen.filter(x => !((k && x.k === k) || (id && x.id === id)));
+    if (on) seen.unshift({ k: k || '', id: id || '', at: Date.now() });
+    seen = seen.slice(0, 400); store.set('seen', seen);
+  }
   function loadSeries() {
     if (serP) return serP;
     const qs = new URLSearchParams({ f: 'series', v: '2' });
@@ -3791,7 +3889,7 @@
     const r = e.rec, u = e.up, x = jdet.x, du = !r && e.duo;
     const img = (r && r.img) || (du && du.e[4]) || e.img || '';
     const code = seCode(e.sn, e.ep);
-    const sv = r && vposGet(r.key);
+    const sv = r && vposGet(r.key), ok = r && isSeen(r.key, epId(r.t, r.d));
     let badge;
     if (r) badge = `<span class="when rec">▶ ${r.exp >= 0 ? (r.exp === 0 ? 'aegub täna' : `aegub ${r.exp} p`) : `${dayShort(r.s)} ${hhmm(r.s)}`}</span>`;
     else if (du) badge = '<span class="when duo">▶ Duoplay</span>';
@@ -3806,12 +3904,13 @@
     const title = (r && et(r.t)) || (u && et(u.p[2])) || e.name || (r && r.t) || (u && u.p[2]) || code || x[1];
     const sub = [code || (r ? dayShort(r.s) + ' ' + hhmm(r.s) : ''), rt ? rt + ' min' : '', r ? '' : air].filter(Boolean).join(' · ');
     const d = (r && r.d) || (du && du.e[3]) || e.d || '';
-    return `<div class="card ep${r || du ? '' : ' na'}" data-se="${i}"><div class="th${img ? '' : ' nopic'}">${th}${r || du ? '<span class="pl"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>' : ''}${badge}${sv ? `<span class="pb"><i style="width:${Math.round(sv.pos / sv.dur * 100)}%"></i></span>` : ''}</div><div class="ct">${esc(title)}</div><div class="cs">${esc(sub)}</div>${d ? `<p class="cd">${esc(d)}</p>` : ''}</div>`;
+    return `<div class="card ep${r || du ? '' : ' na'}${ok ? ' isseen' : ''}" data-se="${i}"><div class="th${img ? '' : ' nopic'}">${th}${r || du ? '<span class="pl"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>' : ''}${badge}${ok ? '<span class="seen">✓ Vaadatud</span>' : ''}${sv ? `<span class="pb"><i style="width:${Math.round(sv.pos / sv.dur * 100)}%"></i></span>` : ''}</div><div class="ct">${esc(title)}</div><div class="cs">${esc(sub)}</div>${d ? `<p class="cd">${esc(d)}</p>` : ''}</div>`;
   }
   function renderSdet(keep) {
     const x = jdet.x;
     const info = serInfo[serT(x[1])], sh = info && info.show;
     const recs = serRecs(x), ups = serUps(x), today = ymd(new Date());
+    epNumber(recs, !(sh && info.eps.length));
     // TVMaze osad + salvestuste ja tulevate saadete sidumine hooaja/osa numbri või osa nime järgi
     const eps = sh ? info.eps.map(e => ({ sn: e[0], ep: e[1], name: e[2], air: e[3], rt: e[4], img: e[5], d: e[6] })) : [];
     const byNum = new Map(eps.map(e => [e.sn + 'x' + e.ep, e]));
@@ -3863,7 +3962,11 @@
     jdet.view = sn;
     // Mida "Vaata" nupp mängib: pooleli osa või viimane salvestus
     const half = recs.map(r => [r, vposGet(r.key)]).filter(([, v]) => v).sort((a, b) => (b[1].at || 0) - (a[1].at || 0))[0];
-    jdet.best = half ? half[0] : recs[0];
+    // Pole pooleli: järgmine osa pärast viimati vaadatut (muidu viimane salvestus)
+    const watchable = list.filter(e => e.rec).sort((a, b) => a.sn - b.sn || a.ep - b.ep);
+    const lastSeen = watchable.map((e, i) => isSeen(e.rec.key, epId(e.rec.t, e.rec.d)) ? i : -1).reduce((a, b) => Math.max(a, b), -1);
+    const nextEp = lastSeen >= 0 ? watchable.slice(lastSeen + 1).find(e => !isSeen(e.rec.key, epId(e.rec.t, e.rec.d))) : null;
+    jdet.best = half ? half[0] : nextEp ? nextEp.rec : recs[0];
     const dLast = [...list.filter(e => e.duo).map(e => ({ s: e.duo.s, e: e.duo.e, sn: e.sn, ep: e.ep })), ...duoLoose].sort((a, b) => String(b.e[5]).localeCompare(String(a.e[5])))[0];
     jdet.bestDuo = jdet.best ? null : dLast || null;
     const bg = $('heroBg');
@@ -3891,10 +3994,11 @@
         h: `<div class="card ssn${n === sn ? ' on' : ''}" data-ssn="${n}">Hooaeg ${n}${list.some(e => e.sn === n && (e.rec || e.duo)) ? '<i title="vaadatavaid osi"></i>' : ''}</div>` })) });
       const se = list.filter(e => e.sn === sn);
       const nr = se.filter(e => e.rec || e.duo).length;
-      rails.push({ t: `Hooaeg ${sn}`, sub: `${se.length} osa${nr ? ` · ${nr} vaadatav` : ''}`, items: se.map(e => { serEps.push({ e }); return { h: epCard(e, serEps.length - 1) }; }) });
+      rails.push({ t: `Hooaeg ${sn}`, sub: `${se.length} osa${nr ? ` · ${nr} vaadatav` : ''}${nr ? ' · parem klõps või hoia OK = märgi vaadatuks' : ''}`, items: se.map(e => { serEps.push({ e }); return { h: epCard(e, serEps.length - 1) }; }) });
     }
     // Salvestused, mida ei õnnestunud hooaja/osaga siduda (või kui osade nimekirja pole)
-    const loose = recs.filter(r => !list.some(e => e.rec === r) && !dup(r));
+    const lseen = new Set();
+    const loose = recs.filter(r => !list.some(e => e.rec === r) && !dup(r)).filter(r => { const id = epId(r.t, r.d); if (!id) return true; if (lseen.has(id)) return false; lseen.add(id); return true; });
     if (loose.length) rails.push({ t: seasons.length ? 'Veel salvestusi' : 'Osad', sub: weekData ? 'vaata kohe' : 'laen…', items: loose.map(r => {
       const e = { sn: r.sn, ep: r.ep, name: '', rec: r }; serEps.push({ e }); return { h: epCard(e, serEps.length - 1) }; }) });
     if (duoLoose.length) rails.push({ t: 'Duoplays', sub: 'tasuta · ' + duoLoose.length + ' osa', items: duoLoose.map(o => { serEps.push({ duo: o }); return { h: duoEpCard(o.s, o.e, 0).replace('data-dep="0"', `data-se="${serEps.length - 1}"`) }; }) });
@@ -3934,7 +4038,7 @@
     const e = it.e, x = jdet && jdet.x;
     if (e.rec) {
       const r = e.rec, code = seCode(e.sn, e.ep);
-      return playSerEp(Object.assign({}, r, { t: (x ? x[1] : r.t) + (code ? ' ' + code : '') + (e.name ? ' · ' + e.name : r.t !== (x && x[1]) && !code ? ' · ' + r.t : ''), meta: r.meta || (x && x[6]), poster: (x && x[8]) || '' }));
+      return playSerEp(Object.assign({}, r, { raw: r.t, t: (x ? x[1] : r.t) + (code ? ' ' + code : '') + (e.name ? ' · ' + e.name : r.t !== (x && x[1]) && !code ? ' · ' + r.t : ''), meta: r.meta || (x && x[6]), poster: (x && x[8]) || '' }));
     }
     if (e.duo) return serDuo(e.duo, x, seCode(e.sn, e.ep));
     if (e.up) { toggleRem(e.up.c, e.up.p); return; }
@@ -3947,7 +4051,7 @@
     try { const r = await fetch('/api/iptv?' + qs); if (r.ok) { const j = await r.json(); url = j.url || ''; } } catch {}
     if (!url) return toast({ small: 'Sari', title: 'Osa ei saanud avada', sub: ep.t, ms: 3500 });
     play({ name: ep.meta || 'Sari', logo: '', group: 'Sarjad', url, id: 'ser:' + ep.key, i: -1,
-      vod: { t: ep.t, s: ep.s || 0, e: ep.e || 0, d: ep.d || '', img: ep.img || '', poster: ep.poster || '', k: ep.key, mov: 1, ser: 1, meta: ep.meta || 'Sari' } }, true);
+      vod: { t: ep.t, raw: ep.raw || '', s: ep.s || 0, e: ep.e || 0, d: ep.d || '', img: ep.img || '', poster: ep.poster || '', k: ep.key, mov: 1, ser: 1, meta: ep.meta || 'Sari' } }, true);
   }
 
   // ---------- Lemmikud: sarjad, filmid, Jupiter (+ lemmikkanalid) ----------

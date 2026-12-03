@@ -29,5 +29,71 @@ export default async function handler(req, res) {
       head: t.slice(0, 1200)
     });
   }
-  return res.status(400).json({ error: 'todo' });
+  try {
+    const id = String(req.query.id || '').replace(/\D/g, ''), slug = String(req.query.slug || '').replace(/[^\w.-]/g, '').slice(0, 120);
+    if (id && slug) {
+      const d = await show(id, slug);
+      res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=900, stale-while-revalidate=3600');
+      return res.status(d ? 200 : 404).json(d || { error: 'notfound' });
+    }
+    const rows = await home();
+    res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=1800, stale-while-revalidate=7200');
+    return res.status(200).json({ rows });
+  } catch (e) {
+    return res.status(502).json({ error: String(e && e.message || e) });
+  }
+}
+
+const ent = (s) => String(s || '').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
+const txt = (s) => ent(String(s || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+const abs = (u) => !u ? '' : u.startsWith('//') ? 'https:' + u : String(u).replace(/^http:/, 'https:');
+// Avaleht: <h2 class="root main-heading">Rida</h2> + <a class="show-card" href="/ID/slug" data-lazy-src="pilt"><div class="show-card__title">Nimi</div></a>
+async function home() {
+  const { st, t } = await get('https://duoplay.ee/');
+  if (st !== 200) throw new Error('duoplay ' + st);
+  const parts = t.split(/<h2[^>]*class="[^"]*main-heading[^"]*"[^>]*>/);
+  const rows = [];
+  parts.forEach((p, i) => {
+    const h = i === 0 ? 'Esile tõstetud' : txt(p.slice(0, p.indexOf('</h2>')));
+    const it = [], seen = new Set();
+    for (const m of p.matchAll(/<a\b([^>]*\bclass="show-card[^"]*"[^>]*)>([\s\S]*?)<\/a>/g)) {
+      const a = m[1];
+      const href = (a.match(/\bhref="([^"]+)"/) || [])[1] || '';
+      const mm = href.match(/duoplay\.ee\/(\d+)\/([^"?#/]+)/) || href.match(/^\/(\d+)\/([^"?#/]+)/);
+      if (!mm || seen.has(mm[1])) continue;
+      seen.add(mm[1]);
+      const img = abs((a.match(/\bdata-lazy-src="([^"]+)"/) || a.match(/\bdata-src="([^"]+)"/) || [])[1] || '');
+      const title = txt((m[2].match(/show-card__title[^>]*>([\s\S]*?)<\/div>/) || [])[1] || (a.match(/\btitle="([^"]+)"/) || [])[1] || '');
+      it.push([+mm[1], mm[2], title || mm[2].replace(/-/g, ' '), img]);
+    }
+    if (it.length) rows.push({ h: h || 'Duoplay', it });
+  });
+  return rows;
+}
+// Saate leht: <show-seasons :selected-season="…" :show="{json}"> – hooajad ja osad (episode_id → ?ep=)
+function firstImg(o) {
+  if (!o) return '';
+  if (typeof o === 'string') return /^(https?:)?\/\//.test(o) ? abs(o) : '';
+  if (Array.isArray(o)) { for (const x of o) { const r = firstImg(x); if (r) return r; } return ''; }
+  if (typeof o === 'object') { for (const k of ['landscape', 'wide', 'large', 'original', 'url', 'src']) if (o[k]) { const r = firstImg(o[k]); if (r) return r; } for (const k in o) { const r = firstImg(o[k]); if (r) return r; } }
+  return '';
+}
+async function show(id, slug) {
+  const { st, t } = await get(`https://duoplay.ee/${id}/${slug}`);
+  if (st !== 200) return null;
+  const m = t.match(/:show="([^"]*)"/);
+  let js = null;
+  try { js = m ? JSON.parse(ent(m[1])) : null; } catch { js = null; }
+  const og = (k) => ent((t.match(new RegExp(`<meta[^>]+property="og:${k}"[^>]+content="([^"]*)"`)) || [])[1] || '');
+  const sel = ent((t.match(/:selected-season="([^"]*)"/) || [])[1] || '').replace(/^"|"$/g, '');
+  const seasons = ((js && js.seasons) || []).map(s => ({
+    n: String(s.number || ''),
+    eps: (s.episodes || []).map(e => [e.episode_id, txt(e.display_title || e.subtitle || (e.episode_nr ? 'Osa ' + e.episode_nr : '')), e.episode_nr || 0,
+      txt(e.synopsis).slice(0, 300), abs(e.image || ''), e.airtime || '', e.visible_until || ''])
+  })).filter(s => s.eps.length);
+  return {
+    id: +id, slug, t: txt((js && js.title) || og('title').replace(/\s*-\s*Duoplay\s*$/, '')), sub: txt(js && js.subtitle), d: txt((js && js.synopsis) || og('description')).slice(0, 600),
+    year: (js && js.year) || '', img: firstImg(js && js.images) || abs(og('image')), logo: abs(js && js.channel_logo), sel, seasons,
+    geo: /allowed_countries/.test(t) ? 'EE' : ''
+  };
 }

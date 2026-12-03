@@ -1981,12 +1981,10 @@
     const rl = rems.filter(r => r.e > now).sort((a, b) => a.s - b.s).map(r => ({ c: byId.get(r.id), p: [r.s, r.e, r.t, '', r.img], soon: true, rem: true })).filter(x => x.c);
     if (rl.length) rails.push({ t: 'Meeldetuletused', sub: 'sinu valitud saated', items: rl });
     const sp = sportRail(ok, now);
-    if (delfiData && delfiData.live && !channels.some(c => c.id === 'delfitv')) sp.unshift({ h: liveCard(delfiData.live) });
     if (sp.length) rails.push({ t: 'Täna spordis', sub: 'otse ja tulemas', items: sp });
     if (ytData && ytData.ch) for (const y of ytData.ch) rails.push({ t: y.name, sub: 'YouTube', items: ytItems(y) });
     else loadYt();
-    if (delfiData && delfiData.shows) for (const sh of delfiData.shows.slice(0, 4)) rails.push({ t: sh.name, sub: 'Delfi TV', items: sh.items.slice(0, 24).map(it => ({ h: delfiCard(it, sh.name) })), logo: showLogo(sh.name) });
-    else loadDelfi();
+    // Delfi saated on avalehelt ja Jupiteri lehelt eemaldatud (kasutaja soov 03.12)
     if (jupData && jupData.rows && jupData.rows[0]) rails.push({ t: 'ERR Jupiter', sub: jupData.rows[0].h.toLowerCase(), items: jupData.rows[0].it.map(x => ({ h: jupCard(x) })) });
     else loadJup();
     if (serData && serData.s.length) rails.push({ t: 'Sarjad', sub: 'uued osad', items: serData.s.slice(0, 24).map((x, i) => ({ h: serCard(x, i) })) });
@@ -2896,8 +2894,7 @@
   function renderJup() {
     $('home').classList.add('jup');
     if (!jupData) { $('rails').innerHTML = '<p class="hempty">Laen Jupiteri…</p>'; hRails = []; loadJup(); return; }
-    const dr = delfiData && delfiData.shows ? delfiData.shows.map(sh => ({ t: sh.name, sub: 'Delfi TV', items: sh.items.map(it => ({ h: delfiCard(it, sh.name) })), logo: showLogo(sh.name) })) : [];
-    drawRails([...dr, ...jupData.rows.map(r => ({ t: r.h, items: r.it.map(x => ({ h: jupCard(x) })) }))]);
+    drawRails([...jupData.rows.map(r => ({ t: r.h, items: r.it.map(x => ({ h: jupCard(x) })) }))]);
     hFoc.r = Math.min(Math.max(0, hFoc.r), hRails.length - 1);
     const sc = $('hScroll'), keep = sc.scrollTop;
     markHome(true); sc.scrollTop = keep;

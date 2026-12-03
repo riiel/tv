@@ -17,7 +17,8 @@ export default async function handler(req, res) {
     try { d = await get(u); } catch (e) { return res.status(502).json({ error: String(e && e.message || e) }); }
     const t = d.t;
     const q = String(req.query.q || '');
-    const snip = (re, n) => [...t.matchAll(re)].slice(0, n).map(m => t.slice(Math.max(0, m.index - 150), m.index + 250).replace(/\s+/g, ' '));
+    const w = Math.min(3000, +req.query.w || 250);
+    const snip = (re, n) => [...t.matchAll(re)].slice(0, n).map(m => t.slice(Math.max(0, m.index - 150), m.index + w).replace(/\s+/g, ' '));
     return res.status(200).json({
       st: d.st, ct: d.ct, xfo: d.xfo, csp: d.csp, len: t.length,
       links: [...new Set([...t.matchAll(/href="((?:https?:\/\/(?:www\.)?duoplay\.ee)?\/[^"]*\?ep=[^"]*)"/g)].map(m => m[1]))].slice(0, 40),

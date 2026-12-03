@@ -154,9 +154,12 @@ export default async function handler(req, res) {
   }
   const key = String(req.query.key || '');
   if (!/^[A-Za-z0-9_-]{6,64}$/.test(key)) return res.status(400).json({ error: 'key' });
+  // q=low|medium: väiksema kvaliteediga aadress (kerimisriba eelvaate jaoks, laeb kiiremini)
+  const ql = ['low', 'medium'].includes(String(req.query.q)) ? String(req.query.q) : 'high';
   try {
-    const s = await streamUrl(key, a);
+    const s = await streamUrl(key, a, null, false, ql);
     const u = s.json && (s.json.url || s.json.streamUrl);
+    if (ql !== 'high') { res.setHeader('Cache-Control', 'no-store'); return res.status(u ? 200 : 502).json(u ? { url: u, qs: s.json.supportedQualities || null } : { error: 'upstream', status: s.status }); }
     if (!u) return res.status(502).json({ error: 'upstream', status: s.status });
     res.setHeader('Cache-Control', 'no-store');
     // Kontrolli, kas salvestus on juba mängitav (värske saate puhul annab server alguses 503/404)

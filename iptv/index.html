@@ -87,6 +87,9 @@
   #stage .sktip.ld video{opacity:.5}
   .osd .t .sktip .tt{color:#fff;font-weight:700;font-size:15px;background:rgba(0,0,0,.8);padding:3px 9px;border-radius:6px;white-space:nowrap}
   .osd .t .sktip .tt .dl{color:var(--accent);font-size:13px;margin-left:6px}
+  .osd .t .sktip .st{display:none;font-size:12px;color:#c9d1d9;background:rgba(0,0,0,.75);padding:2px 8px;border-radius:5px;white-space:nowrap}
+  .sktip.slow .st,.sktip.err .st{display:block}
+  .sktip.err .st{color:#ff9b9b}
   .osd .t small{display:block;color:var(--muted);font-size:14px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ch.playing .nm{color:var(--accent)}
   .ch:hover{background:var(--panel2)}
@@ -665,7 +668,7 @@
         <button class="mb" id="miniClose" title="Lõpeta"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
       <div class="osd" id="osd">
         <div class="logo" id="osdLogo"></div>
-        <div class="t"><b id="osdName"></b><span id="osdSub"></span><em id="osdNow"></em><span class="ds" id="osdDesc"></span><small id="osdNext"></small><span class="seek" id="osdSeek"><span id="skCur">0:00</span><span class="sb2" id="skB"><i id="skBar"></i><span class="skh" id="skH"></span><span class="sktip" id="skTip"><video id="skPv" muted playsinline preload="none" disablepictureinpicture disableremoteplayback></video><span class="tt" id="skTT"></span></span></span><span id="skDur">0:00</span></span></div>
+        <div class="t"><b id="osdName"></b><span id="osdSub"></span><em id="osdNow"></em><span class="ds" id="osdDesc"></span><small id="osdNext"></small><span class="seek" id="osdSeek"><span id="skCur">0:00</span><span class="sb2" id="skB"><i id="skBar"></i><span class="skh" id="skH"></span><span class="sktip" id="skTip"><video id="skPv" muted playsinline preload="none" disablepictureinpicture disableremoteplayback></video><span class="tt" id="skTT"></span><span class="st" id="skSt"></span></span></span><span id="skDur">0:00</span></span></div>
         <div class="ctrls" id="ctrls">
           <button class="cb" data-a="prev" title="Eelmine kanal"><svg viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></svg></button>
           <button class="cb" data-a="play" id="bPlay" title="Paus / mängi"></button>
@@ -1017,10 +1020,10 @@
   }
 
   // kerimisriba eelvaate olek (vt „Kerimisriba eelvaade”)
-  let skSrc = null, pvH = null, pvFor = '', pvT = 0, pvTimer = 0;
+  let skSrc = null, pvH = null, pvFor = '', pvT = 0, pvTimer = 0, pvAt = -1, pvWd = 0, pvRe = 0, pvErr = '', pvLowP = null, pvSrcNow = null, pvLd0 = 0;
   const pvV = $('skPv'), skTip = $('skTip');
   function stopPlayer() {
-    skSrc = null; pvKill();
+    skSrc = null; pvLowP = null; pvKill();
     if (stage.classList.contains('ytm')) { stage.classList.remove('ytm', 'vodm'); $('ytf').src = 'about:blank'; }
     if (hls) { hls.destroy(); hls = null; }
     if (ts) { try { ts.destroy(); } catch {} ts = null; }
@@ -1325,7 +1328,7 @@
     clearTimeout(skPendT);
     if (!skSrc || APP) { video.currentTime = skPend; skPend = null; syncSeek(); return; }
     $('skB').classList.add('kb'); skTipAt(skPend, true);
-    skPendT = setTimeout(skCommit, 900);
+    skPendT = setTimeout(skCommit, 1100);
   }
   function skCommit() {
     clearTimeout(skPendT);
@@ -1346,34 +1349,90 @@
 
   // Kerimisriba eelvaade: teine, hääletu ja madalaima kvaliteediga pleier näitab kaadrit sealt, kuhu hiir või nupp osutab
   function pvKill() {
-    clearTimeout(pvTimer);
+    clearTimeout(pvTimer); clearTimeout(pvWd);
     if (pvH) { try { pvH.destroy(); } catch {} pvH = null; }
     if (pvFor) { pvV.removeAttribute('src'); try { pvV.load(); } catch {} }
-    pvFor = ''; skTip.classList.remove('img', 'ld');
+    pvFor = ''; pvAt = -1; skTip.classList.remove('img', 'ld', 'slow', 'err');
   }
+  // AmazerTV salvestusel küsime eelvaate jaoks eraldi väiksema kvaliteedi (lõigud mitu korda väiksemad → pilt tuleb kiiremini)
+  function pvSource() {
+    const v = playing && playing.vod, base = skSrc;
+    if (!base) return Promise.resolve(null);
+    const amz = v && v.k && !v.jup && !v.duo && !v.dlf && !v.ytb && base.k === 'hls' && /^[A-Za-z0-9_-]{6,64}$/.test(v.k);
+    if (!amz) return Promise.resolve(base);
+    if (!pvLowP) {
+      const qs = new URLSearchParams({ f: 'vod', key: v.k, q: 'low' });
+      if (store.get('pin', '')) qs.set('pin', store.get('pin', ''));
+      pvLowP = fetch('/api/iptv?' + qs).then(r => r.ok ? r.json() : null).catch(() => null)
+        .then(j => j && j.url ? { k: 'hls', src: /^\/api\/iptv\?f=stream/.test(base.src) ? proxied(j.url) : j.url, low: 1, base } : base);
+    }
+    return pvLowP;
+  }
+  function pvOpen(src, t) {
+    pvKill(); pvFor = src.src; pvSrcNow = src; pvAt = t; pvErr = '';
+    skTip.classList.add('ld'); pvLd0 = Date.now();
+    if (src.k === 'hls' && window.Hls && Hls.isSupported()) {
+      pvH = new Hls({ startLevel: 0, startPosition: t, maxBufferLength: 2, maxMaxBufferLength: 4, backBufferLength: 0, capLevelOnFPSDrop: false, progressive: true, fragLoadingMaxRetry: 2, manifestLoadingMaxRetry: 1, levelLoadingMaxRetry: 1 });
+      pvH.on(Hls.Events.MANIFEST_PARSED, (_, m) => { try { const lv = m.levels || pvH.levels || []; let i = lv.findIndex(l => (l.height || 0) >= 180); if (i < 0) i = 0; pvH.currentLevel = i; } catch {} });
+      pvH.on(Hls.Events.ERROR, (_, e) => {
+        pvErr = e.details + (e.response && e.response.code ? ' ' + e.response.code : '');
+        if (!e.fatal) return;
+        // väiksema kvaliteedi aadress ei tööta → proovi sama aadressiga, mis põhipildil
+        if (src.low && src.base) { pvLowP = Promise.resolve(src.base); const t2 = pvT; pvKill(); pvOpen(src.base, t2); return; }
+        const f = pvFor; pvKill(); pvFor = f; skTip.classList.add('err'); pvStatus();
+      });
+      pvH.loadSource(src.src); pvH.attachMedia(pvV);
+    } else { pvV.preload = 'metadata'; pvV.src = src.src; }
+    pvV.addEventListener('loadedmetadata', () => { if (Math.abs(pvV.currentTime - pvAt) > 1) pvV.currentTime = pvAt; }, { once: true });
+    pvWatch();
+  }
+  // Lõigu sees hüppame lõigu algusesse (+ natuke): sama lõigu piires pole vaja uuesti laadida ja pilt tuleb kohe esimesest võtmekaadrist
+  function pvSnap(t) {
+    try {
+      const lv = pvH && pvH.levels[pvH.currentLevel >= 0 ? pvH.currentLevel : 0], fr = lv && lv.details && lv.details.fragments;
+      if (fr && fr.length) { const f = fr.find(x => t >= x.start && t < x.start + x.duration) || (t < fr[0].start ? fr[0] : fr[fr.length - 1]); return f.start + Math.min(1.5, f.duration * .3); }
+    } catch {}
+    return t;
+  }
+  function pvGo(t) {
+    const tt = pvSnap(t);
+    if (pvV.readyState < 1) { pvAt = tt; return; }
+    if (Math.abs(tt - pvAt) < .05) return;          // sama lõik on juba ees või laeb
+    pvAt = tt; pvRe = 0; skTip.classList.add('ld'); pvLd0 = Date.now();
+    pvV.currentTime = tt; pvWatch();
+  }
+  // Valvur: kui pilt ei tule, proovi puhvri algusesse hüpata või ava eelvaade uuesti
+  function pvWatch() {
+    clearTimeout(pvWd);
+    pvWd = setTimeout(() => {
+      if (!skTip.classList.contains('ld') || !pvFor) return;
+      pvStatus();
+      const b = pvV.buffered;
+      for (let i = 0; i < b.length; i++) if (b.start(i) > pvAt - .05 && b.start(i) - pvAt < 4 && !(b.start(i) <= pvAt && pvAt < b.end(i))) { pvAt = b.start(i) + .05; pvV.currentTime = pvAt; pvWatch(); return; }
+      if (pvRe++ < 2 && pvSrcNow) { const t = pvAt; pvOpen(pvSrcNow, t); return; }
+      pvWatch();
+    }, 3500);
+  }
+  function pvStatus() {
+    const slow = skTip.classList.contains('ld') && Date.now() - pvLd0 > 1500;
+    skTip.classList.toggle('slow', slow);
+    $('skSt').textContent = skTip.classList.contains('err') ? 'Eelvaade ei laadi' + (pvErr ? ' · ' + pvErr : '') : slow ? 'Laen pilti…' + (pvErr ? ' (' + pvErr + ')' : '') : '';
+  }
+  setInterval(() => { if (skTip.classList.contains('on')) pvStatus(); }, 700);
   function pvSeek(t) {
     if (!skSrc || APP || skSrc.k === 'ts') return;
     clearTimeout(pvTimer);
-    pvTimer = setTimeout(() => {
-      if (!skSrc) return;
+    pvTimer = setTimeout(async () => {
+      const src = await pvSource(); if (!src || !skSrc) return;
       pvT = t;
-      if (pvFor !== skSrc.src) {
-        pvKill(); pvFor = skSrc.src;
-        if (skSrc.k === 'hls' && window.Hls && Hls.isSupported()) {
-          pvH = new Hls({ startLevel: 0, startPosition: t, maxBufferLength: 2, maxMaxBufferLength: 4, maxBufferSize: 4e6, backBufferLength: 0, capLevelOnFPSDrop: false });
-          pvH.on(Hls.Events.MANIFEST_PARSED, (_, m) => { try { const lv = m.levels || pvH.levels || []; let i = lv.findIndex(l => (l.height || 0) >= 180); if (i < 0) i = 0; pvH.currentLevel = i; } catch {} });
-          pvH.on(Hls.Events.ERROR, (_, e) => { if (e.fatal) { const f = pvFor; pvKill(); pvFor = f; } });
-          pvH.loadSource(skSrc.src); pvH.attachMedia(pvV);
-        } else { pvV.preload = 'metadata'; pvV.src = skSrc.src; }
-        skTip.classList.add('ld');
-        pvV.addEventListener('loadedmetadata', () => { if (Math.abs(pvV.currentTime - pvT) > 1) pvV.currentTime = pvT; }, { once: true });
-        return;
-      }
-      if (pvV.readyState >= 1) { skTip.classList.add('ld'); pvV.currentTime = t; }
-    }, 110);
+      if (pvFor !== src.src) { if (!skTip.classList.contains('err')) { pvRe = 0; pvOpen(src, t); } return; }
+      if (!pvH && !pvV.src) return;
+      pvGo(t);
+    }, 120);
   }
-  pvV.addEventListener('seeked', () => { if (Math.abs(pvV.currentTime - pvT) < 3) skTip.classList.remove('ld'); skTip.classList.add('img'); });
-  pvV.addEventListener('loadeddata', () => { skTip.classList.add('img'); if (Math.abs(pvV.currentTime - pvT) < 3) skTip.classList.remove('ld'); });
+  const pvDone = () => { if (Math.abs(pvV.currentTime - pvAt) < 3) { skTip.classList.remove('ld', 'slow'); clearTimeout(pvWd); } skTip.classList.add('img'); pvStatus(); };
+  pvV.addEventListener('seeked', pvDone);
+  pvV.addEventListener('loadeddata', pvDone);
   function skTipAt(t, kb) {
     const d = video.duration; if (!isFinite(d) || !d) return;
     const b = $('skB'), r = b.getBoundingClientRect(), f = Math.max(0, Math.min(1, t / d));

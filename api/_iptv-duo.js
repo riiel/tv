@@ -34,13 +34,13 @@ export default async function handler(req, res) {
     if (id && slug) {
       const d = await show(id, slug);
       res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=900, stale-while-revalidate=3600');
-      return res.status(d ? 200 : 404).json(d || { error: 'notfound' });
+      return res.status(d || req.query.why ? 200 : 404).json(d || { error: 'notfound' });
     }
     const rows = await home();
     res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=1800, stale-while-revalidate=7200');
     return res.status(200).json({ rows });
   } catch (e) {
-    return res.status(502).json({ error: String(e && e.message || e) });
+    return res.status(req.query.why ? 200 : 502).json({ error: String(e && e.message || e), at: String(e && e.stack || '').split('\n').slice(0, 3) });
   }
 }
 

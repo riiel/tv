@@ -12,7 +12,7 @@ export default async function handler(req, res) {
     if (u.startsWith('/')) u = 'https://duoplay.ee' + u;
     let host = '';
     try { host = new URL(u).hostname; } catch { return res.status(400).json({ error: 'u' }); }
-    if (!/(^|\.)duoplay\.ee$/.test(host)) return res.status(400).json({ error: 'host' });
+    if (!/(^|\.)duoplay\.ee$|^tigu\.kanal2\.ee$/.test(host)) return res.status(400).json({ error: 'host' });
     let d;
     try { d = await get(u); } catch (e) { return res.status(502).json({ error: String(e && e.message || e) }); }
     const t = d.t;

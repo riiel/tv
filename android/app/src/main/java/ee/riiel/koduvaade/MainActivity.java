@@ -262,6 +262,8 @@ public class MainActivity extends Activity {
         inBackground = false;
         web.onResume();
         web.resumeTimers();
+        // Leht värskendab ärgates kohe elektrihinna jm (taustal olid taimerid peatatud)
+        web.evaluateJavascript("window.dispatchEvent(new Event('koduresume'))", null);
     }
 
     @Override

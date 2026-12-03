@@ -259,6 +259,12 @@
       border-color: rgba(251, 191, 36, 0.5);
       background: rgba(251, 191, 36, 0.12);
     }
+    /* Elektri oleku silt on ühtlasi uuendusnupp */
+    button.status-pill { font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    button.status-pill svg { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    button.status-pill:hover, button.status-pill:focus { outline: 2px solid currentColor; outline-offset: 2px; }
+    button.status-pill.busy svg { animation: pillSpin 0.9s linear infinite; }
+    @keyframes pillSpin { to { transform: rotate(360deg); } }
 
     .elec-body {
       display: grid;
@@ -840,7 +846,7 @@
       <section class="card">
         <div class="card-head">
           <span class="label">Elektri börsihind • Eesti</span>
-          <span id="price-status" class="status-pill">VÄRSKE</span>
+          <button id="price-status" class="status-pill" type="button" title="Uuenda elektri hinda"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 4v5h-5"/></svg><span id="price-status-txt">VÄRSKE</span></button>
         </div>
 
         <div class="elec-body">
@@ -1296,7 +1302,16 @@
       });
     }
 
+    // Elektri oleku silt: VÄRSKE / UUENDAN / TÕRGE (+ kell, millal viimati õnnestus)
+    let elecLoadedAt = 0, elecRetry = null, elecFails = 0;
+    function setPriceStatus(text, mode) {
+      $('price-status-txt').textContent = text;
+      $('price-status').className = 'status-pill' + (mode === 'error' ? ' error' : '') + (mode === 'busy' ? ' busy' : '');
+    }
+
     async function loadElectricity(){
+      clearTimeout(elecRetry);
+      setPriceStatus('UUENDAN', 'busy');
       const start = new Date(); start.setHours(0,0,0,0); const end = new Date(start); end.setDate(end.getDate() + 2);
       try {
         const params = `start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`;
@@ -1344,16 +1359,26 @@
         $('next-price').textContent = `${fmt(upcoming.price)} s`;
         const high = prices.reduce((a, b) => a.price > b.price ? a : b);
         $('lowest').textContent = `${fmt(high.price)} s`;
-        $('price-status').textContent = 'VÄRSKE';
-        $('price-status').className = 'status-pill';
+        elecLoadedAt = Date.now(); elecFails = 0;
+        setPriceStatus('VÄRSKE');
         showCheapWindow(prices, current);
 
         drawChart(prices.filter(p => p.time >= current.time).slice(0, 18));
       } catch(e) {
-        $('price-status').textContent = 'TÕRGE';
-        $('price-status').className = 'status-pill error';
+        elecFails++;
+        // Vanad hinnad ekraanil: näita vähemalt praeguse tunni hinda olemasolevatest andmetest
+        const now = Date.now(), cur = prices.find(p => p.time <= now && now < p.time + 3600000);
+        if (cur) {
+          $('price').textContent = fmt(cur.price);
+          $('price-caption').textContent = `Praegu ${new Date(cur.time).toLocaleTimeString('et-EE', {hour:'2-digit', minute:'2-digit'})}–${new Date(cur.time+3600000).toLocaleTimeString('et-EE', {hour:'2-digit', minute:'2-digit'})} • km-ga`;
+          drawChart(prices.filter(p => p.time >= cur.time).slice(0, 18));
+        }
+        setPriceStatus('TÕRGE · UUENDA', 'error');
+        // Võrk võib pärast äratust alles ärkama: proovi ise uuesti (10 s, 30 s, siis iga 2 min)
+        elecRetry = setTimeout(loadElectricity, [10, 30][elecFails - 1] * 1000 || 120000);
       }
     }
+    $('price-status').addEventListener('click', loadElectricity);
 
     // Odavaim 3 järjestikust tundi alates praegusest tunnist (andmed ulatuvad homse lõpuni)
     function cheapestWindow(list, fromTime, hours = 3) {
@@ -3205,6 +3230,33 @@
     setInterval(loadBeachInfo, 20 * 60 * 1000);
     setInterval(initGlobeData, 15 * 60 * 1000);
     setInterval(updateNowPlaying, 15 * 1000);
+
+    // Kui leht oli taustal (telefonis äpp all, ekraan kustus), olid taimerid peatatud ja andmed jäid vanaks.
+    // Ärkamisel värskendame kõik kohe. Ärkamise tunneb ära kas nähtavuse muutusest või kella-taimeri pausist.
+    let lastTick = Date.now(), lastWake = 0;
+    function onWake(gap) {
+      if (Date.now() - lastWake < 30000) return;
+      lastWake = Date.now();
+      loadElectricity();
+      if (gap > 10 * 60 * 1000) {
+        for (const f of [loadWeather, loadAurora, loadMarkets, loadBeachInfo, initGlobeData, loadSportEvents, updateNowPlaying, safeDrawMoon]) {
+          try { typeof f === 'function' && f(); } catch (e) {}
+        }
+      }
+      try { updateAlerts(); } catch (e) {}
+    }
+    setInterval(() => {
+      const now = Date.now(), gap = now - lastTick;
+      lastTick = now;
+      if (gap > 60000) onWake(gap);
+    }, 5000);
+    let hiddenAt = 0;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      const gap = hiddenAt ? Date.now() - hiddenAt : 0;
+      if (gap > 60000 || Date.now() - elecLoadedAt > 15 * 60 * 1000) onWake(gap);
+    });
+    window.addEventListener('koduresume', () => onWake(Date.now() - lastTick));
 
     addEventListener('resize', () => {
       const now = Date.now(), current = prices.find(p => p.time <= now && now < p.time + 3600000);

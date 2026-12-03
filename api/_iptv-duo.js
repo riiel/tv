@@ -31,6 +31,19 @@ export default async function handler(req, res) {
   }
   try {
     const id = String(req.query.id || '').replace(/\D/g, ''), slug = String(req.query.slug || '').replace(/[^\w.-]/g, '').slice(0, 120);
+    if (req.query.movies) {
+      const m = await movies();
+      res.setHeader('Cache-Control', 'public, max-age=1800, s-maxage=10800, stale-while-revalidate=86400');
+      return res.status(200).json({ m });
+    }
+    const cu = String(req.query.cu || '').replace(/\D/g, '');
+    if (cu) {
+      // Filmi (või saate) video aadress Duoplay API-st: /catchup/<id>
+      const c = await jget('/catchup/' + cu);
+      const cup = findKey(c, 'cup') || {};
+      res.setHeader('Cache-Control', 'public, max-age=120, s-maxage=600');
+      return res.status(cup.url || req.query.why ? 200 : 404).json(cup.url ? { url: abs(cup.url), dur: cup.duration || 0 } : { error: 'nourl' });
+    }
     const ep = String(req.query.ep || '').replace(/\D/g, '');
     if (id && slug && ep) {
       // Osa video aadress (HLS) Duoplay embed-lehelt – mängib kasutaja enda pleieris (isiklikuks kasutuseks)
@@ -53,6 +66,48 @@ export default async function handler(req, res) {
   }
 }
 
+// Duoplay enda API (sama, mida duoplay.ee leht kasutab)
+const API = 'https://tigu.kanal2.ee/duoplay/ee/et';
+async function jget(path) {
+  const r = await fetch(API + path, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(12000) });
+  if (!r.ok) throw new Error('api ' + r.status + ' ' + path);
+  return r.json();
+}
+function findKey(o, k, depth = 0) {
+  if (!o || typeof o !== 'object' || depth > 5) return null;
+  if (o[k] && typeof o[k] === 'object') return o[k];
+  for (const v of Object.values(o)) { const r = findKey(v, k, depth + 1); if (r) return r; }
+  return null;
+}
+const pick = (im, ks) => { if (!im || typeof im !== 'object') return ''; for (const k of ks) if (im[k]) return abs(im[k]); return ''; };
+// Filmid → sama kuju mis AmazerTV filmidel: [võti, nimi, aasta, min, IMDb, plakat, pilt, kirjeldus, [žanrid], kanal, aegub päevi, algus ms, [lisapildid]]
+async function movies() {
+  const items = new Map();
+  for (let p = 1; p <= 12; p++) {
+    const d = await jget(`/telecasts/movies?page=${p}&limit=100`);
+    for (const it of d.data || []) if (it && it.id && !items.has(it.id)) items.set(it.id, it);
+    if (!(d.data || []).length || !d.last_page || p >= d.last_page) break;
+  }
+  const gmap = {};
+  try {
+    const gs = await jget('/genres?category=movies');
+    await Promise.all((Array.isArray(gs) ? gs : gs.data || []).slice(0, 25).map(async g => {
+      try { const d = await jget(`/telecasts/movies?genre=${g.id}&limit=100`); for (const it of d.data || []) (gmap[it.id] = gmap[it.id] || []).push(g.name); } catch {}
+    }));
+  } catch {}
+  const list = [...items.values()];
+  const det = await Promise.all(list.map(it => jget('/catchup/' + it.id).catch(() => null)));
+  const now = Date.now();
+  return list.map((it, i) => {
+    const c = det[i] || {}, cup = findKey(c, 'cup') || {}, im = it.images || c.images || {};
+    const until = Date.parse(c.visible_until || '') || 0;
+    const air = String(c.airtime || '').match(/(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)/);
+    return ['duo:' + it.id + ':' + (it.slug || c.slug || ''), txt(it.title || c.title), c.year || '', Math.round((cup.duration || 0) / 60), '',
+      abs(it.image) || pick(im, ['510x774', 'original']), pick(im, ['1440x645', '1200x630', 'original', '400x225']), txt(c.synopsis).slice(0, 600),
+      gmap[it.id] || [], 'Duoplay', until ? Math.max(0, Math.floor((until - now) / 864e5)) : -1,
+      air ? new Date(+air[1], air[2] - 1, +air[3], +air[4], +air[5]).getTime() : 0, []];
+  }).filter(m => m[1]);
+}
 const ent = (s) => String(s || '').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
 const txt = (s) => ent(String(s || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
 const abs = (u) => !u ? '' : typeof u !== 'string' ? firstImg(u) : u.startsWith('//') ? 'https:' + u : u.replace(/^http:/, 'https:');

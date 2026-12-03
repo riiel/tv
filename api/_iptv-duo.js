@@ -46,7 +46,7 @@ export default async function handler(req, res) {
 
 const ent = (s) => String(s || '').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
 const txt = (s) => ent(String(s || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
-const abs = (u) => !u ? '' : u.startsWith('//') ? 'https:' + u : String(u).replace(/^http:/, 'https:');
+const abs = (u) => !u ? '' : typeof u !== 'string' ? firstImg(u) : u.startsWith('//') ? 'https:' + u : u.replace(/^http:/, 'https:');
 // Avaleht: <h2 class="root main-heading">Rida</h2> + <a class="show-card" href="/ID/slug" data-lazy-src="pilt"><div class="show-card__title">Nimi</div></a>
 async function home() {
   const { st, t } = await get('https://duoplay.ee/');

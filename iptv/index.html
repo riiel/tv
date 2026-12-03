@@ -90,6 +90,9 @@
   .osd.show{opacity:1;pointer-events:auto}
   .osd .logo{width:84px;height:58px;border-radius:9px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
   .osd .logo img{max-width:100%;max-height:100%;object-fit:contain}
+  .osd .logo.pst{width:66px;height:96px}
+  .osd .logo.pic{width:112px;height:63px}
+  .osd .logo.pst img,.osd .logo.pic img{width:100%;height:100%;max-width:none;max-height:none;object-fit:cover}
   .osd .t{flex:1;min-width:0}
   .osd .t b{display:block;font-size:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .osd .t span{color:var(--muted);font-size:15px}
@@ -991,7 +994,7 @@
       // Salvestus: üks "kanal", mida saab kerida
       const v = c.vod, sv = v.k && vposGet(v.k);
       appVod = c;
-      try { APP.playIptv2(JSON.stringify({ g: 'Salvestus', i: 0, vod: 1, k: v.k || '', pos: sv ? Math.round(sv.pos * 1000) : 0, ch: [[v.t, c.logo, v.jup ? 'ERR Jupiter' : v.dlf ? 'Delfi TV' : v.ser ? 'Sari' + (v.meta ? ' · ' + v.meta : '') : v.mov ? 'Film' + (v.meta ? ' · ' + v.meta : '') : c.name + ' · ' + hhmm(v.s) + '–' + hhmm(v.e), c.url, Math.max(1, c.i + 1), 0, [[v.s || Date.now(), v.e || Date.now() + 36e5, v.t, v.d || '']]]] })); } catch (e) {}
+      try { APP.playIptv2(JSON.stringify({ g: 'Salvestus', i: 0, vod: 1, k: v.k || '', pos: sv ? Math.round(sv.pos * 1000) : 0, ch: [[v.t, c.logo || v.poster || v.img || '', v.jup ? 'ERR Jupiter' : v.dlf ? 'Delfi TV' : v.ser ? 'Sari' + (v.meta ? ' · ' + v.meta : '') : v.mov ? 'Film' + (v.meta ? ' · ' + v.meta : '') : c.name + ' · ' + hhmm(v.s) + '–' + hhmm(v.e), c.url, Math.max(1, c.i + 1), 0, [[v.s || Date.now(), v.e || Date.now() + 36e5, v.t, v.d || '']]]] })); } catch (e) {}
       return;
     }
     if (c.i < 0 && typeof APP.playIptv2 === 'function') {
@@ -1234,11 +1237,24 @@
     epgOsd(c);
     $('osdName').textContent = c.name;
     $('osdSub').textContent = c.i < 0 ? c.group : `Nr ${c.i + 1} · ${c.group}`;
-    $('osdLogo').innerHTML = logoHtml(c);
+    // Filmil/sarjal plakat, Jupiteri/Delfi videol pilt, kanalil logo
+    const v = c.vod, pic = v && (v.poster || (!c.logo && v.img)) || '';
+    const ol = $('osdLogo');
+    ol.classList.toggle('pst', !!(v && v.poster)); ol.classList.toggle('pic', !!pic && !(v && v.poster));
+    ol.innerHTML = pic ? `<img src="${esc(location.protocol === 'https:' ? pic.replace(/^http:/, 'https:') : pic)}" alt="" onerror="osdPicFail(this)">` : logoHtml(c);
     updateFavBtn();
     renderRows();
   }
+  window.osdPicFail = (el) => { const ol = el.parentNode; ol.classList.remove('pst', 'pic'); ol.innerHTML = playing ? logoHtml(playing) : ''; };
   function updateFavBtn() {
+    const b = $('osdFav');
+    // Film / sari / Jupiter: lemmik = see film või sari (mitte voo aadress)
+    if (playing && playing.vod) {
+      const f = curFav(); b.style.display = f ? '' : 'none';
+      if (f) b.innerHTML = isVfav(f.k) ? ICON_STAR_ON + ' Lemmik' : ICON_STAR + ' Lisa lemmikuks';
+      return;
+    }
+    b.style.display = '';
     const on = playing && favs.has(playing.url);
     $('osdFav').innerHTML = (on ? ICON_STAR_ON + ' Lemmik' : ICON_STAR + ' Lisa lemmikuks');
   }
@@ -1250,7 +1266,7 @@
     muted: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>'
   };
   let osdIdx = 1;
-  const cbs = () => [...document.querySelectorAll('#ctrls .cb')];
+  const cbs = () => [...document.querySelectorAll('#ctrls .cb')].filter(b => b.style.display !== 'none');
   // Salvestuse kerimine
   const tfmt = (x) => { x = Math.max(0, Math.floor(x || 0)); const h = Math.floor(x / 3600), m = Math.floor(x / 60) % 60, s2 = x % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s2).padStart(2, '0'); };
   function seekBy(sec) {
@@ -1310,6 +1326,7 @@
   function saveFavInfo() { store.set('favInfo', channels.filter(c => favs.has(c.url) && !ADULT.test(c.group)).map(c => ({ id: c.id, name: c.name }))); }
   function toggleFav() {
     if (!playing) return;
+    if (playing.vod) { if (curFav()) { toggleVfav(); updateFavBtn(); showOsd(); } return; }
     favs.has(playing.url) ? favs.delete(playing.url) : favs.add(playing.url);
     store.set('favs', [...favs]); saveFavInfo();
     updateFavBtn(); renderGroups(); renderRows();
@@ -2381,12 +2398,12 @@
   // ---------- Täisekraani kanalinimekiri ----------
   let ovlSel = 0, ovlTimer = null;
   const ovlOpen = () => $('ovl').classList.contains('show');
-  const ovlGroups = () => groups.filter(g => !g.locked && (g.key !== '__fav' || favs.size));
+  const ovlGroups = () => groups.filter(g => !g.locked && !g.guide && (g.key !== '__fav' || favs.size));
   function ovlTouch() { clearTimeout(ovlTimer); ovlTimer = setTimeout(closeOvl, 20000); }
   function renderOvl() {
     const g = groups.find(x => x.key === curGroup) || groups[1];
     $('ovlGroup').textContent = $('q').value.trim() ? 'Otsing' : g.name;
-    $('ovlList').innerHTML = view.map((c, i) => `<div class="oi${i === ovlSel ? ' sel' : ''}${c === playing ? ' on' : ''}" data-i="${i}">
+    $('ovlList').innerHTML = !view.length ? '<p class="empty">Selles grupis pole kanaleid. ◀ ▶ vahetab gruppi.</p>' : view.map((c, i) => `<div class="oi${i === ovlSel ? ' sel' : ''}${c === playing ? ' on' : ''}" data-i="${i}">
       <span class="num">${c.i + 1}</span><span class="logo">${logoHtml(c)}</span>
       <span class="tx"><span class="nm">${esc(c.name)}</span>${epgLine(c)}</span></div>`).join('');
     const el = $('ovlList').children[ovlSel];
@@ -2394,6 +2411,14 @@
   }
   function openOvl() {
     $('osd').classList.remove('show');
+    // Grupp: see, kus mängiv kanal on (või kanalite vaates valitud grupp); vana otsing tühjaks
+    const gs = ovlGroups(), has = (k) => gs.some(g => g.key === k);
+    let k = has(curGroup) ? curGroup : has(chKey) ? chKey : '__all';
+    if (playing && !playing.vod && !playing.yt) {
+      const g = gs.find(x => x.key === k);
+      if (!g || !groupItems(g).includes(playing)) k = has(chKey) && groupItems(gs.find(x => x.key === chKey)).includes(playing) ? chKey : has('g:' + playing.group) ? 'g:' + playing.group : '__all';
+    }
+    if (k !== curGroup || $('q').value) { $('q').value = ''; const gi = groups.findIndex(g => g.key === k); if (gi >= 0) pickGroup(gi); }
     const ix = view.indexOf(playing);
     ovlSel = ix >= 0 ? ix : 0;
     $('ovl').classList.add('show');
@@ -2937,7 +2962,7 @@
     try { const r = await fetch('/api/iptv?' + qs); if (r.ok) { const j = await r.json(); url = j.url || ''; } } catch {}
     if (!url) return toast({ small: 'Film', title: 'Filmi ei saanud avada', sub: m[1], ms: 3500 });
     const c = { name: m[1], logo: '', group: 'Filmid', url, id: 'mov:' + m[0], i: -1,
-      vod: { t: m[1], s: m[11] || 0, e: (m[11] || 0) + m[3] * 6e4, d: m[7], img: m[6] || (m[12] || [])[0] || '', k: m[0], mov: 1, meta: [m[2] || '', m[4] ? 'IMDb ' + m[4] : ''].filter(Boolean).join(' · ') } };
+      vod: { t: m[1], s: m[11] || 0, e: (m[11] || 0) + m[3] * 6e4, d: m[7], img: m[6] || (m[12] || [])[0] || '', poster: m[5] || '', k: m[0], mov: 1, meta: [m[2] || '', m[4] ? 'IMDb ' + m[4] : ''].filter(Boolean).join(' · ') } };
     play(c, true);
   }
 
@@ -3429,7 +3454,7 @@
     const e = it.e, x = jdet && jdet.x;
     if (e.rec) {
       const r = e.rec, code = seCode(e.sn, e.ep);
-      return playSerEp(Object.assign({}, r, { t: (x ? x[1] : r.t) + (code ? ' ' + code : '') + (e.name ? ' · ' + e.name : r.t !== (x && x[1]) && !code ? ' · ' + r.t : ''), meta: r.meta || (x && x[6]) }));
+      return playSerEp(Object.assign({}, r, { t: (x ? x[1] : r.t) + (code ? ' ' + code : '') + (e.name ? ' · ' + e.name : r.t !== (x && x[1]) && !code ? ' · ' + r.t : ''), meta: r.meta || (x && x[6]), poster: (x && x[8]) || '' }));
     }
     if (e.up) { toggleRem(e.up.c, e.up.p); return; }
     toast({ small: seCode(e.sn, e.ep) || 'Sari', title: 'Seda osa pole salvestustes', sub: 'Vaadata saab osi, mis on viimastel päevadel telekanalis olnud', ms: 3500 });
@@ -3441,7 +3466,7 @@
     try { const r = await fetch('/api/iptv?' + qs); if (r.ok) { const j = await r.json(); url = j.url || ''; } } catch {}
     if (!url) return toast({ small: 'Sari', title: 'Osa ei saanud avada', sub: ep.t, ms: 3500 });
     play({ name: ep.meta || 'Sari', logo: '', group: 'Sarjad', url, id: 'ser:' + ep.key, i: -1,
-      vod: { t: ep.t, s: ep.s || 0, e: ep.e || 0, d: ep.d || '', img: ep.img || '', k: ep.key, mov: 1, ser: 1, meta: ep.meta || 'Sari' } }, true);
+      vod: { t: ep.t, s: ep.s || 0, e: ep.e || 0, d: ep.d || '', img: ep.img || '', poster: ep.poster || '', k: ep.key, mov: 1, ser: 1, meta: ep.meta || 'Sari' } }, true);
   }
 
   // ---------- Lemmikud: sarjad, filmid, Jupiter (+ lemmikkanalid) ----------

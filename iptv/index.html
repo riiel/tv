@@ -246,6 +246,73 @@
   .modal .addrow{display:flex;gap:8px}
   .modal .addrow input{flex:1}
   .modal small.note{display:block;color:var(--muted);font-size:12.5px;line-height:1.45;margin-top:4px}
+  /* Kanalid: otse-TV vaade (kanalid | kava | pilt) */
+  .lv{display:none;grid-template-columns:minmax(170px,240px) minmax(220px,1fr) minmax(300px,45%);border:1px solid var(--line);border-radius:14px;overflow:hidden;background:rgba(13,17,23,.45)}
+  #home.channels.lvon .lv{display:grid}
+  #home.channels.lvon #chGrid{display:none}
+  #home.channels.lvon .hscroll{overflow:hidden}
+  #home.channels.lvon .chv{padding:72px 28px 0}
+  #home.channels.lvon .chhead{margin-bottom:10px}
+  #home.channels.lvon .chhead h1{font-size:26px}
+  #home.channels.lvon .chtabs{padding-bottom:12px}
+  .lvtog{margin-left:auto;flex:none;height:44px;padding:0 14px;border-radius:10px;border:1px solid rgba(240,246,252,.18);background:rgba(240,246,252,.04);color:var(--text);font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+  .lvtog svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+  .lvtog.foc,.lvtog:hover{border-color:#58a6ff}
+  .lvch,.lvpg{overflow-y:auto;overflow-x:hidden;border-right:1px solid var(--line);scrollbar-width:thin;scroll-behavior:smooth}
+  .lvc{display:flex;align-items:center;gap:10px;height:62px;padding:0 12px 0 9px;border-left:3px solid transparent;cursor:pointer;border-bottom:1px solid rgba(240,246,252,.04)}
+  .lvc .nu{width:24px;flex:none;color:var(--muted);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+  .lvc .lg{width:56px;height:38px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:7px;background:rgba(255,255,255,.05);overflow:hidden;font-size:12px;font-weight:700;color:var(--muted)}
+  .lvc .lg img{max-width:90%;max-height:90%;object-fit:contain}
+  .lvc .lg svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+  .lvc .nm{flex:1;min-width:0;font-size:14px;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .lvc .nm small{display:block;color:var(--muted);font-size:12px}
+  .lvc .fv{color:var(--gold);flex:none}
+  .lvc:hover{background:rgba(240,246,252,.04)}
+  .lvc.sel{background:rgba(88,166,255,.12);border-left-color:var(--accent)}
+  .lvc.on .nm{color:var(--accent);font-weight:700}
+  .lvc.foc{background:rgba(240,246,252,.12);box-shadow:inset 0 0 0 2px #f0f6fc}
+  .lvc.bad .nm{opacity:.55}
+  .lvp{display:grid;grid-template-columns:52px 1fr 30px;gap:10px;align-items:start;padding:11px 14px;cursor:pointer;border-bottom:1px solid rgba(240,246,252,.05)}
+  .lvp .tm{color:var(--muted);font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;padding-top:1px}
+  .lvp .tt{font-size:15px;line-height:1.3;min-width:0}
+  .lvp .tt .pb{display:block;height:4px;border-radius:2px;background:rgba(240,246,252,.12);margin-top:8px;overflow:hidden}
+  .lvp .tt .pb i{display:block;height:100%;background:#f0b429}
+  .lvp .ic{color:var(--muted);text-align:center;font-size:15px}
+  .lvp .ic.ok{color:#3fb950}
+  .lvp .ic.rem{color:var(--gold)}
+  .lvp.past .tt{color:#9da7b3}
+  .lvp.now{background:rgba(240,180,41,.06)}
+  .lvp.now .tm,.lvp.now .tt{color:#fff;font-weight:700}
+  .lvp:hover{background:rgba(240,246,252,.05)}
+  .lvp.foc{background:rgba(240,246,252,.12);box-shadow:inset 0 0 0 2px #f0f6fc}
+  .lvday{position:sticky;top:0;z-index:1;padding:6px 14px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:#0f141b;border-bottom:1px solid var(--line)}
+  .lvpl{display:flex;flex-direction:column;min-width:0;min-height:0}
+  .lvscr{position:relative;aspect-ratio:16/9;background:#000 center/cover no-repeat;flex:none;cursor:pointer;overflow:hidden}
+  .lvscr .big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}
+  .lvscr .big span{width:72px;height:72px;border-radius:50%;background:rgba(13,17,23,.7);border:3px solid #fff;display:flex;align-items:center;justify-content:center}
+  .lvscr .big svg{width:30px;height:30px;fill:#fff;margin-left:4px}
+  .lvscr .lgo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+  .lvscr .lgo img{max-width:40%;max-height:40%;object-fit:contain;opacity:.8}
+  .lvscr.foc{box-shadow:inset 0 0 0 3px #f0f6fc}
+  .lvinfo{flex:1;min-height:0;overflow-y:auto;padding:16px 20px 18px}
+  .lvinfo .ih{display:flex;align-items:center;gap:14px}
+  .lvinfo .ih .lg{width:72px;height:48px;flex:none;display:flex;align-items:center;justify-content:center}
+  .lvinfo .ih .lg img{max-width:100%;max-height:100%;object-fit:contain}
+  .lvinfo .ih h2{margin:0;font-size:22px;line-height:1.2;flex:1;min-width:0}
+  .lvinfo .ih .zb{display:flex;gap:6px;flex:none}
+  .lvinfo .ih .zb button{width:40px;height:40px;border-radius:10px;border:1px solid rgba(240,246,252,.18);background:rgba(240,246,252,.05);color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .lvinfo .ih .zb button:hover{border-color:#58a6ff}
+  .lvinfo .ih .zb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2}
+  .lvinfo .im{margin:8px 0 10px;color:var(--muted);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 12px}
+  .lvinfo .im b{color:var(--accent);font-weight:600}
+  .lvinfo p{margin:0;font-size:15px;line-height:1.5;color:#c9d1d9}
+  #stage.dock{position:fixed;z-index:45;aspect-ratio:auto;cursor:pointer}
+  @media (max-height:700px) and (min-width:821px){ #home.channels.lvon .chv{padding-top:60px} #home.channels.lvon .chhead{margin-bottom:6px} #home.channels.lvon .chhead h1{font-size:22px} #home.channels.lvon .chsearch{height:40px} #home.channels.lvon .chtabs{padding-bottom:8px} #home.channels.lvon .chtab{padding-top:7px;padding-bottom:7px} .lvc{height:54px} .lvp{padding:9px 12px} .lvinfo{padding:12px 14px} .lvinfo .ih h2{font-size:18px} .lvinfo p{font-size:14px} .lvtog{height:40px} }
+  @media (max-width:1150px){ .lvinfo .ih .zb button{width:34px;height:34px} .lvinfo .ih .lg{width:56px} .lvc .lg{width:48px} .lvp{grid-template-columns:46px 1fr 24px;gap:8px} }
+  #stage.dock .osd,#stage.dock .ovl,#stage.dock .tmenu,#stage.dock .minbtn,#stage.dock .mini{display:none!important}
+  #stage.dock .msg{font-size:13px;padding:10px}
+  #stage.dock.dfoc{box-shadow:inset 0 0 0 3px #f0f6fc;outline:3px solid #f0f6fc;outline-offset:-3px}
+  .lvch,.lvpg{position:relative}
   /* Minipleier: video mängib nurgas edasi, kui täisekraanist lahkud */
   #stage.mini{position:fixed;right:24px;bottom:24px;left:auto;top:auto;width:min(420px,40vw);aspect-ratio:16/9;z-index:55;border-radius:12px;overflow:hidden;box-shadow:0 14px 44px rgba(0,0,0,.65);border:1px solid rgba(240,246,252,.18);cursor:pointer}
   #stage.mini .osd,#stage.mini .ovl,#stage.mini .tmenu,#stage.mini .minbtn{display:none!important}
@@ -609,9 +676,12 @@
       <div class="chhead">
         <h1 id="chTitle">Kanalid</h1>
         <div class="chsearch" id="chSearchBox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="chQ" type="text" placeholder="Otsi kanalit või saadet" autocomplete="off"></div>
+        <button class="lvtog" id="chLay" title="Vaheta vaadet"></button>
       </div>
       <div class="chtabs" id="chTabs"></div>
       <div class="chgrid" id="chGrid"></div>
+      <!-- Otse-TV vaade: kanalid | kava | pilt + info -->
+      <div class="lv" id="lv"><div class="lvch" id="lvCh"></div><div class="lvpg" id="lvPg"></div><div class="lvpl"><div class="lvscr" id="lvScr"></div><div class="lvinfo" id="lvInfo"></div></div></div>
     </div>
   </div>
 </div>
@@ -1241,7 +1311,7 @@
   function enterFull() {
     if (APP && !(playing && playing.yt)) { if (playing) playInApp(playing); return; }
     if (zone === 'full') return;
-    stage.classList.remove('mini');
+    stage.classList.remove('mini', 'dock', 'dfoc'); undock();
     stage.classList.add('full');
     setZone('full');
     history.pushState({ iptvFull: 1 }, '');
@@ -1399,8 +1469,15 @@
   $('q').addEventListener('focus', () => { if (zone !== 'search') { zone = 'search'; app.className = 'app zone-search'; } });
   // Minipleier
   function syncMini() {
-    const on = homeOpen && zone !== 'full' && (!APP || stage.classList.contains('ytm')) && !!playing && (stage.classList.contains('ytm') || !!(video.currentSrc || video.getAttribute('src')));
+    const base = homeOpen && zone !== 'full' && (!APP || stage.classList.contains('ytm')) && !!playing;
+    const dock = base && lvActive();
+    const on = !dock && base && (stage.classList.contains('ytm') || !!(video.currentSrc || video.getAttribute('src')));
+    stage.classList.toggle('dock', dock);
     stage.classList.toggle('mini', on);
+    if (dock) {
+      const r = $('lvScr').getBoundingClientRect();
+      Object.assign(stage.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    } else undock();
     if (!on) return;
     const p = !playing.vod && liveProg(playing, Date.now());
     $('miniName').textContent = playing.vod ? playing.vod.t : playing.name;
@@ -1431,6 +1508,7 @@
   }
   function curTabRaw() { if (chMode === 'ser') return serGroups().findIndex(g => g.key === serG); return chMode === 'mov' ? movGroups().findIndex(g => g.key === movG) : chGroups().findIndex(g => g.key === chKey); }
   function renderCh() {
+    if (chMode !== 'ch') { $('home').classList.remove('lvon'); $('chLay').style.display = 'none'; setTimeout(syncMini, 0); }
     if (chMode === 'mov') return renderMov();
     if (chMode === 'ser') return renderSer();
     $('chGrid').classList.remove('pst');
@@ -1443,6 +1521,13 @@
     let list = g ? (g.key === '__fav' ? channels.filter(c => favs.has(c.url)) : g.items) : [];
     if (q) list = channels.filter(c => (!ADULT.test(c.group) || adultPin) && (c.name.toLowerCase().includes(q) || ((liveProg(c, now) || [])[2] || '').toLowerCase().includes(q)));
     chItems = list;
+    const lvOn = !q && lvWant();
+    $('home').classList.toggle('lvon', lvOn);
+    $('chLay').style.display = innerWidth >= 900 && !q ? '' : 'none';
+    $('chLay').innerHTML = lvOn ? '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Ruudud'
+      : '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg>Otse-TV vaade';
+    if (lvOn) { $('chGrid').innerHTML = ''; renderLv(list); markCh(); setTimeout(syncMini, 0); return; }
+    setTimeout(syncMini, 0);
     $('chGrid').innerHTML = list.length ? list.map(c => {
       const p = liveProg(c, now);
       let h = cardHtml(c, p, {});
@@ -1475,7 +1560,9 @@
   }
   function markCh() {
     document.querySelectorAll('#chv .foc').forEach(e => e.classList.remove('foc'));
+    stage.classList.remove('dfoc');
     if (zone !== 'home' || homeView !== 'channels') return;
+    if (chFoc.r >= 0 && lvActive()) { lvMark(); return; }
     if (chFoc.r === -2) { $('chSearchBox').classList.add('foc'); return; }
     if (chFoc.r === -1) { const t = chTabEls()[chFoc.c]; if (t) { t.classList.add('foc'); t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } $('hScroll').scrollTop = 0; return; }
     const el = chCards()[chFoc.c]; if (!el) return;
@@ -1500,6 +1587,7 @@
     renderCh();
     chFoc = focusSearch ? { r: -2, c: 0 } : { r: -1, c: Math.max(0, curTabRaw()) };
     if (!focusSearch && playing) { const pi = chItems.indexOf(playing); if (pi >= 0) chFoc = { r: 0, c: pi }; }
+    if (!focusSearch && lvActive()) { chFoc = { r: 0, c: 0 }; lvFoc = { col: 0, i: Math.max(0, lvList.indexOf(lvSel)), p: 0 }; }
     $('hScroll').scrollTop = 0;
     markCh();
     if (focusSearch) setTimeout(() => $('chQ').focus(), 30);
@@ -1518,11 +1606,12 @@
       if (k === 'ArrowLeft') { if (chFoc.c > 0) { chFoc.c--; } else { zone = 'side'; sideIdx = sideOn(); markHome(); return; } }
       else if (k === 'ArrowRight') chFoc.c = Math.min(tn - 1, chFoc.c + 1);
       else if (k === 'ArrowUp') { chFoc = { r: -2, c: 0 }; markCh(); $('chQ').focus(); return; }
-      else if (k === 'ArrowDown') { if (n) chFoc = { r: 0, c: 0 }; }
+      else if (k === 'ArrowDown') { if (n || lvActive()) chFoc = { r: 0, c: 0 }; }
       else if (k === 'Enter') { chPick(chFoc.c); chFoc = { r: -1, c: chFoc.c }; }
       else if (back) { zone = 'side'; sideIdx = sideOn(); markHome(); return; }
       markCh(); return;
     }
+    if (lvActive()) { lvKey(k, back); return; }
     if (k === 'ArrowLeft') { if (chFoc.c % cols === 0) { zone = 'side'; sideIdx = sideOn(); markHome(); return; } chFoc.c--; }
     else if (k === 'ArrowRight') { if (chFoc.c + 1 < n) chFoc.c++; }
     else if (k === 'ArrowDown') { const b = chVert(1); if (b >= 0) chFoc.c = b; }
@@ -1538,6 +1627,177 @@
   let chQT = null;
   $('chQ').addEventListener('input', () => { chFoc = { r: -2, c: 0 }; renderCh(); clearTimeout(chQT); chQT = setTimeout(() => { if ($('chQ').value.trim().length >= 3) loadWeek(); }, 350); });
   $('chQ').addEventListener('focus', () => { if (homeView === 'channels') { zone = 'home'; chFoc = { r: -2, c: 0 }; markCh(); } });
+
+  // ================= OTSE-TV VAADE (kanalid | kava | pilt + info) =================
+  let lvList = [], lvSel = null, lvFoc = { col: 0, i: 0, p: 0 }, lvPs = [], lvTok = 0, lvT = null, lvHover = -1;
+  const lvWant = () => innerWidth >= 900 && store.get('chLay', 'lv') === 'lv';
+  function lvActive() { return homeOpen && homeView === 'channels' && chMode === 'ch' && zone !== 'full' && $('home').classList.contains('lvon'); }
+  function undock() { ['left', 'top', 'width', 'height'].forEach(k => { stage.style[k] = ''; }); }
+  const httpsU = (u) => location.protocol === 'https:' ? String(u).replace(/^http:/, 'https:') : u;
+  const lvLogo = (c) => c.logo ? `<img src="${esc(httpsU(c.logo))}" alt="" data-id="${esc(c.id || '')}" data-ini="${esc(c.name.slice(0, 3))}" onerror="logoAlt(this)">` : esc(c.name.slice(0, 3));
+  const lvRows = () => [...document.querySelectorAll('#lvCh .lvc')];
+  const isPlayingCh = (c) => !!(c && playing && !playing.vod && !playing.yt && playing.url === c.url);
+  function lvSize() {
+    const lv = $('lv'); $('hScroll').scrollTop = 0;
+    lv.style.height = Math.max(260, innerHeight - lv.getBoundingClientRect().top - 14) + 'px';
+  }
+  function renderLv(list) {
+    lvList = list;
+    if (!lvSel || !list.includes(lvSel)) lvSel = list.find(isPlayingCh) || list[0] || null;
+    const lockRow = chKey === '__all' && groups.some(g => g.locked);
+    $('lvCh').innerHTML = list.map((c, i) => `<div class="lvc${c === lvSel ? ' sel' : ''}${isPlayingCh(c) ? ' on' : ''}${badCh[c.id] ? ' bad' : ''}" data-i="${i}"><span class="nu">${c.i + 1}</span><span class="lg">${lvLogo(c)}</span><span class="nm">${esc(c.name)}</span>${favs.has(c.url) ? '<span class="fv">★</span>' : ''}</div>`).join('')
+      + (lockRow ? `<div class="lvc lock" data-lock="1"><span class="nu"></span><span class="lg">${LOCK}</span><span class="nm">Täiskasvanud<small>avamiseks sisesta kood</small></span></div>` : '')
+      + (list.length ? '' : '<p class="hempty" style="padding:20px">Kanaleid pole.</p>');
+    if (lvFoc.i >= lvRows().length) lvFoc.i = Math.max(0, lvRows().length - 1);
+    lvSize();
+    const r = lvRows()[list.indexOf(lvSel)];
+    if (r) $('lvCh').scrollTop = Math.max(0, r.offsetTop - $('lvCh').clientHeight / 3);
+    lvShow(lvSel, true);
+  }
+  // Tänane + homne kava: salvestused (arhiiv) + EPG
+  function lvMerge(c, a) {
+    const d0 = new Date(); d0.setHours(0, 0, 0, 0); const t0 = d0.getTime();
+    const base = (((a && a.ch) || {})[c.id] || []).filter(p => p[1] > t0);
+    const last = base.length ? base[base.length - 1][1] : 0;
+    const more = (epg[c.id] || []).filter(p => p[1] > t0 && p[0] >= last - 6e4 && !base.some(b => Math.abs(b[0] - p[0]) < 6e4));
+    return [...base, ...more].sort((x, y) => x[0] - y[0]).filter(p => p[0] < t0 + 36 * 36e5);
+  }
+  const lvCurIdx = () => { const now = Date.now(); const i = lvPs.findIndex(p => p[1] > now); return i < 0 ? Math.max(0, lvPs.length - 1) : i; };
+  async function lvShow(c, jump) {
+    lvSel = c; lvHover = -1;
+    lvRows().forEach((el, i) => el.classList.toggle('sel', lvList[i] === c && !!c));
+    if (!c) { $('lvPg').innerHTML = ''; $('lvInfo').innerHTML = ''; lvScreen(); return; }
+    const tok = ++lvTok;
+    lvPs = lvMerge(c, null);
+    lvDraw(jump); lvInfo(); lvScreen();
+    const a = await loadArchive(ymd(new Date()));
+    if (tok !== lvTok || lvSel !== c || !lvActive()) return;
+    lvPs = lvMerge(c, a);
+    const st = $('lvPg').scrollTop;
+    lvDraw(jump); if (!jump) $('lvPg').scrollTop = st;
+    lvInfo(); markCh();
+  }
+  const BELL = '<svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
+  function lvDraw(jump) {
+    const c = lvSel, now = Date.now();
+    let day = '', h = '';
+    lvPs.forEach((p, i) => {
+      const dl = dayShort(p[0]);
+      if (dl !== day) { day = dl; h += `<div class="lvday">${esc(dl)}</div>`; }
+      const past = p[1] <= now, nw = p[0] <= now && now < p[1], rem = !past && !nw && hasRem(c.id, p[0]);
+      const ic = past ? (p[5] ? '<span class="ic ok" title="Vaata algusest">▶</span>' : '<span class="ic"></span>')
+        : nw ? '<span class="ic" style="color:#ff6b6b" title="Otse">●</span>' : `<span class="ic${rem ? ' rem' : ''}" title="Meeldetuletus">${rem ? '🔔' : BELL}</span>`;
+      h += `<div class="lvp${past ? ' past' : ''}${nw ? ' now' : ''}" data-p="${i}"><span class="tm">${hhmm(p[0])}</span><span class="tt">${esc(p[2])}${nw ? `<span class="pb"><i style="width:${Math.round((now - p[0]) / (p[1] - p[0]) * 100)}%"></i></span>` : ''}</span>${ic}</div>`;
+    });
+    $('lvPg').innerHTML = h || '<p class="hempty" style="padding:20px">Selle kanali kava pole.</p>';
+    if (jump) {
+      const el = $('lvPg').querySelector(`.lvp[data-p="${lvCurIdx()}"]`);
+      if (el) { const pv = el.previousElementSibling; $('lvPg').scrollTop = Math.max(0, el.offsetTop - 34 - (pv && pv.classList.contains('lvp') ? pv.offsetHeight : 0)); }
+    }
+  }
+  function lvInfo() {
+    const c = lvSel; if (!c) return;
+    const now = Date.now();
+    const pi = lvHover >= 0 ? lvHover : (lvFoc.col === 1 && zone === 'home' && chFoc.r >= 0) ? lvFoc.p : -1;
+    const p = lvPs[pi] || liveProg(c, now) || lvPs.find(x => x[1] > now) || null;
+    const pl = isPlayingCh(c);
+    const st = p ? (p[1] <= now ? (p[5] ? 'salvestus – vaata algusest' : 'möödunud') : p[0] <= now ? 'OTSE' : hasRem(c.id, p[0]) ? '🔔 meeldetuletus pandud' : '') : '';
+    $('lvInfo').innerHTML = `<div class="ih"><span class="lg">${lvLogo(c)}</span><h2>${esc(p ? p[2] : c.name)}</h2><span class="zb">${pl ? '<button data-stop="1" title="Peata"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>' : ''}<button data-z="-1" title="Eelmine kanal"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><button data-z="1" title="Järgmine kanal"><svg viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></button></span></div>`
+      + `<div class="im"><b>${esc(c.name)}</b>${p ? `<span>${esc(dayShort(p[0]))} ${hhmm(p[0])}–${hhmm(p[1])}</span>` : ''}${st ? `<span>${esc(st)}</span>` : ''}${pl ? '<span>▶ mängib</span>' : ''}</div>`
+      + (p && p[3] ? `<p>${esc(p[3])}</p>` : '');
+  }
+  function lvScreen() {
+    const c = lvSel, el = $('lvScr');
+    if (!c) { el.innerHTML = ''; el.style.backgroundImage = ''; return; }
+    const p = liveProg(c, Date.now());
+    el.style.backgroundImage = p && p[4] ? `url("${httpsU(p[4])}")` : '';
+    el.innerHTML = `${p && p[4] ? '' : `<span class="lgo">${lvLogo(c)}</span>`}<span class="big"><span><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></span></span>`;
+  }
+  function lvPlay(c) {
+    if (!c) return;
+    if (isPlayingCh(c) && stage.classList.contains('dock')) { enterFull(); showOsd(); return; }
+    play(c, false);
+    lvRows().forEach((el, i) => el.classList.toggle('on', lvList[i] === c));
+    lvInfo();
+    setTimeout(syncMini, 0);
+  }
+  function lvZap(d) {
+    if (!lvList.length) return;
+    const i = Math.max(0, Math.min(lvList.length - 1, lvList.indexOf(lvSel) + d));
+    lvFoc.i = i; lvShow(lvList[i], true); lvPlay(lvList[i]); markCh();
+  }
+  function lvProgAct(i) {
+    const p = lvPs[i], c = lvSel; if (!p || !c) return;
+    const now = Date.now();
+    if (p[0] <= now && now < p[1]) return lvPlay(c);
+    if (p[0] > now) { toggleRem(c, p); const st = $('lvPg').scrollTop; lvDraw(false); $('lvPg').scrollTop = st; lvInfo(); markCh(); return; }
+    progAct(c, p);
+  }
+  function lvMark() {
+    const into = (sc, el) => {
+      if (el.offsetTop < sc.scrollTop + 34) sc.scrollTop = Math.max(0, el.offsetTop - 40);
+      else if (el.offsetTop + el.offsetHeight > sc.scrollTop + sc.clientHeight) sc.scrollTop = el.offsetTop + el.offsetHeight - sc.clientHeight + 40;
+    };
+    if (lvFoc.col === 0) { const el = lvRows()[lvFoc.i]; if (el) { el.classList.add('foc'); into($('lvCh'), el); } }
+    else if (lvFoc.col === 1) { const el = $('lvPg').querySelector(`.lvp[data-p="${lvFoc.p}"]`); if (el) { el.classList.add('foc'); into($('lvPg'), el); } }
+    else { $('lvScr').classList.add('foc'); stage.classList.add('dfoc'); }
+  }
+  function lvKey(k, back) {
+    const n = lvRows().length;
+    const toTabs = () => { chFoc = { r: -1, c: Math.max(0, curTabRaw()) }; };
+    const pre = () => { clearTimeout(lvT); const c = lvList[lvFoc.i]; if (c && c !== lvSel) lvT = setTimeout(() => lvShow(c, true), 220); };
+    if (lvFoc.col === 0) {
+      if (k === 'ArrowDown') { if (lvFoc.i < n - 1) { lvFoc.i++; pre(); } }
+      else if (k === 'ArrowUp') { if (lvFoc.i > 0) { lvFoc.i--; pre(); } else toTabs(); }
+      else if (k === 'PageDown' || k === 'ChannelDown') { lvFoc.i = Math.min(n - 1, lvFoc.i + 8); pre(); }
+      else if (k === 'PageUp' || k === 'ChannelUp') { lvFoc.i = Math.max(0, lvFoc.i - 8); pre(); }
+      else if (k === 'ArrowRight') { clearTimeout(lvT); const c = lvList[lvFoc.i]; if (c && c !== lvSel) lvShow(c, true); if (lvPs.length) { lvFoc.col = 1; lvFoc.p = lvCurIdx(); } else lvFoc.col = 2; }
+      else if (k === 'ArrowLeft' || back) { zone = 'side'; sideIdx = sideOn(); markHome(); return; }
+      else if (k === 'Enter') {
+        const r = lvRows()[lvFoc.i]; if (!r) return;
+        if (r.dataset.lock) { openLock(); return; }
+        clearTimeout(lvT); const c = lvList[lvFoc.i]; if (c !== lvSel) lvShow(c, true); lvPlay(c);
+      }
+    } else if (lvFoc.col === 1) {
+      if (k === 'ArrowDown') lvFoc.p = Math.min(lvPs.length - 1, lvFoc.p + 1);
+      else if (k === 'ArrowUp') { if (lvFoc.p > 0) lvFoc.p--; else toTabs(); }
+      else if (k === 'ArrowLeft' || back) lvFoc.col = 0;
+      else if (k === 'ArrowRight') lvFoc.col = 2;
+      else if (k === 'Enter') { lvProgAct(lvFoc.p); return; }
+    } else {
+      if (k === 'ArrowLeft' || back) lvFoc.col = lvPs.length ? 1 : 0;
+      else if (k === 'ArrowUp' || k === 'ChannelUp') { lvZap(-1); return; }
+      else if (k === 'ArrowDown' || k === 'ChannelDown') { lvZap(1); return; }
+      else if (k === 'Enter') { lvPlay(lvSel); return; }
+    }
+    lvInfo(); markCh();
+  }
+  $('lvCh').addEventListener('click', (e) => {
+    const r = e.target.closest('.lvc'); if (!r) return;
+    if (r.dataset.lock) { openLock(); return; }
+    const c = lvList[+r.dataset.i]; if (!c) return;
+    zone = 'home'; chFoc = { r: 0, c: 0 }; lvFoc = { col: 0, i: +r.dataset.i, p: 0 };
+    if (c !== lvSel) lvShow(c, true);
+    lvPlay(c); markCh();
+  });
+  $('lvPg').addEventListener('click', (e) => {
+    const r = e.target.closest('.lvp'); if (!r) return;
+    zone = 'home'; chFoc = { r: 0, c: 0 }; lvFoc.col = 1; lvFoc.p = +r.dataset.p;
+    lvProgAct(+r.dataset.p); markCh();
+  });
+  $('lvPg').addEventListener('mouseover', (e) => { const r = e.target.closest('.lvp'); const i = r ? +r.dataset.p : -1; if (i !== lvHover) { lvHover = i; lvInfo(); } });
+  $('lvPg').addEventListener('mouseleave', () => { if (lvHover !== -1) { lvHover = -1; lvInfo(); } });
+  $('lvInfo').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.stop) { vposSave(); stopPlayer(); playing = null; stage.classList.remove('dock', 'mini'); undock(); renderCh(); return; }
+    lvZap(+b.dataset.z);
+  });
+  $('lvScr').addEventListener('click', () => lvPlay(lvSel));
+  $('chLay').addEventListener('click', () => { store.set('chLay', lvWant() ? 'grid' : 'lv'); chFoc = { r: -1, c: Math.max(0, curTabRaw()) }; renderCh(); });
+  addEventListener('resize', () => { if (homeView === 'channels' && homeOpen && chMode === 'ch' && zone !== 'full') { const was = $('home').classList.contains('lvon'); if (was !== (lvWant() && !$('chQ').value.trim())) renderCh(); else if (was) { lvSize(); syncMini(); } } });
+  if (window.ResizeObserver) new ResizeObserver(() => { if (stage.classList.contains('dock')) syncMini(); }).observe($('lvScr'));
+  video.addEventListener('playing', () => { if (homeOpen && zone !== 'full') syncMini(); });
+  setInterval(() => { if (lvActive() && lvSel) { const st = $('lvPg').scrollTop; lvDraw(false); $('lvPg').scrollTop = st; lvInfo(); markCh(); } }, 60000);
 
   // ================= AVALEHT =================
   let homeOpen = true, hFoc = { r: -1, c: 0 }, sideIdx = 0, heroList = [], heroIdx = 0, heroTimer = null, hRails = [];
@@ -1743,6 +2003,7 @@
     setZone(to || 'list');
   }
   function sideGo(v) {
+    setTimeout(syncMini, 0);
     $('home').classList.remove('jup');
     if (v === 'jupiter') { showJup(); return; }
     if (v === 'favs') { showFavs(); return; }

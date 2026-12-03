@@ -3500,7 +3500,9 @@
     s = String(s || '');
     const m = s.match(/\bS(\d{1,2})\s*[ .:-]?\s*E(\d{1,3})\b/i) || s.match(/(\d{1,2})\.\s*hooaeg\D{0,12}?(\d{1,3})\.\s*osa/i) ||
       s.match(/hooaeg\s*(\d{1,2})\D{0,12}?osa\s*(\d{1,3})/i) || s.match(/(?:Season|Series)\s*(\d{1,2})\D{0,6}?Episode\s*(\d{1,3})/i) ||
-      s.match(/\bsezon\D{0,3}(\d{1,2})\D{0,10}?seri\D{0,3}(\d{1,3})/i);
+      s.match(/\bsezon\D{0,3}(\d{1,2})\D{0,10}?seri\D{0,3}(\d{1,3})/i) ||
+      // Eesti kanalite kava: "Suure paugu teooria: Emalik võimekus (2/15)" = 2. hooaeg, 15. osa
+      s.match(/\((\d{1,2})\/(\d{1,4})\)/);
     return m ? [+m[1], +m[2]] : [0, 0];
   }
   const serInfo = {};                  // pealkiri → {show, eps} | null
@@ -3567,7 +3569,9 @@
     const th = img ? `<img class="pic" src="${esc(img)}" alt="" loading="lazy" data-c="${code || 'SARI'}" onerror="epPicFail(this)">` : r ? '' : `<span class="bigt">${code || 'SARI'}</span>`;
     const rt = e.rt || (r && r.e > r.s ? Math.round((r.e - r.s) / 6e4) : 0);
     const air = e.air ? e.air.split('-').reverse().join('.') : '';
-    const title = e.name || (r && r.t) || (u && u.p[2]) || code || x[1];
+    // Eestikeelne osa nimi kavast ("Sari: Osa nimi (2/15)"), muidu TVMaze nimi
+    const et = (t) => String(t || '').split(/:\s/).slice(1).join(': ').replace(/\s*\(\d+\/\d+\)\s*$/, '').trim();
+    const title = (r && et(r.t)) || (u && et(u.p[2])) || e.name || (r && r.t) || (u && u.p[2]) || code || x[1];
     const sub = [code || (r ? dayShort(r.s) + ' ' + hhmm(r.s) : ''), rt ? rt + ' min' : '', r ? '' : air].filter(Boolean).join(' · ');
     const d = (r && r.d) || e.d || '';
     return `<div class="card ep${r ? '' : ' na'}" data-se="${i}"><div class="th${img ? '' : ' nopic'}">${th}${r ? '<span class="pl"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>' : ''}${badge}${sv ? `<span class="pb"><i style="width:${Math.round(sv.pos / sv.dur * 100)}%"></i></span>` : ''}</div><div class="ct">${esc(title)}</div><div class="cs">${esc(sub)}</div>${d ? `<p class="cd">${esc(d)}</p>` : ''}</div>`;
@@ -3616,7 +3620,9 @@
     $('heroLogo').innerHTML = `<span class="jb" style="background:#a371f7;color:#fff">SARI</span>${rate ? `<span class="jb" style="background:#f5c518">${esc(rate)}</span>` : ''}<span class="cn">${esc(x[6])}</span>`;
     $('heroTitle').textContent = x[1];
     const yrs = sh && sh.prem ? sh.prem.slice(0, 4) + (sh.end ? (sh.end.slice(0, 4) !== sh.prem.slice(0, 4) ? '–' + sh.end.slice(0, 4) : '') : '–') : '';
-    const nrec = list.filter(e => e.rec).length + recs.filter(r => !list.some(e => e.rec === r)).length;
+    // Sama osa mitu kordust (nt 15:00 ja 20:00) = üks osa
+    const dup = (r) => r.sn && r.ep && list.some(e => e.sn === r.sn && e.ep === r.ep && e.rec);
+    const nrec = list.filter(e => e.rec).length + recs.filter(r => !list.some(e => e.rec === r) && !dup(r)).length;
     $('heroMeta').innerHTML = [sh && nrm(sh.name) !== nrm(x[1]) ? sh.name : '', yrs, sh ? sh.genres.slice(0, 3).join(', ') : '',
       seasons.length ? seasons.length + (seasons.length === 1 ? ' hooaeg' : ' hooaega') : '', nrec ? nrec + ' osa vaadatav' : 'praegu ei saa vaadata',
       ups.length ? `järgmine ${dayShort(ups[0].p[0])} ${hhmm(ups[0].p[0])}` : ''].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('');
@@ -3635,7 +3641,7 @@
       rails.push({ t: `Hooaeg ${sn}`, sub: `${se.length} osa${nr ? ` · ${nr} vaadatav` : ''}`, items: se.map(e => { serEps.push({ e }); return { h: epCard(e, serEps.length - 1) }; }) });
     }
     // Salvestused, mida ei õnnestunud hooaja/osaga siduda (või kui osade nimekirja pole)
-    const loose = recs.filter(r => !list.some(e => e.rec === r));
+    const loose = recs.filter(r => !list.some(e => e.rec === r) && !dup(r));
     if (loose.length) rails.push({ t: seasons.length ? 'Veel salvestusi' : 'Osad', sub: weekData ? 'vaata kohe' : 'laen…', items: loose.map(r => {
       const e = { sn: r.sn, ep: r.ep, name: '', rec: r }; serEps.push({ e }); return { h: epCard(e, serEps.length - 1) }; }) });
     if (ups.length) rails.push({ t: 'Tulemas telekanalis', sub: x[6], items: ups.slice(0, 20).map(u => {

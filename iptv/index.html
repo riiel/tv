@@ -72,8 +72,21 @@
   #stage.full .osd .t .ds{display:-webkit-box}
   .osd .t .seek{display:none;align-items:center;gap:12px;margin-top:10px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
   .osd.vod .t .seek{display:flex}
-  .osd .t .sb2{flex:1;min-width:260px;height:5px;border-radius:3px;background:rgba(240,246,252,.18);overflow:hidden;cursor:pointer}
-  .osd .t .sb2 i{display:block;height:100%;width:0;background:var(--accent)}
+  .osd .t .sb2{flex:1;min-width:260px;height:5px;border-radius:3px;background:rgba(240,246,252,.18);cursor:pointer;position:relative;transition:height .12s;touch-action:none}
+  .osd .t .sb2::before{content:'';position:absolute;left:0;right:0;top:-12px;bottom:-12px}
+  .osd .t .sb2:hover,.osd .t .sb2.drag,.osd .t .sb2.kb{height:8px}
+  .osd .t .sb2 i{display:block;height:100%;width:0;background:var(--accent);border-radius:3px;position:relative;pointer-events:none}
+  .osd .t .sb2 i::after{content:'';position:absolute;right:-7px;top:50%;width:14px;height:14px;border-radius:50%;background:#fff;transform:translateY(-50%) scale(0);transition:transform .12s}
+  .osd .t .sb2:hover i::after,.osd .t .sb2.drag i::after,.osd .t .sb2.kb i::after{transform:translateY(-50%) scale(1)}
+  .osd .t .sb2 .skh{position:absolute;top:0;bottom:0;left:0;width:2px;background:#fff;display:none;pointer-events:none}
+  .osd .t .sb2:hover .skh{display:block}
+  .sktip{position:absolute;bottom:20px;left:0;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:6}
+  .sktip.on{display:flex}
+  #stage .sktip video{display:none;width:min(256px,42vw);height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#000;border:2px solid rgba(240,246,252,.85);box-shadow:0 10px 28px rgba(0,0,0,.65);transition:opacity .15s}
+  #stage .sktip.img video{display:block}
+  #stage .sktip.ld video{opacity:.5}
+  .osd .t .sktip .tt{color:#fff;font-weight:700;font-size:15px;background:rgba(0,0,0,.8);padding:3px 9px;border-radius:6px;white-space:nowrap}
+  .osd .t .sktip .tt .dl{color:var(--accent);font-size:13px;margin-left:6px}
   .osd .t small{display:block;color:var(--muted);font-size:14px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ch.playing .nm{color:var(--accent)}
   .ch:hover{background:var(--panel2)}
@@ -651,7 +664,7 @@
         <button class="mb" id="miniClose" title="Lõpeta"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
       <div class="osd" id="osd">
         <div class="logo" id="osdLogo"></div>
-        <div class="t"><b id="osdName"></b><span id="osdSub"></span><em id="osdNow"></em><span class="ds" id="osdDesc"></span><small id="osdNext"></small><span class="seek" id="osdSeek"><span id="skCur">0:00</span><span class="sb2"><i id="skBar"></i></span><span id="skDur">0:00</span></span></div>
+        <div class="t"><b id="osdName"></b><span id="osdSub"></span><em id="osdNow"></em><span class="ds" id="osdDesc"></span><small id="osdNext"></small><span class="seek" id="osdSeek"><span id="skCur">0:00</span><span class="sb2" id="skB"><i id="skBar"></i><span class="skh" id="skH"></span><span class="sktip" id="skTip"><video id="skPv" muted playsinline preload="none" disablepictureinpicture disableremoteplayback></video><span class="tt" id="skTT"></span></span></span><span id="skDur">0:00</span></span></div>
         <div class="ctrls" id="ctrls">
           <button class="cb" data-a="prev" title="Eelmine kanal"><svg viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></svg></button>
           <button class="cb" data-a="play" id="bPlay" title="Paus / mängi"></button>
@@ -1002,7 +1015,11 @@
     return out;
   }
 
+  // kerimisriba eelvaate olek (vt „Kerimisriba eelvaade”)
+  let skSrc = null, pvH = null, pvFor = '', pvT = 0, pvTimer = 0;
+  const pvV = $('skPv'), skTip = $('skTip');
   function stopPlayer() {
+    skSrc = null; pvKill();
     if (stage.classList.contains('ytm')) { stage.classList.remove('ytm', 'vodm'); $('ytf').src = 'about:blank'; }
     if (hls) { hls.destroy(); hls = null; }
     if (ts) { try { ts.destroy(); } catch {} ts = null; }
@@ -1135,7 +1152,7 @@
     return new Promise(async (resolve) => {
       stopPlayer();
       let done = false;
-      const finish = (v, why) => { if (done) return; done = true; clearTimeout(t); video.onplaying = null; video.onerror = null; if (!v) playErrs.push((/\/api\/iptv\?f=stream/.test(cand.src) ? 'proxy: ' : 'otse: ') + (why || '?')); resolve(v); };
+      const finish = (v, why) => { if (done) return; done = true; if (v) skSrc = cand; clearTimeout(t); video.onplaying = null; video.onerror = null; if (!v) playErrs.push((/\/api\/iptv\?f=stream/.test(cand.src) ? 'proxy: ' : 'otse: ') + (why || '?')); resolve(v); };
       const t = setTimeout(() => finish(false, 'aeg läbi'), 15000);
       video.onplaying = () => finish(true);
       video.onerror = () => finish(false, 'pilt ' + (video.error ? video.error.code + (video.error.message ? ' ' + video.error.message.slice(0, 60) : '') : ''));
@@ -1297,25 +1314,106 @@
   const cbs = () => [...document.querySelectorAll('#ctrls .cb')].filter(b => b.style.display !== 'none' && getComputedStyle(b).display !== 'none');
   // Salvestuse kerimine
   const tfmt = (x) => { x = Math.max(0, Math.floor(x || 0)); const h = Math.floor(x / 3600), m = Math.floor(x / 60) % 60, s2 = x % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s2).padStart(2, '0'); };
+  // Nuppudega kerimine koguneb: iga vajutus liigutab sihtkohta, eelvaade näitab kaadrit, hüpe tehakse pärast lühikest pausi
+  let skPend = null, skPendT = 0, skDrag = null;
   function seekBy(sec) {
     if (!isFinite(video.duration)) return;
-    video.currentTime = Math.max(0, Math.min(video.duration - 1, video.currentTime + sec));
+    const d = video.duration;
+    skPend = Math.max(0, Math.min(d - 1, (skPend != null ? skPend : video.currentTime) + sec));
     showOsd(); syncSeek();
+    clearTimeout(skPendT);
+    if (!skSrc || APP) { video.currentTime = skPend; skPend = null; syncSeek(); return; }
+    $('skB').classList.add('kb'); skTipAt(skPend, true);
+    skPendT = setTimeout(skCommit, 900);
+  }
+  function skCommit() {
+    clearTimeout(skPendT);
+    if (skPend != null && isFinite(video.duration)) video.currentTime = skPend;
+    skPend = null; $('skB').classList.remove('kb'); skTipHide(); syncSeek();
   }
   function syncSeek() {
     const vod = !!(playing && playing.vod);
     $('osd').classList.toggle('vod', vod);
     if (!vod) return;
     const d = isFinite(video.duration) ? video.duration : 0;
-    $('skCur').textContent = tfmt(video.currentTime);
+    const t = skDrag != null ? skDrag : skPend != null ? skPend : video.currentTime;
+    $('skCur').textContent = tfmt(t);
     $('skDur').textContent = tfmt(d);
-    $('skBar').style.width = d ? (video.currentTime / d * 100) + '%' : '0';
+    $('skBar').style.width = d ? (t / d * 100) + '%' : '0';
   }
   video.addEventListener('timeupdate', () => { if (osdVisible()) syncSeek(); });
-  document.addEventListener('click', (e) => {
-    const b = e.target.closest('.sb2'); if (!b || !isFinite(video.duration)) return;
-    const r = b.getBoundingClientRect(); video.currentTime = (e.clientX - r.left) / r.width * video.duration; syncSeek();
-  });
+
+  // Kerimisriba eelvaade: teine, hääletu ja madalaima kvaliteediga pleier näitab kaadrit sealt, kuhu hiir või nupp osutab
+  function pvKill() {
+    clearTimeout(pvTimer);
+    if (pvH) { try { pvH.destroy(); } catch {} pvH = null; }
+    if (pvFor) { pvV.removeAttribute('src'); try { pvV.load(); } catch {} }
+    pvFor = ''; skTip.classList.remove('img', 'ld');
+  }
+  function pvSeek(t) {
+    if (!skSrc || APP || skSrc.k === 'ts') return;
+    clearTimeout(pvTimer);
+    pvTimer = setTimeout(() => {
+      if (!skSrc) return;
+      pvT = t;
+      if (pvFor !== skSrc.src) {
+        pvKill(); pvFor = skSrc.src;
+        if (skSrc.k === 'hls' && window.Hls && Hls.isSupported()) {
+          pvH = new Hls({ startLevel: 0, startPosition: t, maxBufferLength: 2, maxMaxBufferLength: 4, maxBufferSize: 4e6, backBufferLength: 0, capLevelOnFPSDrop: false });
+          pvH.on(Hls.Events.MANIFEST_PARSED, (_, m) => { try { const lv = m.levels || pvH.levels || []; let i = lv.findIndex(l => (l.height || 0) >= 180); if (i < 0) i = 0; pvH.currentLevel = i; } catch {} });
+          pvH.on(Hls.Events.ERROR, (_, e) => { if (e.fatal) { const f = pvFor; pvKill(); pvFor = f; } });
+          pvH.loadSource(skSrc.src); pvH.attachMedia(pvV);
+        } else { pvV.preload = 'metadata'; pvV.src = skSrc.src; }
+        skTip.classList.add('ld');
+        pvV.addEventListener('loadedmetadata', () => { if (Math.abs(pvV.currentTime - pvT) > 1) pvV.currentTime = pvT; }, { once: true });
+        return;
+      }
+      if (pvV.readyState >= 1) { skTip.classList.add('ld'); pvV.currentTime = t; }
+    }, 110);
+  }
+  pvV.addEventListener('seeked', () => { if (Math.abs(pvV.currentTime - pvT) < 3) skTip.classList.remove('ld'); skTip.classList.add('img'); });
+  pvV.addEventListener('loadeddata', () => { skTip.classList.add('img'); if (Math.abs(pvV.currentTime - pvT) < 3) skTip.classList.remove('ld'); });
+  function skTipAt(t, kb) {
+    const d = video.duration; if (!isFinite(d) || !d) return;
+    const b = $('skB'), r = b.getBoundingClientRect(), f = Math.max(0, Math.min(1, t / d));
+    const half = Math.min(256, innerWidth * .42) / 2 + 28;
+    const cx = Math.max(half, Math.min(innerWidth - half, r.left + f * r.width));
+    skTip.style.left = (cx - r.left) + 'px';
+    $('skH').style.left = (f * 100) + '%';
+    const dl = t - video.currentTime, ad = Math.abs(dl);
+    $('skTT').innerHTML = tfmt(t) + (kb || skDrag != null ? (ad >= 1 ? `<span class="dl">${dl < 0 ? '−' : '+'}${tfmt(ad)}</span>` : '') : '');
+    skTip.classList.add('on');
+    pvSeek(t);
+  }
+  function skTipHide() { skTip.classList.remove('on'); clearTimeout(pvTimer); }
+  {
+    const b = $('skB');
+    const at = (e) => { const r = b.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * video.duration; };
+    b.addEventListener('pointermove', (e) => {
+      if (!isFinite(video.duration)) return;
+      if (skDrag != null) { skDrag = at(e); syncSeek(); }
+      if (e.pointerType === 'mouse' || skDrag != null) skTipAt(skDrag != null ? skDrag : at(e));
+      if (zone === 'full') showOsd();
+    });
+    b.addEventListener('pointerleave', () => { if (skDrag == null && skPend == null) skTipHide(); });
+    b.addEventListener('pointerdown', (e) => {
+      if (!isFinite(video.duration) || e.button > 0) return;
+      e.preventDefault(); e.stopPropagation();
+      if (skPend != null) { clearTimeout(skPendT); skPend = null; b.classList.remove('kb'); }
+      try { b.setPointerCapture(e.pointerId); } catch {}
+      skDrag = at(e); b.classList.add('drag'); syncSeek(); skTipAt(skDrag);
+    });
+    const end = (e, ok) => {
+      if (skDrag == null) return;
+      const t = skDrag; skDrag = null; b.classList.remove('drag');
+      if (ok) video.currentTime = Math.max(0, Math.min(video.duration - 1, t));
+      if (e.pointerType !== 'mouse') skTipHide();
+      syncSeek();
+    };
+    b.addEventListener('pointerup', (e) => end(e, true));
+    b.addEventListener('pointercancel', (e) => end(e, false));
+    b.addEventListener('click', (e) => e.stopPropagation());
+  }
   function syncCtrls() {
     syncSeek();
     const vod = !!(playing && playing.vod);
@@ -1469,8 +1567,9 @@
     }
     if (zone === 'full') {
       const vod = !!(playing && playing.vod);
-      if (vod && (k === 'ArrowUp' || k === 'ArrowDown') && !osdVisible()) { e.preventDefault(); seekBy(k === 'ArrowUp' ? 300 : -300); }
-      else if (vod && (k === 'ArrowLeft' || k === 'ArrowRight') && !osdVisible()) { e.preventDefault(); seekBy(k === 'ArrowLeft' ? -30 : 30); }
+      const kSeek = !osdVisible() || skPend != null;   // kerimise ajal jätkavad nooled kerimist (sihtkoht koguneb)
+      if (vod && (k === 'ArrowUp' || k === 'ArrowDown') && kSeek) { e.preventDefault(); seekBy(k === 'ArrowUp' ? 300 : -300); }
+      else if (vod && (k === 'ArrowLeft' || k === 'ArrowRight') && kSeek) { e.preventDefault(); seekBy(k === 'ArrowLeft' ? -30 : 30); }
       else if (vod && (k === 'MediaFastForward' || k === 'MediaRewind')) { e.preventDefault(); seekBy(k === 'MediaRewind' ? -30 : 30); }
       else if (vod && (k === 'ArrowUp' || k === 'ArrowDown')) { e.preventDefault(); showOsd(); }
       else if (k === 'ArrowUp' || k === 'ChannelUp' || k === 'PageUp') { e.preventDefault(); zap(-1); }

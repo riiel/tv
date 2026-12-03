@@ -2820,9 +2820,10 @@
       if (lv.length > 1) {
         it.push({ h: 'Kvaliteet' });
         const auto = hls.autoLevelEnabled, cur = hls.currentLevel;
-        it.push({ t: 'Automaatne' + (auto && lv[cur] && lv[cur].height ? ` (praegu ${lv[cur].height}p)` : ''), on: auto, f: () => { hls.currentLevel = -1; store.set('q', 0); } });
-        lv.map((l, i) => ({ l, i })).sort((a, b) => (b.l.height || 0) - (a.l.height || 0) || (b.l.bitrate || 0) - (a.l.bitrate || 0))
-          .forEach(({ l, i }) => it.push({ t: (l.height ? l.height + 'p' : 'Rada ' + (i + 1)) + (l.bitrate ? ` · ${(l.bitrate / 1e6).toFixed(1)} Mbit/s` : ''), on: !auto && cur === i, f: () => { hls.currentLevel = i; store.set('q', l.height || 0); } }));
+        const srt = lv.map((l, i) => ({ l, i })).sort((a, b) => (b.l.height || 0) - (a.l.height || 0) || (b.l.bitrate || 0) - (a.l.bitrate || 0));
+        // Kõrgeim = "parim" (q 0) – kehtib igal videol, ka kui seal on veel parem kvaliteet; madalam = selle kõrguse lagi; Automaatne = 'auto'
+        srt.forEach(({ l, i }, k) => it.push({ t: (l.height ? l.height + 'p' : 'Rada ' + (i + 1)) + (l.bitrate ? ` · ${(l.bitrate / 1e6).toFixed(1)} Mbit/s` : '') + (k === 0 ? ' · parim' : ''), on: !auto && cur === i, f: () => { hls.currentLevel = i; store.set('q', k === 0 ? 0 : (l.height || 0)); } }));
+        it.push({ t: 'Automaatne (vastavalt internetile)' + (auto && lv[cur] && lv[cur].height ? ` – praegu ${lv[cur].height}p` : ''), on: auto, f: () => { hls.currentLevel = -1; store.set('q', 'auto'); } });
       }
       const at = hls.audioTracks || [];
       if (at.length > 1) {
@@ -2846,7 +2847,7 @@
       }
     }
     if (!it.some(x => x.f)) it.push({ h: 'Valikud' }, { p: 'Sellel kanalil pole valitavat heli, subtiitreid ega kvaliteeti. Kui subtiitrid on pildi sisse põletatud, siis neid välja lülitada ei saa.' });
-    else it.push({ p: 'Valik jääb meelde ka teistel kanalitel.' });
+    else it.push({ p: 'Valik jääb meelde ka teistel kanalitel ja videotel. Vaikimisi alati parim kvaliteet.' });
     return it;
   }
   function renderTm() {
@@ -2871,11 +2872,13 @@
   }
   function applyPrefs() {
     if (!hls) return;
+    // Vaikimisi parim kvaliteet; 'auto' = hls.js valib ise; number = parim kuni selle kõrguseni
     const q = store.get('q', 0), lv = hls.levels || [];
-    if (q && lv.length > 1) {
-      let best = -1, bh = -1;
-      lv.forEach((l, i) => { const h = l.height || 0; if (h <= q && h > bh) { bh = h; best = i; } });
-      if (best >= 0) hls.currentLevel = best;
+    if (q !== 'auto' && lv.length > 1) {
+      let best = -1, bh = -1, bb = -1;
+      lv.forEach((l, i) => { const h = l.height || 0, b = l.bitrate || 0; if ((!q || h <= q) && (h > bh || (h === bh && b > bb))) { bh = h; bb = b; best = i; } });
+      if (best < 0) { let lh = 1e9; lv.forEach((l, i) => { if ((l.height || 0) < lh) { lh = l.height || 0; best = i; } }); }
+      if (best >= 0) { hls.startLevel = best; hls.currentLevel = best; }
     }
     applyAud(); applySub();
   }

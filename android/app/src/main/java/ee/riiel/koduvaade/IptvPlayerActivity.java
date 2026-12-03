@@ -567,8 +567,10 @@ public class IptvPlayerActivity extends Activity {
         b.setPreferredAudioLanguage(aud.isEmpty() ? null : aud);
         if ("off".equals(sub)) b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true);
         else { b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false); b.setPreferredTextLanguage(sub.isEmpty() ? null : sub); }
+        // Vaikimisi alati parim kvaliteet (q = 0); madalam valik = parim kuni selle kõrguseni
         int q = sp.getInt("q", 0);
         if (q > 0) b.setMaxVideoSize(Integer.MAX_VALUE, q); else b.clearVideoSizeConstraints();
+        b.setForceHighestSupportedBitrate(true);
         return b.build();
     }
     private static int trackCount(Tracks tr, int type) {
@@ -622,8 +624,13 @@ public class IptvPlayerActivity extends Activity {
         }
         int q = 0;
         for (TrackSelectionOverride o : p.overrides.values()) {
-            if (o.getType() == C.TRACK_TYPE_VIDEO && !o.trackIndices.isEmpty())
+            if (o.getType() == C.TRACK_TYPE_VIDEO && !o.trackIndices.isEmpty()) {
                 q = o.mediaTrackGroup.getFormat(o.trackIndices.get(0)).height;
+                // Kõrgeim valik = "parim" → 0, et ka paremaga videotel tuleks parim
+                int max = 0;
+                for (int k = 0; k < o.mediaTrackGroup.length; k++) max = Math.max(max, o.mediaTrackGroup.getFormat(k).height);
+                if (q >= max) q = 0;
+            }
         }
         prefs().edit().putString("aud", aud).putString("sub", sub).putInt("q", Math.max(0, q)).apply();
     }

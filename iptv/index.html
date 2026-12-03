@@ -148,6 +148,20 @@
   .hbtn.pri svg{stroke:#0d1117;fill:#0d1117}
   .hbtn.foc{outline:3px solid var(--accent);outline-offset:3px}
   .hdots{position:absolute;right:48px;bottom:60px;display:flex;gap:8px;z-index:2}
+  .hdots i{cursor:pointer}
+  .harr{display:none;position:absolute;top:50%;margin-top:-23px;z-index:3;width:46px;height:46px;border-radius:50%;border:1px solid rgba(240,246,252,.25);background:rgba(13,17,23,.6);color:#fff;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity .2s}
+  .harr svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .harr.l{left:4px} .harr.r{right:14px}
+  .harr:hover{background:rgba(13,17,23,.9);border-color:#58a6ff}
+  .hero.multi .harr{display:flex}
+  .hero.multi:hover .harr{opacity:1}
+  @media (hover:none){ .hero.multi .harr{opacity:.75} }
+  /* Jätka vaatamist: eemaldamise rist */
+  .rmx{position:absolute;top:8px;right:8px;z-index:4;width:32px;height:32px;border-radius:50%;border:0;background:rgba(13,17,23,.88);color:#fff;font-size:20px;line-height:32px;text-align:center;padding:0;cursor:pointer;opacity:0;transition:opacity .15s}
+  .card.cont:hover .rmx,.card.cont.foc .rmx{opacity:1}
+  .rmx:hover{background:#da3633}
+  .card.cont:hover .th .when,.card.cont.foc .th .when{opacity:0}
+  @media (hover:none){ .rmx{opacity:.85} .card.cont .th .when{display:none} }
   .hdots i{width:8px;height:8px;border-radius:4px;background:rgba(240,246,252,.3);transition:width .3s}
   .hdots i.on{width:26px;background:#f0f6fc}
   .rails{padding:8px 0 60px}
@@ -426,6 +440,7 @@
   .toast .tb button{padding:8px 14px;border-radius:9px;border:1px solid rgba(240,246,252,.18);background:rgba(240,246,252,.06);color:var(--text);font-size:14px;cursor:pointer;white-space:nowrap}
   .toast .tb button.pri{background:var(--accent);border-color:var(--accent);color:#0d1117;font-weight:700}
   .toast .tb button.pri::after{content:'  OK';font-size:11px;opacity:.7}
+  .toast.nk .tb button.pri::after{content:none}
   .card .th .when.live{background:#da3633;color:#fff}
   .card .th .when.rec{color:var(--accent)}
   /* Lemmikud */
@@ -692,6 +707,7 @@
         <div class="hbtns"><button class="hbtn pri" id="heroPlay"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Vaata otse</button><button class="hbtn" id="heroGuide"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Telekava</button><button class="hbtn fav" id="heroFav" style="display:none"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.2-8.6C1.2 8.3 3 4.8 6.4 4.5c2-.2 3.9.9 5.6 2.9 1.7-2 3.6-3.1 5.6-2.9 3.4.3 5.2 3.8 3.6 6.9C19 15.6 12 20 12 20z"/></svg>Lemmikutesse</button></div>
       </div>
       <div class="hdots" id="heroDots"></div>
+      <button class="harr l" id="heroPrev" aria-label="Eelmine"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><button class="harr r" id="heroNext" aria-label="Järgmine"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
     </section>
     <div class="rails" id="rails"></div>
     </div>
@@ -1953,7 +1969,8 @@
     const hist = store.get('hist', []).map(u => byUrl.get(u)).filter(Boolean);
     const byId = new Map(ok.map(c => [c.id, c]));
     const vl = vpos.map(v => ({ v, c: /^(jup|mov|dlf|ser):/.test(v.id) ? JUPC : byId.get(v.id) })).filter(x => x.c);
-    if (vl.length || hist.length) rails.push({ t: 'Jätka vaatamist', items: [...vl.map(x => ({ c: x.c, h: vodCard(x.v, x.c) })), ...live(hist)] });
+    const rmx = (h, key) => h.replace(/^<div class="card/, '<div class="card cont').replace(/(<div class="th[^"]*">)/, `$1<button class="rmx" data-rm="${esc(key)}" title="Eemalda jätka vaatamisest" aria-label="Eemalda">×</button>`);
+    if (vl.length || hist.length) rails.push({ t: 'Jätka vaatamist', cont: 1, items: [...vl.map(x => ({ c: x.c, h: rmx(vodCard(x.v, x.c), 'vod:' + x.v.k) })), ...hist.map(c => ({ c, h: rmx(cardHtml(c, liveProg(c, now), {}), 'hist:' + c.url) }))] });
     // Hetkel eetris: lemmikud, siis Eesti ja teised kanalid – praegused saated piltidega eespool
     {
       const pr = (c) => favs.has(c.url) ? 0 : c.group === 'Eesti' ? 1 : ['Sport', 'Filmid', 'Sarjad'].includes(c.group) ? 2 : 3;
@@ -2002,7 +2019,7 @@
     if (homeView === 'jupiter') { renderJup(); return; }
     if (homeView === 'favs') { renderFavs(); return; }
     if (homeView === 'jdet') { renderJdet(); return; }
-    $('heroPlay').lastChild.textContent = 'Vaata otse'; $('heroGuide').innerHTML = CAL.replace(' style="width:16px;height:16px"', '') + 'Telekava';
+    
     // Taustal värskendamine ei tohi lehte üles kerida ega ridu algusesse viia
     const sc = $('hScroll'), keepTop = sc.scrollTop, keepX = {};
     document.querySelectorAll('#rails .rail').forEach(sec => { const h = sec.querySelector('h2'), tr = sec.querySelector('.rtrack'); if (h && tr) keepX[h.textContent] = tr.scrollLeft; });
@@ -2013,12 +2030,15 @@
     const ok = channels.filter(c => !ADULT.test(c.group));
     const rank = (c) => (favs.has(c.url) ? 0 : ['Eesti', 'Sport', 'Filmid'].includes(c.group) ? 1 : 2);
     // Esimesena: praegu käivad spordiülekanded (sinu tiimid kõige ees), siis muud saated piltidega
-    const sportNow = sportRail(ok, now).filter(it => !it.soon).slice(0, 4).map(it => ({ c: it.c, p: it.p, sport: it.star || 'Sport' }));
+    const hm = heroMovies();
+    const sportNow = hm.length ? [] : sportRail(ok, now).filter(it => !it.soon).slice(0, 4).map(it => ({ c: it.c, p: it.p, sport: it.star || 'Sport' }));
     const seenC = new Set(sportNow.map(x => x.c.id));
     heroList = sportNow.concat(ok.filter(c => !seenC.has(c.id)).map(c => ({ c, p: liveProg(c, now) })).filter(x => x.p && x.p[4] && x.p[1] - x.p[0] >= 25 * 6e4)
       .sort((a, b) => rank(a.c) - rank(b.c)).slice(0, 7 - sportNow.length));
+    if (hm.length) heroList = hm;
+    else if (!movData) loadMovies();
     if (!heroList.length) heroList = ok.slice(0, 5).map(c => ({ c, p: liveProg(c, now) }));
-    heroIdx = Math.min(heroIdx, heroList.length - 1);
+    heroIdx = Math.max(0, Math.min(heroIdx, heroList.length - 1));
     showHero();
     clearInterval(heroTimer);
     // Vahetub ise iga 9 s; ei vaheta ainult siis, kui oled puldiga hetk tagasi hero nupul või hiir on hero peal
@@ -2036,10 +2056,36 @@
   addEventListener('keydown', () => { lastKeyAt = Date.now(); }, true);
   $('hero').addEventListener('mouseenter', () => { heroHover = true; });
   $('hero').addEventListener('mouseleave', () => { heroHover = false; });
+  // Avalehe suur pilt: filmisoovitused (hea IMDb, uued), järjekord vahetub iga päev
+  function heroMovies() {
+    if (!movData || !movData.m.length) return [];
+    const now = Date.now(), day = Math.floor(now / 864e5);
+    const rnd = (i) => { const x = Math.sin(day * 9301 + i * 49297) * 233280; return x - Math.floor(x); };
+    return movData.m.filter(m => (m[6] || (m[12] || [])[0]) && m[7])
+      .map(m => ({ m, sc: (parseFloat(m[4]) || 5.5) + (m[11] > now - 3 * 864e5 ? 0.7 : 0) }))
+      .sort((a, b) => b.sc - a.sc).slice(0, 24)
+      .map((x, i) => ({ m: x.m, r: rnd(i) })).sort((a, b) => a.r - b.r).slice(0, 8).map(x => ({ mov: x.m }));
+  }
+  const INFO = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>';
   function showHero() {
     const h = heroList[heroIdx]; if (!h) return;
-    const { c, p } = h, now = Date.now();
     const bg = $('heroBg');
+    $('heroDots').innerHTML = heroList.map((_, i) => `<i class="${i === heroIdx ? 'on' : ''}"></i>`).join('');
+    if (h.mov) {
+      const m = h.mov, ims = [...new Set([m[6], ...(m[12] || []), m[5]].filter(Boolean))].slice(0, 2);
+      bg.className = 'bg'; bg.style.backgroundImage = ims.map(u => `url("${location.protocol === 'https:' ? u.replace(/^http:/, 'https:') : u}")`).join(', ');
+      $('heroLogo').innerHTML = `<span class="jb">FILM</span>${m[4] ? `<span class="jb" style="background:#f5c518">IMDb ${esc(m[4])}</span>` : ''}${m[9] ? `<span class="cn">${esc(m[9])}</span>` : ''}`;
+      $('heroTitle').textContent = m[1];
+      const sv = vposGet(m[0]);
+      $('heroMeta').innerHTML = [m[2], m[3] ? (m[3] >= 60 ? `${Math.floor(m[3] / 60)} t ${m[3] % 60} min` : `${m[3]} min`) : '', (m[8] || []).slice(0, 3).join(', '),
+        m[10] >= 0 ? (m[10] === 0 ? 'aegub täna' : `aegub ${m[10]} p`) : ''].filter(Boolean).map(t => `<span>${esc(String(t))}</span>`).join('');
+      $('heroDesc').textContent = m[7] || '';
+      $('heroPlay').lastChild.textContent = sv ? 'Jätka ' + tfmt(sv.pos) : 'Vaata';
+      $('heroGuide').innerHTML = INFO + 'Info';
+      return;
+    }
+    $('heroPlay').lastChild.textContent = 'Vaata otse'; $('heroGuide').innerHTML = CAL.replace(' style="width:16px;height:16px"', '') + 'Telekava';
+    const { c, p } = h, now = Date.now();
     const lg = c.logo ? (location.protocol === 'https:' ? c.logo.replace(/^http:/, 'https:') : c.logo) : '';
     if (p && p[4]) { bg.className = 'bg'; bg.style.backgroundImage = `url("${p[4]}")`; }
     else { bg.className = 'bg logo'; bg.style.backgroundImage = lg ? `url("${lg}")` : 'none'; }
@@ -2047,11 +2093,15 @@
     $('heroTitle').textContent = p ? p[2] : c.name;
     $('heroMeta').innerHTML = p ? `<span>${hhmm(p[0])}–${hhmm(p[1])}</span><span class="hbar"><i style="width:${Math.round((now - p[0]) / (p[1] - p[0]) * 100)}%"></i></span><span>${esc(c.group)}</span>` : esc(c.group);
     $('heroDesc').textContent = (p && p[3]) || '';
-    $('heroDots').innerHTML = heroList.map((_, i) => `<i class="${i === heroIdx ? 'on' : ''}"></i>`).join('');
   }
+  function heroGo(d) { if (heroList.length < 2) return; heroIdx = (heroIdx + d + heroList.length) % heroList.length; showHero(); }
+  $('heroPrev').addEventListener('click', (e) => { e.stopPropagation(); heroGo(-1); });
+  $('heroNext').addEventListener('click', (e) => { e.stopPropagation(); heroGo(1); });
+  $('heroDots').addEventListener('click', (e) => { const i = [...$('heroDots').children].indexOf(e.target); if (i >= 0 && homeView === 'home') { heroIdx = i; showHero(); } });
   function railEls(ri) { const t = document.querySelector(`.rtrack[data-r="${ri}"]`); return t ? [...t.children] : []; }
   function markHome(noScroll) {
     saveView();
+    $('hero').classList.toggle('multi', homeView === 'home' && heroList.length > 1);
     document.querySelectorAll('#home .foc').forEach(e => e.classList.remove('foc'));
     if (zone === 'side') { SB()[sideIdx] && SB()[sideIdx].classList.add('foc'); return; }
     if (zone !== 'home') return;
@@ -2088,7 +2138,7 @@
       else if (hFoc.r >= 0 && hFoc.c > 0) hFoc.c--;
       else { zone = 'side'; sideIdx = sideOn(); }
     } else if (k === 'ArrowRight') {
-      if (hFoc.r === -1) { if (hFoc.c < heroBtns().length - 1) hFoc.c++; else if (homeView === 'home') { heroIdx = (heroIdx + 1) % heroList.length; showHero(); } }
+      if (hFoc.r === -1) { if (hFoc.c < heroBtns().length - 1) hFoc.c++; else if (homeView === 'home') heroGo(1); }
       else hFoc.c = Math.min(railEls(hFoc.r).length - 1, hFoc.c + 1);
     } else if (k === 'ArrowDown') {
       if (hFoc.r < hRails.length - 1) { const x = curX(); hFoc.r++; hFoc.c = nearest(hFoc.r, x); }
@@ -2097,9 +2147,43 @@
       else if (hFoc.r === 0 && homeView !== 'jupiter' && homeView !== 'favs') { hFoc.r = -1; hFoc.c = 0; }
     } else if (k === 'Enter') {
       if (hFoc.r === -1) { const b = heroBtns()[hFoc.c]; if (b) b.click(); return; }
-      openCard(railEls(hFoc.r)[hFoc.c]); return;
+      const el = railEls(hFoc.r)[hFoc.c], rm = el && el.querySelector('.rmx');
+      if (rm) { lpDown(e, el, rm.dataset.rm); return; }
+      openCard(el); return;
+    } else if ((k === 'Delete' || k === 'ContextMenu') && hFoc.r >= 0) {
+      const el = railEls(hFoc.r)[hFoc.c], rm = el && el.querySelector('.rmx');
+      if (rm) contRemove(rm.dataset.rm);
+      return;
     }
     markHome();
+  }
+  // Jätka vaatamise kaart: lühike OK = vaata, pikk OK (hoia ~1 s) = eemalda
+  let lp = null;
+  function lpDown(e, el, key) {
+    if (e.repeat) { if (lp && !lp.done && Date.now() - lp.t >= 700) { lp.done = true; clearTimeout(lp.fb); contRemove(lp.key); } return; }
+    if (lp) clearTimeout(lp.fb);
+    lp = { el, key, t: Date.now(), done: false };
+    lp.fb = setTimeout(() => { if (lp && !lp.done) { lp.done = true; openCard(lp.el); } }, 1500);
+  }
+  addEventListener('keyup', (e) => {
+    if (e.key !== 'Enter' || !lp || lp.done) return;
+    lp.done = true; clearTimeout(lp.fb);
+    if (Date.now() - lp.t >= 700) contRemove(lp.key); else openCard(lp.el);
+  });
+  function contRemove(key) {
+    const pv = vpos.slice(), ph = store.get('hist', []);
+    let name = '';
+    if (key.startsWith('vod:')) { const k = key.slice(4), v = vpos.find(x => x.k === k); name = v ? v.t : ''; vpos = vpos.filter(x => x.k !== k); store.set('vpos', vpos); }
+    else if (key.startsWith('hist:')) { const u = key.slice(5), c = channels.find(x => x.url === u); name = c ? c.name : ''; store.set('hist', ph.filter(x => x !== u)); }
+    const redraw = () => {
+      if (!homeOpen || homeView !== 'home') return;
+      renderHome();
+      if (hFoc.r >= hRails.length) hFoc.r = hRails.length - 1;
+      if (hFoc.r >= 0) hFoc.c = Math.min(hFoc.c, Math.max(0, railEls(hFoc.r).length - 1));
+      markHome(true);
+    };
+    redraw();
+    toast({ small: 'Eemaldatud jätka vaatamisest', title: name, noKeys: 1, ms: 6000, btns: [{ t: 'Võta tagasi', f: () => { vpos = pv; store.set('vpos', vpos); store.set('hist', ph); redraw(); } }] });
   }
   // Rea vahetusel jää umbes samale kõrgusele ekraanil
   function curX() { const el = railEls(hFoc.r)[hFoc.c]; return el ? el.getBoundingClientRect().left : 0; }
@@ -2109,8 +2193,12 @@
     return best;
   }
   function playUrl(u) { const c = channels.find(x => x.url === u); if (c) { const ix = view.indexOf(c); if (ix >= 0) sel = ix; play(c, true); } }
-  function heroPlay() { if (homeView === 'jdet') { if (jdet && jdet.kind === 'ser') { if (jdet.best) serAct({ e: { rec: jdet.best, sn: jdet.best.sn, ep: jdet.best.ep, name: '' } }); else toast({ small: 'Sari', title: 'Ühtegi osa ei saa praegu vaadata', sub: 'Vaata allpool, millal järgmine osa tuleb', ms: 3500 }); } else if (jdet && jdet.kind === 'mov') playMovie(jdet.m); else if (jdet) playJup(jdet.id); return; } const h = heroList[heroIdx]; if (h) playUrl(h.c.url); }
-  function heroSecond() { if (homeView === 'jdet') sideGo(detFrom === 'favs' ? 'favs' : jdet && jdet.kind === 'mov' ? 'movies' : jdet && jdet.kind === 'ser' ? 'series' : 'jupiter'); else sideGo('guide'); }
+  function heroPlay() { if (homeView === 'jdet') { if (jdet && jdet.kind === 'ser') { if (jdet.best) serAct({ e: { rec: jdet.best, sn: jdet.best.sn, ep: jdet.best.ep, name: '' } }); else toast({ small: 'Sari', title: 'Ühtegi osa ei saa praegu vaadata', sub: 'Vaata allpool, millal järgmine osa tuleb', ms: 3500 }); } else if (jdet && jdet.kind === 'mov') playMovie(jdet.m); else if (jdet) playJup(jdet.id); return; } const h = heroList[heroIdx]; if (h) { if (h.mov) playMovie(h.mov); else playUrl(h.c.url); } }
+  function heroSecond() {
+    if (homeView === 'jdet') return sideGo(detFrom === 'favs' ? 'favs' : detFrom === 'home' ? 'home' : jdet && jdet.kind === 'mov' ? 'movies' : jdet && jdet.kind === 'ser' ? 'series' : 'jupiter');
+    const h = heroList[heroIdx];
+    if (h && h.mov) openMdet(h.mov); else sideGo('guide');
+  }
   const heroBtns = () => ['heroPlay', 'heroGuide', 'heroFav'].map($).filter(b => b.style.display !== 'none');
   $('heroFav').addEventListener('click', () => toggleVfav());
   function openHome() {
@@ -2142,6 +2230,8 @@
     sideGo(b.dataset.v);
   });
   $('rails').addEventListener('click', (e) => {
+    const x = e.target.closest('.rmx');
+    if (x) { e.stopPropagation(); contRemove(x.dataset.rm); return; }
     const a = e.target.closest('.rarr');
     if (a) { const tr = a.parentNode.querySelector('.rtrack'); tr.scrollBy({ left: (a.classList.contains('l') ? -1 : 1) * tr.clientWidth * 0.8, behavior: 'smooth' }); return; }
     const c = e.target.closest('.card'); if (c) openCard(c);
@@ -2486,6 +2576,7 @@
     $('toast').innerHTML = (c ? `<div class="tl">${lg}</div>` : '') +
       `<div class="tx">${o.small ? `<small>${esc(o.small)}</small>` : ''}<b>${esc(o.title || '')}</b>${o.sub ? `<span>${esc(o.sub)}</span>` : ''}</div>` +
       (o.btns ? `<div class="tb">${o.btns.map((b, i) => `<button data-i="${i}" class="${i === 0 ? 'pri' : ''}">${esc(b.t)}</button>`).join('')}</div>` : '');
+    $('toast').classList.toggle('nk', !!o.noKeys);
     $('toast').classList.add('show');
     clearTimeout(toastT); toastT = setTimeout(hideToast, o.ms || 3500);
   }
@@ -2494,8 +2585,9 @@
   $('toast').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) toastBtn(+b.dataset.i); });
   // Nuppudega teade püüab OK ja Tagasi kinni
   addEventListener('keydown', (e) => {
-    if (!toastO || !toastO.btns || !$('toast').classList.contains('show')) return;
+    if (!toastO || !toastO.btns || toastO.noKeys || !$('toast').classList.contains('show')) return;
     const k = e.key;
+    if (e.repeat) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (k === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); toastBtn(0); }
     else if (k === 'Escape' || k === 'Backspace' || k === 'GoBack' || k === 'BrowserBack') { e.preventDefault(); e.stopImmediatePropagation(); hideToast(); }
   }, true);

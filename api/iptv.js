@@ -14,8 +14,9 @@ import yt from './_iptv-yt.js';
 import series from './_iptv-series.js';
 import img from './_iptv-img.js';
 import eps from './_iptv-eps.js';
+import duo from './_iptv-duo.js';
 
-const H = { playlist, stream, epg, logos, archive, vod, jupiter, movies, delfi, health, yt, series, img, eps };
+const H = { playlist, stream, epg, logos, archive, vod, jupiter, movies, delfi, health, yt, series, img, eps, duo };
 
 export default function handler(req, res) {
   const h = H[req.query.f];

@@ -1,9 +1,0 @@
-name: probe
-on: workflow_dispatch
-jobs:
-  p:
-    runs-on: ubuntu-latest
-    steps:
-      - run: |
-          for s in 3 87; do echo "== $s"; curl -s -m 20 "https://iris-sunshinelive.loverad.io/flow.json?station=$s&offset=1&count=3" | jq -c '.result.entry[] | {airtime, duration, t: .song.entry[0].title, a: [.song.entry[0].artist.entry[]?.name], type}' ; curl -s -m 20 "https://iris-sunshinelive.loverad.io/flow.json?station=$s&offset=1&count=1" | jq -c 'del(.result.entry)' | head -c 600; echo; done
-          curl -sL -m 30 -A "Mozilla/5.0" https://www.sunshine-live.de/ | grep -oE '"(stationId|station_id|station)"\s*:\s*"?[0-9]+' | sort | uniq -c | head

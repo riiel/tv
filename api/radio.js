@@ -106,7 +106,9 @@ async function sunshineTitle(streamUrl, signal) {
   // Kui viimane teadaolev lugu on ammu lõppenud (nt reklaam, saade), ära näita vana nime
   const start = Date.parse(entry?.airtime || '');
   const dur = Number(entry?.duration) || 0;
-  if (Number.isFinite(start) && dur > 0 && Date.now() > start + (dur + 180) * 1000) return '';
+  // Saate (nt "DJs after Work") kestus on loveradis vaid mõni sekund: siis näita saadet kuni 4 h algusest
+  const maxAge = dur >= 60 ? (dur + 180) * 1000 : 4 * 3600 * 1000;
+  if (Number.isFinite(start) && Date.now() > start + maxAge) return '';
   const song = entry?.song?.entry?.[0];
   const title = String(song?.title || '').trim();
   const artists = (song?.artist?.entry || []).map(a => a?.name).filter(Boolean).join(', ');

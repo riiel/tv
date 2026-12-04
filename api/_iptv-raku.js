@@ -20,7 +20,7 @@ export default async function handler(req, res) {
     out.list = { st: l.st, n: ch.length, ex: ch.slice(0, 8).map(x => x.title), err: l.st !== 200 ? l.t : undefined };
     if (ch[0]) {
       const body = { audio_language: 'ENG', audio_quality: '2.0', classification_id: cls, content_id: ch[0].id, content_type: 'live_channels', device_serial: 'not implemented', player: 'web:HLS-NONE:NONE', strict_video_quality: false, subtitle_language: 'MIS', video_type: 'stream' };
-      const s2 = await j(`${G}/avod/streamings?classification_id=${cls}&device_identifier=web&locale=en&market_code=${m}`, { method: 'POST', body: JSON.stringify(body) });
+      const s2 = await j(`${G}/avod/streamings?classification_id=${cls}&device_identifier=web&device_stream_audio_quality=2.0&device_stream_hdr_type=NONE&device_stream_video_quality=FHD&disable_dash_legacy_packages=false&locale=en&market_code=${m}`, { method: 'POST', body: JSON.stringify(body) });
       const inf = s2.d && s2.d.data && s2.d.data.stream_infos && s2.d.data.stream_infos[0];
       out.stream = { st: s2.st, url: !!(inf && inf.url), drm: !!(inf && inf.license_url), host: inf && inf.url ? new URL(inf.url).host : undefined, err: inf ? undefined : s2.t };
       if (inf && inf.url) { const p = await fetch(inf.url, { headers: { 'User-Agent': H['User-Agent'] }, signal: AbortSignal.timeout(10000) }); out.pl = { st: p.status, cors: p.headers.get('access-control-allow-origin'), head: (await p.text()).slice(0, 120) }; }

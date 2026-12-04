@@ -64,6 +64,12 @@ export default async function handler(req, res) {
       } catch (e) { return asCh('kanal (nimekirjana ei vastanud)'); }
     }));
     await Promise.all(xinfo);
+    // Läti-Eesti korvpalliliiga (ESTLAT) kanalid: pealkiri 24sporti mängukavast (praegu käivad mängud + järgmised)
+    const est = extra.map((x, i) => ({ i, x })).filter(({ i, x }) => /estlat|lebl/i.test((x.name || '') + ' ' + x.url + ' ' + ((extraSt[i] || {}).title || '')));
+    if (est.length) {
+      const pl = await leblProgram();
+      if (pl.length) for (const { i } of est) { xepg['x:' + i] = pl; if (extraSt[i]) extraSt[i].title = pl.find(p => p[0] <= Date.now() && Date.now() < p[1])?.[2] || extraSt[i].title; }
+    }
     const have = new Set(ch.map(c => c[3]));
     for (const l of lists) for (const c of l) {
       if (have.has(c[3])) continue; have.add(c[3]);
@@ -119,4 +125,36 @@ async function pageInfo(u, depth = 0) {
     const t = (h.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)/i) || h.match(/<title[^>]*>([^<]+)/i) || [])[1];
     return t ? { name: dec(t).slice(0, 200), desc: '', s: now - 36e5, e: now + 3 * 36e5, img: '' } : null;
   } catch { return null; }
+}
+
+// 24sport.app avalik mängukava (Läti-Eesti korvpalliliiga). Aeg on Eesti/Läti kohalik.
+let leblCache = { t: 0, g: [] };
+const tzOff = (d) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Tallinn', timeZoneName: 'longOffset' }).formatToParts(d).find(x => x.type === 'timeZoneName'); const m = (p && p.value.match(/([+-])(\d\d):(\d\d)/)) || [0, '+', '02', '00']; return (m[1] === '-' ? -1 : 1) * (+m[2] * 60 + +m[3]); };
+async function leblProgram() {
+  const now = Date.now();
+  if (now - leblCache.t > 10 * 60e3) {
+    try {
+      const r = await fetch('https://24sport.app/api/v1/league-games?league_name=' + encodeURIComponent('Latvian Estonian Basketball League'),
+        { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0' }, signal: AbortSignal.timeout(8000) });
+      const j = r.ok ? await r.json() : null;
+      if (j && Array.isArray(j.games)) leblCache = { t: now, g: j.games };
+    } catch {}
+  }
+  const day = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Tallinn' });
+  const games = leblCache.g.map(g => {
+    if (!g.game_date || !g.game_time) return null;
+    const naive = Date.parse(g.game_date + 'T' + g.game_time + 'Z'); if (!isFinite(naive)) return null;
+    const s = naive - tzOff(new Date(naive)) * 60e3;
+    const sc = g.home_score != null && g.away_score != null ? ` (${g.home_score}:${g.away_score})` : '';
+    return { s, e: s + 2.25 * 36e5, t: `${g.home_team} – ${g.away_team}${sc}`, d: ['Läti-Eesti korvpalliliiga', g.venue].filter(Boolean).join(' · ') };
+  }).filter(g => g && (day(g.s) === day(now) || (g.s <= now && now < g.e))).sort((a, b) => a.s - b.s);
+  if (!games.length) return [];
+  // Ühele kanalile ei tea me, milline mäng just seal on → ajavahemikud, kus on näha kõik samal ajal käivad mängud
+  const cuts = [...new Set(games.flatMap(g => [g.s, g.e]))].sort((a, b) => a - b), out = [];
+  for (let k = 0; k < cuts.length - 1; k++) {
+    const a = cuts[k], b = cuts[k + 1], on = games.filter(g => g.s < b && g.e > a);
+    if (!on.length) continue;
+    out.push([a, b, on.map(g => g.t).join(' · '), (on.length > 1 ? on.length + ' mängu korraga – kanal näitab ühte neist. ' : '') + on[0].d, '']);
+  }
+  return out;
 }

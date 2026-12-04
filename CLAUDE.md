@@ -30,7 +30,7 @@ Kõigil kolmel lehel on üleval sama lehevahetaja **Koduvaade · Sport · IPTV**
 - Koduvaate ja spordilehe API-d: `calendar`, `elering`, `laketemp`, `market(s)`, `online`, `ovation`, `radio`, `solarwind`, `sport`.
 - Profiili sünkroonimine (`f=sync&p=<profiil>`, `api/_iptv-sync.js`): Jätka vaatamist, vaadatud osad ja lemmikud kõigis seadmetes, Upstash'is võtmega `iptv:sync:<profiil>`, ainult PIN-iga. Profiil on IPTV seadetes (vaikimisi „kodu”).
 - Rakuten TV tasuta kanalid (`f=raku`, `api/_iptv-raku.js`): nimekiri ja kava serverist; video aadressi annab Rakuten ainult Eesti aadressile ja brauserist ei luba (CORS), seepärast küsib selle Android-äpp ise (`IptvPlayerActivity.rakuOpen`). Veebis näidatakse neid ainult äpis.
-- Lisa-IPTV (kasutaja makstud teenus): Verceli muutuja `IPTV_EXTRA_M3U` (üks või mitu M3U linki) + valikuline `IPTV_EXTRA_NAME` (grupi eesliide, vaikimisi „Sport+”). `f=playlist` liidab need kanalid juurde; lingid ainult Vercelis, mitte koodis.
+- Lisa-IPTV (kasutaja makstud teenus): Verceli muutuja `IPTV_EXTRA_M3U` (üks või mitu M3U linki) + valikuline `IPTV_EXTRA_NAME` (grupi eesliide, vaikimisi „Sport+”). `f=playlist` liidab need kanalid juurde; lingid ainult Vercelis, mitte koodis. Veebimängija lehtedelt loetakse ülekande nimi (schema.org ld+json); ESTLAT/LEBL kanalitele tuleb kava 24sport.app avalikust mängukavast (`/api/v1/league-games`).
 - `vercel.json`: IPTV funktsiooni aeg 60 s; öine kanalite kontroll (cron 03:30 UTC).
 
 ## Android-äpp

@@ -14,13 +14,7 @@ export default async function handler(req, res) {
     const s = await j(`${G}/me/start?device_identifier=web&locale=en&market_code=${m}`);
     const d = s.d && s.d.data || {};
     out.start = { st: s.st, market: d.market && d.market.code, cls: d.market && d.market.classification && d.market.classification.id, err: s.st !== 200 ? s.t : undefined };
-    let cls = out.start.cls || req.query.c;
-    if (!cls) {   // vanusekategooria id turul: proovi läbi
-      const ids = Array.from({ length: 420 }, (_, i) => i + 1);
-      const rs = await Promise.all(ids.map(c => j(`${G}/live_channels?classification_id=${c}&device_identifier=web&locale=en&market_code=${m}&per_page=1`).then(r => [c, r.st]).catch(() => [c, 0])));
-      out.scan = rs.filter(([, st]) => st === 200).map(([c]) => c);
-      cls = out.scan[0] || 18;
-    }
+    const cls = +req.query.c || 156;   // Eesti turu vanusekategooria (leitud: 156, 160, 162, 163, 288)
     const l = await j(`${G}/live_channels?classification_id=${cls}&device_identifier=web&locale=en&market_code=${m}&per_page=100`);
     const ch = (l.d && l.d.data) || [];
     out.list = { st: l.st, n: ch.length, ex: ch.slice(0, 8).map(x => x.title), err: l.st !== 200 ? l.t : undefined };

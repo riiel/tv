@@ -1,45 +1,56 @@
-// Rakuten TV tasuta otsekanalid (FAST). /api/iptv?f=raku&dbg=1 → kontroll (ainult olekud, ei aadresse)
+// Rakuten TV tasuta otsekanalid (FAST), Eesti turg.
+// GET /api/iptv?f=raku → { ch: [[id, nimi, logo, žanr, klass]], epg: { 'raku:<id>': [[algus, lõpp, pealkiri, kirjeldus, pilt]] } }
+// Video aadressi annab Rakuten ainult Eesti aadressile – seda küsib Android-äpp ise (IptvPlayerActivity), mitte server.
 const G = 'https://gizmo.rakuten.tv/v3';
-const H = { Accept: 'application/json', 'Content-Type': 'application/json', Origin: 'https://www.rakuten.tv', Referer: 'https://www.rakuten.tv/', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36' };
-async function j(url, opt) {
-  const r = await fetch(url, Object.assign({ headers: H, signal: AbortSignal.timeout(12000) }, opt || {}));
+const MARKET = 'ee';
+const CLASSES = [288, 156, 160, 162, 163];   // Eesti turu vanusekategooriad (igaühes osa kanaleid)
+const H = { Accept: 'application/json', Origin: 'https://www.rakuten.tv', Referer: 'https://www.rakuten.tv/',
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36' };
+
+async function j(url) {
+  const r = await fetch(url, { headers: H, signal: AbortSignal.timeout(12000) });
   const t = await r.text(); let d = null; try { d = JSON.parse(t); } catch {}
-  return { st: r.status, d, t: t.slice(0, 240) };
+  return { st: r.status, d, t: t.slice(0, 300) };
 }
+const ms = (x) => { const t = Date.parse(x || ''); return isFinite(t) ? t : 0; };
+
+async function list(cls, from, to) {
+  const out = [];
+  for (let p = 1; p <= 6; p++) {
+    const q = `classification_id=${cls}&device_identifier=web&locale=en&market_code=${MARKET}&page=${p}&per_page=50` +
+      `&epg_starts_at=${encodeURIComponent(from)}&epg_ends_at=${encodeURIComponent(to)}`;
+    const l = await j(`${G}/live_channels?${q}`);
+    const d = (l.d && l.d.data) || [];
+    out.push(...d);
+    const pg = l.d && l.d.meta && l.d.meta.pagination;
+    if (!d.length || (pg && p >= pg.total_pages)) break;
+  }
+  return out;
+}
+
 export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 'no-store');
-  const out = {};
-  if (req.query.keys) {
-    const l = await j(`${G}/live_channels?classification_id=288&device_identifier=web&locale=en&market_code=ee&page=1&per_page=2`);
-    return res.status(200).json({ st: l.st, first: l.d && l.d.data && l.d.data[0], meta: l.d && l.d.meta });
+  if (req.query.dbg) {   // veaotsing: esimese kanali väljad
+    const l = await j(`${G}/live_channels?classification_id=288&device_identifier=web&locale=en&market_code=${MARKET}&page=1&per_page=1` +
+      `&epg_starts_at=${encodeURIComponent(new Date().toISOString())}&epg_ends_at=${encodeURIComponent(new Date(Date.now() + 4 * 36e5).toISOString())}`);
+    res.setHeader('Cache-Control', 'no-store');
+    const f = l.d && l.d.data && l.d.data[0];
+    return res.status(200).json({ st: l.st, keys: f ? Object.keys(f) : null, lp: f && (f.live_programs || []).slice(0, 2), err: f ? undefined : l.t });
   }
-  if (req.query.all) {   // kõik kanalid (nimi + žanr), kõik lehed
-    const cls = +req.query.c || 288, m2 = String(req.query.m || 'ee').replace(/[^a-z]/g, '').slice(0, 2), all = [];
-    for (let p = 1; p <= 8; p++) {
-      const l = await j(`${G}/live_channels?classification_id=${cls}&device_identifier=web&locale=en&market_code=${m2}&page=${p}&per_page=50`);
-      const d = (l.d && l.d.data) || [];
-      for (const x of d) all.push([x.title, ((x.genres || x.categories || [])[0] || {}).name || (x.live_channel_category && x.live_channel_category.name) || '', x.channel_number || '']);
-      if (d.length < 50) break;
-    }
-    res.setHeader('Cache-Control', 'public, s-maxage=3600');
-    return res.status(200).json({ n: all.length, ch: all });
+  const now = Date.now();
+  const from = new Date(now - 3 * 36e5).toISOString(), to = new Date(now + 12 * 36e5).toISOString();
+  const ch = [], epg = {}, seen = new Set();
+  const lists = await Promise.all(CLASSES.map(c => list(c, from, to).then(l => [c, l]).catch(() => [c, []])));
+  for (const [cls, l] of lists) for (const x of l) {
+    if (!x || !x.id || seen.has(x.id)) continue;
+    seen.add(x.id);
+    const im = x.images || {};
+    const tag = ((x.labels && x.labels.tags) || [])[0];
+    ch.push([x.id, x.title || x.id, im.artwork_negative || im.artwork || '', tag ? tag.name : '', cls]);
+    const lp = x.live_programs || [];
+    if (lp.length) epg['raku:' + x.id] = lp.map(p => [ms(p.starts_at), ms(p.ends_at), p.title || '', (p.short_plot || p.plot || p.description || '').slice(0, 400),
+      (p.images && (p.images.snapshot || p.images.artwork)) || '']).filter(p => p[0] && p[1] > now - 36e5).sort((a, b) => a[0] - b[0]);
   }
-  const m = String(req.query.m || 'ee').replace(/[^a-z]/g, '').slice(0, 2);
-  try {
-    const s = await j(`${G}/me/start?device_identifier=web&locale=en&market_code=${m}`);
-    const d = s.d && s.d.data || {};
-    out.start = { st: s.st, market: d.market && d.market.code, cls: d.market && d.market.classification && d.market.classification.id, err: s.st !== 200 ? s.t : undefined };
-    const cls = +req.query.c || 156;   // Eesti turu vanusekategooria (leitud: 156, 160, 162, 163, 288)
-    const l = await j(`${G}/live_channels?classification_id=${cls}&device_identifier=web&locale=en&market_code=${m}&page=1&per_page=50`);
-    const ch = (l.d && l.d.data) || [];
-    out.list = { st: l.st, n: ch.length, ex: ch.slice(0, 8).map(x => x.title), err: l.st !== 200 ? l.t : undefined };
-    if (ch[0]) {
-      const body = { audio_language: 'ENG', audio_quality: '2.0', classification_id: cls, content_id: ch[0].id, content_type: 'live_channels', device_serial: 'not implemented', player: 'web:HLS-NONE:NONE', strict_video_quality: false, subtitle_language: 'MIS', video_type: 'stream' };
-      const s2 = await j(`${G}/avod/streamings?classification_id=${cls}&device_identifier=web&device_stream_audio_quality=2.0&device_stream_hdr_type=NONE&device_stream_video_quality=FHD&disable_dash_legacy_packages=false&locale=en&market_code=${m}`, { method: 'POST', body: JSON.stringify(body) });
-      const inf = s2.d && s2.d.data && s2.d.data.stream_infos && s2.d.data.stream_infos[0];
-      out.stream = { st: s2.st, url: !!(inf && inf.url), drm: !!(inf && inf.license_url), host: inf && inf.url ? new URL(inf.url).host : undefined, err: inf ? undefined : s2.t };
-      if (inf && inf.url) { const p = await fetch(inf.url, { headers: { 'User-Agent': H['User-Agent'] }, signal: AbortSignal.timeout(10000) }); out.pl = { st: p.status, cors: p.headers.get('access-control-allow-origin'), head: (await p.text()).slice(0, 120) }; }
-    }
-  } catch (e) { out.err = String(e && e.message || e); }
-  return res.status(200).json(out);
+  if (!ch.length) return res.status(502).json({ error: 'upstream' });
+  res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=1800, stale-while-revalidate=3600');
+  return res.status(200).json({ ch, epg });
 }

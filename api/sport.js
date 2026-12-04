@@ -503,6 +503,49 @@ function wcqOdds(allGames, inGroup, nat) {
   };
 }
 
+// Kahe mänguga üleminekumäng (kodus ja võõrsil sama vastasega mõne päeva jooksul).
+// Väravad: Poissoni mudel. Vastane on B-liiga koondis, seega tugevam: kodus Eesti 1,0 – 1,35, võõrsil 0,7 – 1,75.
+// Kokkuvõttes viik → lisaaeg (30 min), siis penaltid 50/50.
+function playoffOdds(events) {
+  const ev = events.filter(e => e.date >= '2000');
+  let pair = null;
+  for (let i = 0; i < ev.length; i++) for (let j = i + 1; j < ev.length; j++) {
+    const [a1, b1] = ev[i].title.split(' – '), [a2, b2] = ev[j].title.split(' – ');
+    const days = (Date.parse(ev[j].date) - Date.parse(ev[i].date)) / 864e5;
+    if (a1 === b2 && b1 === a2 && days > 0 && days <= 7 && (a1 === 'Eesti' || b1 === 'Eesti') && !ev[j].score) pair = [ev[i], ev[j]];
+  }
+  if (!pair) return null;
+  const [g1, g2] = pair, opp = g1.title.split(' – ').find(n => n !== 'Eesti');
+  const lam = e => (e.title.startsWith('Eesti') ? [1.0, 1.35] : [0.7, 1.75]);   // [Eesti, vastane]
+  const pois = (l, k) => { let p = Math.exp(-l); for (let i = 1; i <= k; i++) p *= l / i; return p; };
+  const dist = ([le, lo]) => { const out = []; for (let x = 0; x <= 9; x++) for (let y = 0; y <= 9; y++) out.push([x - y, pois(le, x) * pois(lo, y)]); return out; };
+  const etWin = ([le, lo]) => { let w = 0, d = 0; for (const [df, p] of dist([le / 3, lo / 3])) { if (df > 0) w += p; else if (df === 0) d += p; } return w + d * 0.5; };
+  // Eesti tõenäosus edasi pääseda, kui pärast 1. mängu on vahe d (Eesti vaates)
+  const afterFirst = d => { let w = 0, tie = 0; for (const [df, p] of dist(lam(g2))) { const t = d + df; if (t > 0) w += p; else if (t === 0) tie += p; } return w + tie * etWin(lam(g2)); };
+  const pct = x => { const v = 100 * x; return v > 0 && v < 1 ? '<1%' : v > 99 && v < 100 ? '>99%' : `${Math.round(v)}%`; };
+  const need = d => d > 0 ? `Võõrsil võib kaotada kuni ${d - 1 ? d - 1 + ' väravaga' : '0 väravaga (viik piisab)'}${d - 1 ? '' : ''}; ${d}-väravaline kaotus viib lisaajale`
+    : d === 0 ? `Võõrsil on vaja võitu; viik viib lisaajale`
+    : `Võõrsil on vaja võitu vähemalt ${1 - d} väravaga; ${-d}-väravaline võit viib lisaajale`;
+  const fix = t => t.replace('kaotada kuni 0 väravaga (viik piisab)', 'mängida viiki');
+  let items, total;
+  if (g1.score) {
+    const [x, y] = g1.score.split(':').map(Number), d = g1.title.startsWith('Eesti') ? x - y : y - x;
+    total = afterFirst(d);
+    items = [{ label: `1. mäng ${g1.score}`, text: fix(need(d)), pct: pct(total) }];
+  } else {
+    let p = 0; const by = {};
+    for (const [df, q] of dist(lam(g1))) { const k = Math.max(-2, Math.min(2, df)); by[k] = (by[k] || 0) + q; p += q * afterFirst(df); }
+    total = p;
+    const L = { 2: 'Eesti võidab 2+ väravaga', 1: 'Eesti võidab 1 väravaga', 0: 'Viik', '-1': 'Eesti kaotab 1 väravaga', '-2': 'Eesti kaotab 2+ väravaga' };
+    items = [2, 1, 0, -1, -2].map(k => ({ label: `${L[k]} (${dm(g1.date)})`, text: fix(need(k)) + (k === 2 ? ' (kui vahe on suurem, võib kaotada rohkem)' : k === -2 ? ' (kui vahe on suurem, on vaja veel suuremat võitu)' : ''), pct: pct(afterFirst(k)), chance: pct(by[k]) }));
+  }
+  return {
+    title: `Üleminekumäng · Eesti – ${opp}`, est: pct(total), estText: 'tõenäosus, et Eesti tõuseb B-liigasse',
+    teams: [], games: [], scen: items,
+    note: `Kaks mängu, loeb kokkuvõte; viigi korral lisaaeg ja penaltid. Võitja mängib järgmises Rahvuste liigas B-liigas. Hinnang: ${opp} on B-liiga koondis ja tugevam (Poissoni mudel: Tallinnas oodatud väravad 1,0–1,35, võõrsil 0,7–1,75).`,
+  };
+}
+
 // ───────────────────────── Pärnu JK Vaprus (jalgpall.ee) ─────────────────────────
 
 const JP = 'https://jalgpall.ee';
@@ -677,6 +720,7 @@ async function koondis() {
         const c = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(m => strip(m[1]));
         if (c.length < 10 || !/^\d+$/.test(c[0])) continue;
         flag(c[1], (row.match(/<img[^>]*src="([^"]+)"/) || [])[1]);
+        if (Number(c[2]) === 0) continue;   // üleminekumängu vastane, kes alagrupis ei mänginud
         rows.push([Number(c[0]), c[1], Number(c[2]), Number(c[3]), Number(c[4]), Number(c[5]), signed(Number(c[8])), Number(c[9])]);
       }
       if (rows.some(r => r[1] === 'Eesti')) {
@@ -728,6 +772,7 @@ async function koondis() {
       ] };
     }
   }
+  try { const o = playoffOdds(events); if (o) panels['ejk-odds'] = o; } catch (_) { /* jääb välja */ }
   return { panels, summaries, logos, eventSets: [{ team: 'ejk', re: '.', events }] };
 }
 

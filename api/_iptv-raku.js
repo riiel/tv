@@ -9,6 +9,10 @@ async function j(url, opt) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const out = {};
+  if (req.query.keys) {
+    const l = await j(`${G}/live_channels?classification_id=288&device_identifier=web&locale=en&market_code=ee&page=1&per_page=2`);
+    return res.status(200).json({ st: l.st, first: l.d && l.d.data && l.d.data[0], meta: l.d && l.d.meta });
+  }
   if (req.query.all) {   // kõik kanalid (nimi + žanr), kõik lehed
     const cls = +req.query.c || 288, m2 = String(req.query.m || 'ee').replace(/[^a-z]/g, '').slice(0, 2), all = [];
     for (let p = 1; p <= 8; p++) {

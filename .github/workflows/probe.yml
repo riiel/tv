@@ -1,0 +1,7 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -s -m 30 "https://tv-riiel.vercel.app/api/radio?url=https%3A%2F%2Fstream.sunshine-live.de%2Flive%2Fmp3-192%2Fstream.sunshine-live.de%2F"

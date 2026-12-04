@@ -92,7 +92,12 @@ async function pageInfo(u, depth = 0) {
     const now = Date.now(), dec = (t) => String(t || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
     let ev = null;
     for (const m of h.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
-      let j; try { j = JSON.parse(m[1]); } catch { continue; }
+      let j; try { j = JSON.parse(m[1].trim()); } catch {
+        // vigane JSON (nt reavahetused tekstis): võta väljad otse tekstist
+        const f = (k) => { const x = m[1].match(new RegExp('"' + k + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"')); if (!x) return ''; try { return JSON.parse('"' + x[1].replace(/[\u0000-\u001f]/g, ' ') + '"'); } catch { return x[1]; } };
+        if (/Event/i.test(f('@type')) && f('name')) j = { '@type': f('@type'), name: f('name'), description: f('description'), startDate: f('startDate'), endDate: f('endDate') };
+        else continue;
+      }
       const all = [].concat(j, (j && j['@graph']) || []);
       ev = all.find(x => x && /Event/i.test([].concat(x['@type'] || '').join(' ')) && x.name);
       if (ev) break;

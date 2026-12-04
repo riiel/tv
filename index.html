@@ -295,6 +295,15 @@
       .wx-inner { grid-template-rows: minmax(150px, 1fr) auto; }
     }
 
+    /* --- VAATAJAD (infokast) --- */
+    .on-list { display: grid; gap: 8px; max-height: 60vh; overflow-y: auto; }
+    .on-row { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-soft); background: rgba(255,255,255,.03); }
+    .on-row.me { border-color: var(--line); background: rgba(255,255,255,.06); }
+    .on-flag { width: 34px; height: 24px; object-fit: cover; border-radius: 4px; box-shadow: 0 0 0 1px rgba(255,255,255,.15); display: block; }
+    .on-main { min-width: 0; } .on-main b { font-weight: 750; } .on-main small { color: var(--muted); font-size: 12.5px; }
+    .on-me { font-size: 11px; font-weight: 750; padding: 1px 8px; border-radius: 999px; background: var(--cyan); color: #001018; margin-left: 6px; }
+    .on-time { color: var(--muted); font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .on-empty { color: var(--muted); padding: 10px; }
     /* --- HELEDUS / ÖINE TUMENDUS --- */
     #dim-layer { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 9999; transition: opacity 3s ease; }
     .globe-modal-card.dim-card { width: min(520px, 94vw); height: auto; grid-template-rows: auto auto auto; gap: 14px; }
@@ -1166,10 +1175,10 @@
     <footer>
       <div id="ticker" class="ticker" aria-label="Turuinfo"><div id="ticker-track" class="ticker-track"><span class="tk"><span class="tk-name">Laen turuinfot…</span></span></div></div>
       <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;white-space:nowrap;">
-        <div class="theme-btn" title="Aktiivsed vaatajad hetkel lehel">
+        <button id="online-button" class="theme-btn" title="Kes hetkel lehel on">
           <span style="width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 10px #10b981;"></span>
           <span id="online-count">1 lehel</span>
-        </div>
+        </button>
         <button id="dim-button" class="theme-btn btn-ico" data-icon="sun" title="Ekraani heledus päeval ja öösel"><span>Heledus: <strong id="dim-name">100%</strong></span></button>
         <button id="theme-button" class="theme-btn">
           <span class="theme-dot"></span>
@@ -1177,6 +1186,16 @@
         </button>
       </div>
     </footer>
+  </div>
+
+  <div class="globe-modal-backdrop" id="online-modal" role="dialog" aria-modal="true" aria-label="Hetkel lehel">
+    <div class="globe-modal-card dim-card">
+      <div class="globe-modal-head">
+        <div class="globe-title-box"><h3 class="btn-ico" data-icon="globe">Hetkel lehel</h3><p id="online-sub">Asukoht on IP-aadressi järgi ligikaudne (linna täpsusega).</p></div>
+        <div class="globe-controls"><button class="globe-btn btn-ico" id="online-close" data-icon="x" style="border-color:rgba(244,63,94,0.5);color:#fda4af;">Sulge</button></div>
+      </div>
+      <div class="on-list" id="online-list"></div>
+    </div>
   </div>
 
   <!-- Öine tumendus: must kiht kõige peal (ei sega klõpse) -->
@@ -3627,10 +3646,45 @@
       try { localStorage.setItem('koduvaade_cid', clientId); } catch(e) {}
     }
 
+    let onlineData = null;
+
+    // Vaatajate infokast: lipp, linn, riik, seade, leht, kaua olnud
+    function onlineRowsHtml(list) {
+      const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      let dn = null; try { dn = new Intl.DisplayNames(['et'], { type: 'region' }); } catch (e) {}
+      const PAGE = { home: 'Koduvaade', sport: 'Sport', iptv: 'IPTV' };
+      if (!list || !list.length) return '<div class="on-empty">Andmed puuduvad</div>';
+      return list.map(c => {
+        const cc = /^[A-Z]{2}$/.test(c.country || '') ? c.country : '';
+        let country = cc; try { if (dn && cc) country = dn.of(cc); } catch (e) {}
+        const place = c.city ? `<b>${esc(c.city)}</b>${country ? ', ' + esc(country) : ''}` : (country ? `<b>${esc(country)}</b>` : '<b>Asukoht teadmata</b>');
+        const flag = cc ? `<img class="on-flag" src="https://flagcdn.com/w40/${cc.toLowerCase()}.png" alt="${esc(country)}" onerror="this.style.visibility='hidden'">` : '<span class="on-flag"></span>';
+        const dev = [c.device, [c.os, c.app ? 'äpp' : ''].filter(Boolean).join(', ')].filter(Boolean);
+        const mins = c.minutes < 1 ? 'just tuli' : c.minutes < 60 ? `${c.minutes} min` : `${Math.floor(c.minutes / 60)} h ${c.minutes % 60} min`;
+        return `<div class="on-row${c.me ? ' me' : ''}">${flag}<div class="on-main"><div>${place}${c.me ? ' <span class="on-me">See seade</span>' : ''}</div><small>${esc(dev[0] || '')}${dev[1] ? ' (' + esc(dev[1]) + ')' : ''} · ${PAGE[c.page] || 'Koduvaade'}</small></div><span class="on-time">${mins}</span></div>`;
+      }).join('');
+    }
+
+    function renderOnline() {
+      if (!onlineData) return;
+      $('online-list').innerHTML = onlineRowsHtml(onlineData.clients);
+      $('online-sub').textContent = `${onlineData.devices} seadet${onlineData.ips > 1 ? `, ${onlineData.ips} eri võrgust` : ''} · asukoht IP järgi ligikaudne`;
+    }
+    $('online-button').addEventListener('click', () => {
+      $('online-modal').classList.add('open'); renderOnline(); pingOnlineUsers();
+      setTimeout(() => $('online-close').focus({ preventScroll: true }), 30);
+    });
+    const closeOnline = () => { $('online-modal').classList.remove('open'); if (document.documentElement.classList.contains('kbd-nav')) $('online-button').focus({ preventScroll: true }); };
+    $('online-close').addEventListener('click', closeOnline);
+    $('online-modal').addEventListener('click', e => { if (e.target === $('online-modal')) closeOnline(); });
+    document.addEventListener('keydown', e => { if ($('online-modal').classList.contains('open') && (e.key === 'Escape' || e.key === 'Backspace')) { e.preventDefault(); closeOnline(); } });
+
     async function pingOnlineUsers() {
       try {
-        const d = await fetchJson(`/api/online?id=${encodeURIComponent(clientId)}`, 4000);
+        const d = await fetchJson(`/api/online?id=${encodeURIComponent(clientId)}&p=${pageCovered ? 'sport' : 'home'}`, 4000);
         if (d?.devices) {
+          onlineData = d;
+          if ($('online-modal').classList.contains('open')) renderOnline();
           const ipInfo = d.ips > 1 ? ` (${d.ips} IP)` : '';
           $('online-count').textContent = `${d.devices} hetkel lehel${ipInfo}`;
         }

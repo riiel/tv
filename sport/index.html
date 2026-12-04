@@ -49,6 +49,14 @@
 button.fpill:hover,button.fpill:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .fpill .dot{width:8px;height:8px;border-radius:50%;flex:none}
 .fpill svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.on-list { display: grid; gap: 8px; max-height: 60vh; overflow-y: auto; }
+.on-row { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-soft); background: rgba(255,255,255,.03); }
+.on-row.me { border-color: var(--line); background: rgba(255,255,255,.06); }
+.on-flag { width: 34px; height: 24px; object-fit: cover; border-radius: 4px; box-shadow: 0 0 0 1px rgba(255,255,255,.15); display: block; }
+.on-main { min-width: 0; } .on-main b { font-weight: 750; } .on-main small { color: var(--muted); font-size: 12.5px; }
+.on-me { font-size: 11px; font-weight: 750; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: #05080d; margin-left: 6px; }
+.on-time { color: var(--muted); font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.on-empty { color: var(--muted); padding: 10px; }
 #dim-layer{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9999;transition:opacity 3s ease}
 .dimback{position:fixed;inset:0;z-index:200;display:none;place-items:center;padding:16px;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .dimback.open{display:grid}
@@ -384,7 +392,7 @@ footer{padding:14px 0 24px;font-size:12px}
   <div class="footbar">
     <div><span class="stamp" id="stamp">Laen andmeid…</span> <span id="srcNote"></span></div>
     <div class="fpills">
-      <span class="fpill" title="Aktiivsed vaatajad hetkel lehel"><span class="dot" style="background:#10b981;box-shadow:0 0 10px #10b981"></span><span id="online-count">1 lehel</span></span>
+      <button class="fpill" id="online-button" type="button" title="Kes hetkel lehel on"><span class="dot" style="background:#10b981;box-shadow:0 0 10px #10b981"></span><span id="online-count">1 lehel</span></button>
       <button class="fpill" id="dim-button" type="button" title="Ekraani heledus päeval ja öösel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span>Heledus: <strong id="dim-name">100%</strong></span></button>
       <button class="fpill" id="theme-button" type="button"><span class="dot" style="background:var(--accent)"></span><span>Teema: <strong id="theme-name">Grafiit Pro</strong></span></button>
     </div>
@@ -393,6 +401,12 @@ footer{padding:14px 0 24px;font-size:12px}
 </div></footer>
 
 <div id="dim-layer" aria-hidden="true"></div>
+<div class="dimback" id="online-modal" role="dialog" aria-modal="true" aria-label="Hetkel lehel">
+  <div class="dimcard">
+    <div class="dimhead"><div><h3>Hetkel lehel</h3><p id="online-sub">Asukoht on IP-aadressi järgi ligikaudne (linna täpsusega).</p></div><button class="dimbtn" id="online-close" type="button">Sulge</button></div>
+    <div class="on-list" id="online-list"></div>
+  </div>
+</div>
 <div class="dimback" id="dim-modal" role="dialog" aria-modal="true" aria-label="Ekraani heledus">
   <div class="dimcard">
     <div class="dimhead"><div><h3>Ekraani heledus</h3><p>Öösel läheb leht ise tumedamaks. Sama seade kehtib koduvaates.</p></div><button class="dimbtn" id="dim-close" type="button">Sulge</button></div>
@@ -462,14 +476,48 @@ footer{padding:14px 0 24px;font-size:12px}
   // Vaatajad (sama seadme tunnus mis koduvaates, seega topelt ei loeta)
   let cid = null;
   try { cid = localStorage.getItem('koduvaade_cid'); if (!cid) { cid = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('koduvaade_cid', cid); } } catch (e) { cid = 'sport-' + Math.random().toString(36).slice(2); }
+
+  // Vaatajate infokast: lipp, linn, riik, seade, leht, kaua olnud
+  function onlineRowsHtml(list) {
+    const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    let dn = null; try { dn = new Intl.DisplayNames(['et'], { type: 'region' }); } catch (e) {}
+    const PAGE = { home: 'Koduvaade', sport: 'Sport', iptv: 'IPTV' };
+    if (!list || !list.length) return '<div class="on-empty">Andmed puuduvad</div>';
+    return list.map(c => {
+      const cc = /^[A-Z]{2}$/.test(c.country || '') ? c.country : '';
+      let country = cc; try { if (dn && cc) country = dn.of(cc); } catch (e) {}
+      const place = c.city ? `<b>${esc(c.city)}</b>${country ? ', ' + esc(country) : ''}` : (country ? `<b>${esc(country)}</b>` : '<b>Asukoht teadmata</b>');
+      const flag = cc ? `<img class="on-flag" src="https://flagcdn.com/w40/${cc.toLowerCase()}.png" alt="${esc(country)}" onerror="this.style.visibility='hidden'">` : '<span class="on-flag"></span>';
+      const dev = [c.device, [c.os, c.app ? 'äpp' : ''].filter(Boolean).join(', ')].filter(Boolean);
+      const mins = c.minutes < 1 ? 'just tuli' : c.minutes < 60 ? `${c.minutes} min` : `${Math.floor(c.minutes / 60)} h ${c.minutes % 60} min`;
+      return `<div class="on-row${c.me ? ' me' : ''}">${flag}<div class="on-main"><div>${place}${c.me ? ' <span class="on-me">See seade</span>' : ''}</div><small>${esc(dev[0] || '')}${dev[1] ? ' (' + esc(dev[1]) + ')' : ''} · ${PAGE[c.page] || 'Koduvaade'}</small></div><span class="on-time">${mins}</span></div>`;
+    }).join('');
+  }
+
+  let onlineData = null;
+  function renderOnline() {
+    if (!onlineData) return;
+    $('online-list').innerHTML = onlineRowsHtml(onlineData.clients);
+    $('online-sub').textContent = `${onlineData.devices} seadet${onlineData.ips > 1 ? `, ${onlineData.ips} eri võrgust` : ''} · asukoht IP järgi ligikaudne`;
+  }
+  // Koduvaate sees annab märku koduvaade (lehena "Sport"); siin ainult loeme nimekirja
   async function ping() {
     try {
-      const r = await fetch(`/api/online?id=${encodeURIComponent(cid)}`, { cache: 'no-store' });
+      const r = await fetch(`/api/online?id=${encodeURIComponent(cid)}&p=sport${inFrame ? '&peek=1' : ''}`, { cache: 'no-store' });
       const d = await r.json();
-      if (d && d.devices) $('online-count').textContent = `${d.devices} hetkel lehel${d.ips > 1 ? ` (${d.ips} IP)` : ''}`;
+      if (d && d.devices) {
+        onlineData = d;
+        $('online-count').textContent = `${d.devices} hetkel lehel${d.ips > 1 ? ` (${d.ips} IP)` : ''}`;
+        if ($('online-modal').classList.contains('open')) renderOnline();
+      }
     } catch (e) {}
   }
   ping(); setInterval(ping, 30000);
+  const closeOn = () => { $('online-modal').classList.remove('open'); $('online-button').focus({ preventScroll: true }); };
+  $('online-button').addEventListener('click', () => { $('online-modal').classList.add('open'); renderOnline(); ping(); setTimeout(() => $('online-close').focus({ preventScroll: true }), 30); });
+  $('online-close').addEventListener('click', closeOn);
+  $('online-modal').addEventListener('click', e => { if (e.target === $('online-modal')) closeOn(); });
+  document.addEventListener('keydown', e => { if ($('online-modal').classList.contains('open') && (e.key === 'Escape' || e.key === 'Backspace')) { e.preventDefault(); e.stopPropagation(); closeOn(); } }, true);
 })();
 </script>
 <script src="/iptv/tvmatch.js"></script>

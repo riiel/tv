@@ -1002,5 +1002,71 @@ setInterval(()=>load(false),3*60*1000);
   }
 })();
 </script>
+<style>
+.on-hbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.on-hbar button{font:inherit;font-size:13px;font-weight:700;padding:6px 14px;border-radius:999px;border:1px solid rgba(240,246,252,.18);background:rgba(240,246,252,.06);color:inherit;cursor:pointer}
+.on-hbar button.on,.on-hbar button:focus-visible{border-color:#f2c94c;color:#f2c94c;outline:none}
+.on-hbar label{font-size:13px;opacity:.8;display:flex;gap:6px;align-items:center;margin-left:auto;cursor:pointer}
+.on-hist{display:grid;gap:6px;max-height:55vh;overflow-y:auto;overscroll-behavior:contain;margin-top:10px}
+.on-hist h4{margin:10px 0 2px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+.on-hist .hr{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:7px 10px;border-radius:10px;background:rgba(240,246,252,.04)}
+.on-hist .hr.bot{opacity:.55}
+.on-hist .hr img{width:26px;height:17px;object-fit:cover;border-radius:3px}
+.on-hist .hr small{display:block;opacity:.7;font-size:12px}
+.on-hist .hr .t{font-variant-numeric:tabular-nums;font-size:13px;opacity:.85;text-align:right}
+.on-hist[hidden],.on-hbar label[hidden]{display:none}
+.on-hist{max-height:45vh}
+#online-modal .on-list:has(~ .on-hist:not([hidden])){max-height:22vh}
+</style>
+<script>
+// Külastuste ajalugu „Hetkel lehel” aknas (viimased 7 / 30 päeva)
+(function () {
+  const list = document.getElementById('online-list'); if (!list) return;
+  const bar = document.createElement('div'); bar.className = 'on-hbar';
+  bar.innerHTML = '<button type="button" data-d="7">Ajalugu · 7 päeva</button><button type="button" data-d="31">31 päeva</button><label hidden><input type="checkbox" id="on-hbots"> näita roboteid</label>';
+  const box = document.createElement('div'); box.className = 'on-hist'; box.hidden = true;
+  list.after(bar); bar.after(box);
+  const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let dn = null; try { dn = new Intl.DisplayNames(['et'], { type: 'region' }); } catch (e) {}
+  const PAGE = { home: 'Koduvaade', sport: 'Sport', iptv: 'IPTV' };
+  const WD = ['P', 'E', 'T', 'K', 'N', 'R', 'L'];
+  const hm = t => new Intl.DateTimeFormat('et-EE', { timeZone: 'Europe/Tallinn', hour: '2-digit', minute: '2-digit' }).format(new Date(t));
+  let data = null, cur = 0;
+  function cid() { try { return localStorage.getItem('koduvaade_cid') || ''; } catch (e) { return ''; } }
+  function render() {
+    const bots = document.getElementById('on-hbots').checked;
+    let nb = 0, html = '';
+    for (const d of data.days) {
+      const vs = d.visits.filter(v => { if (v.kind === 'bot') { nb++; return bots; } return true; });
+      if (!vs.length) continue;
+      const [y, m, dd] = d.day.split('-').map(Number);
+      const hum = vs.filter(v => v.kind === 'human').length;
+      html += `<h4>${WD[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()]} ${dd}.${String(m).padStart(2, '0')} · ${vs.length} seadet${hum ? ` · 👤 ${hum}` : ''}</h4>`;
+      html += vs.map(v => {
+        const cc = /^[A-Z]{2}$/.test(v.country || '') ? v.country : '';
+        let country = cc; try { if (dn && cc) country = dn.of(cc); } catch (e) {}
+        const place = v.city ? `<b>${esc(v.city)}</b>${country ? ', ' + esc(country) : ''}` : `<b>${esc(country || 'Asukoht teadmata')}</b>`;
+        const K = { human: '👤', bot: '🤖' }[v.kind] || '❔';
+        const dev = [v.device, [v.os, v.app ? 'äpp' : ''].filter(Boolean).join(', ')].filter(Boolean);
+        const mins = Math.round((v.last - v.first) / 60000);
+        return `<div class="hr${v.kind === 'bot' ? ' bot' : ''}">${cc ? `<img src="https://flagcdn.com/w40/${cc.toLowerCase()}.png" alt="" onerror="this.style.visibility='hidden'">` : '<span></span>'}<div>${K} ${place}${v.me ? ' · <b>see seade</b>' : ''}<small>${esc(dev[0] || '')}${dev[1] ? ' (' + esc(dev[1]) + ')' : ''} · ${(v.pages || []).map(p => PAGE[p] || p).join(', ')}</small></div><span class="t">${hm(v.first)}–${hm(v.last)}<small>${mins < 1 ? 'alla minuti' : mins < 60 ? mins + ' min' : Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min'}</small></span></div>`;
+      }).join('');
+    }
+    bar.querySelector('label').hidden = !nb;
+    bar.querySelector('label').lastChild.textContent = ` näita roboteid (${nb})`;
+    box.innerHTML = html || '<div class="on-empty">Selle aja kohta ajalugu veel pole (salvestamine algas 04.12).</div>';
+  }
+  async function load(days) {
+    if (cur === days) { cur = 0; box.hidden = true; bar.querySelectorAll('button').forEach(b => b.classList.remove('on')); bar.querySelector('label').hidden = true; return; }
+    cur = days; box.hidden = false; box.innerHTML = '<div class="on-empty">Laen…</div>';
+    bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', Number(b.dataset.d) === days));
+    try { const r = await fetch(`/api/online?hist=${days}&id=${encodeURIComponent(cid())}`, { cache: 'no-store' }); data = await r.json(); render(); }
+    catch (e) { box.innerHTML = '<div class="on-empty">Ajalugu ei saanud kätte.</div>'; }
+  }
+  bar.addEventListener('click', e => { const b = e.target.closest('button'); if (b) load(Number(b.dataset.d)); });
+  bar.addEventListener('change', () => data && render());
+})();
+</script>
+
 </body>
 </html>

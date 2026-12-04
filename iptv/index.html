@@ -1125,6 +1125,8 @@
 
   let playToken = 0, playErrs = [];
   async function play(c, full = true) {
+    // Lisalingi veebileht (pakkuja enda mängija): näidatakse lehe sees nagu YouTube/Duoplay
+    if (/^web:/.test(c.url || '')) { vposSave(); return playYtC(Object.assign({}, c, { yt: 1 }), full); }
     if (c.id === 'delfitv' && !c.vod) {
       if (!delfiData) await loadDelfi();
       if (!dlfLiveUrl()) {
@@ -3671,7 +3673,7 @@
   let extraSt = null;
   function renderExtraNote() {
     const el = $('sExtra'); if (!el) return;
-    el.textContent = !extraSt ? 'Lisanimekirja pole (Vercel: IPTV_EXTRA_M3U).' : 'Lisanimekiri: ' + extraSt.map((x, i) => `${i + 1}. ${x && x.err ? 'viga – ' + x.err : x && x.ch ? 'lisatud ühe kanalina' : (x ? x.n : 0) + ' kanalit'}`).join(' · ');
+    el.textContent = !extraSt ? 'Lisanimekirja pole (Vercel: IPTV_EXTRA_M3U).' : 'Lisanimekiri: ' + extraSt.map((x, i) => `${i + 1}. ${x && x.err ? 'viga – ' + x.err : x && x.ch ? (x.web ? 'veebimängija kanal' : 'lisatud ühe kanalina') : (x ? x.n : 0) + ' kanalit'}`).join(' · ');
   }
   function renderHealthNote() {
     const el = $('sHealth'); if (!el) return;
@@ -3774,7 +3776,7 @@
     $('msg').classList.remove('show'); $('spin').classList.remove('show');
     stage.classList.add('ytm');
     stage.classList.toggle('vodm', !!(c.vod && c.vod.duo));
-    $('ytf').src = c.url;
+    $('ytf').src = String(c.url).replace(/^web:/, '');
     if (full) enterFull();
     showOsd();
   }

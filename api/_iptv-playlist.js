@@ -44,8 +44,8 @@ export default async function handler(req, res) {
     extraSt = [];
     const lists = await Promise.all(extra.map(async ({ name, url: x }, i) => {
       const u = safeUrl(x); if (!u) { extraSt[i] = { err: 'vigane link' }; return []; }
-      const asCh = (why) => { extraSt[i] = { n: 1, ch: 1, err: '', note: why }; return [[name || nameOf(u, i), '', '', u, '']]; };
-      // Üks kanal: ei laadi serverist (link võib olla seotud sinu seadme aadressiga) – mängib otse sinu seadmes
+      // Üks kanal. Videovoog (.m3u8 jne) mängib meie pleieris; muu link on veebileht oma mängijaga → „web:” (näidatakse lehe sees)
+      const asCh = (why) => { const web = !STREAM.test(u); extraSt[i] = { n: 1, ch: 1, web, err: '', note: why }; return [[name || nameOf(u, i), '', '', (web ? 'web:' : '') + u, '']]; };
       if (name || STREAM.test(u)) return asCh('kanal');
       try {
         const r = await fetch(u, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(25000), redirect: 'follow' });

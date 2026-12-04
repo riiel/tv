@@ -25,9 +25,10 @@ Kõigil kolmel lehel on üleval sama lehevahetaja **Koduvaade · Sport · IPTV**
 
 ## Serveri pool (Vercel, `api/`)
 - Verceli tasuta paketis on **kuni 12 funktsiooni**. Iga `api/*.js` ilma alakriipsuta on üks funktsioon; praegu on neid 11. **Uut faili `api/` alla ära lisa.**
-- IPTV kõik aadressid käivad ühe funktsiooni kaudu: `api/iptv.js?f=...` (playlist, stream, epg, logos, archive, vod, jupiter, duo, movies, series, eps, delfi, health, yt, img). Duoplay osa mängib meie pleieris (HLS aadress Duoplay embed-lehelt, `f=duo&id&slug&ep`; kasutaja otsus 03.12); kui see ei mängi, siis Duoplay enda embed-mängijas. Uus IPTV asi = uus moodul `api/_iptv-<nimi>.js` + rida `api/iptv.js` loendisse.
+- IPTV kõik aadressid käivad ühe funktsiooni kaudu: `api/iptv.js?f=...` (playlist, stream, epg, logos, archive, vod, jupiter, duo, movies, series, eps, delfi, health, yt, img, sync). Duoplay osa mängib meie pleieris (HLS aadress Duoplay embed-lehelt, `f=duo&id&slug&ep`; kasutaja otsus 03.12); kui see ei mängi, siis Duoplay enda embed-mängijas. Uus IPTV asi = uus moodul `api/_iptv-<nimi>.js` + rida `api/iptv.js` loendisse.
 - `_`-ga algavad failid on abimoodulid, mitte eraldi funktsioonid (`_kv.js` = Upstash Redis, `_iptv.js` = ühised abifunktsioonid, `_kanalid.js`, `_epgmap.js`).
 - Koduvaate ja spordilehe API-d: `calendar`, `elering`, `laketemp`, `market(s)`, `online`, `ovation`, `radio`, `solarwind`, `sport`.
+- Profiili sünkroonimine (`f=sync&p=<profiil>`, `api/_iptv-sync.js`): Jätka vaatamist, vaadatud osad ja lemmikud kõigis seadmetes, Upstash'is võtmega `iptv:sync:<profiil>`, ainult PIN-iga. Profiil on IPTV seadetes (vaikimisi „kodu”).
 - `vercel.json`: IPTV funktsiooni aeg 60 s; öine kanalite kontroll (cron 03:30 UTC).
 
 ## Android-äpp

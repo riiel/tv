@@ -348,16 +348,42 @@ public class IptvPlayerActivity extends Activity {
             @Override public void onPlaybackStateChanged(int state) {
                 if (state == Player.STATE_READY) error.setVisibility(View.GONE);
             }
-            @Override public void onIsPlayingChanged(boolean playing) { updateBtns(); }
+            @Override public void onIsPlayingChanged(boolean playing) { updateBtns(); if (!playing) reportPos(); }
         });
         play(current, null);
         ui.postDelayed(remTick, 3000);
+        if (vod) ui.postDelayed(posTick, 60000);
     }
+
+    /** Salvestuse koht lehele ka vaatamise ajal (paus, iga minut, teler magama), et teises seadmes saaks jätkata. */
+    private void reportPos() {
+        if (!vod || vodKey.isEmpty() || player == null) return;
+        long pos = player.getCurrentPosition(), dur = player.getDuration();
+        if (pos <= 0 || dur <= 0) return;
+        try {
+            JSONObject v = new JSONObject();
+            v.put("k", vodKey); v.put("pos", pos); v.put("dur", dur);
+            JSONObject r = new JSONObject();
+            r.put("p", 1); r.put("vpos", v);
+            MainActivity.fromPlayer(r.toString());
+        } catch (Exception ignored) {}
+    }
+    private final Runnable posTick = new Runnable() {
+        @Override public void run() {
+            if (player != null && player.isPlaying()) reportPos();
+            ui.postDelayed(this, 60000);
+        }
+    };
 
     @Override
     protected void onStop() {
         super.onStop();
-        if (player != null) { lastPos = player.getCurrentPosition(); lastDur = player.getDuration(); }
+        if (player != null) {
+            lastPos = player.getCurrentPosition(); lastDur = player.getDuration();
+            reportPos();
+            // Teler läks magama: ärgates jätka samast kohast (mitte algusest)
+            if (vod && lastPos > 0) startPos = lastPos;
+        }
         ui.removeCallbacksAndMessages(null);
         if (player != null) { player.release(); player = null; }
     }

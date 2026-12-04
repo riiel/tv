@@ -794,6 +794,9 @@
     <p>Kanalid tulevad sinu lehelt, siia piisab PIN-ist. Teise playlisti lingi saad panna ainult selle seadme jaoks.</p>
     <label for="sPin">PIN</label>
     <input id="sPin" type="password" inputmode="numeric" autocomplete="off">
+    <label for="sProf">Profiil – sama nimi kõigis seadmetes (teler, telefon, arvuti): pooleli jäänud saated, vaadatud osad ja lemmikud liiguvad kaasa. Tühi = ainult see seade.</label>
+    <div class="addrow"><input id="sProf" type="text" autocomplete="off" placeholder="kodu" maxlength="24"><button class="btn" id="sSyncNow">Sünkrooni</button></div>
+    <div id="sSyncSt" style="color:var(--muted);font-size:13px;margin-top:8px;line-height:1.5">—</div>
     <label for="sUrl">M3U playlisti link (valikuline)</label>
     <input id="sUrl" type="url" placeholder="http://..." autocomplete="off">
     <label class="chk"><input id="sVod" type="checkbox"> Näita ka filme ja sarju (VOD)</label>
@@ -825,8 +828,14 @@
   const APP = (window.KoduvaadeApp && typeof KoduvaadeApp.playIptv === 'function') ? KoduvaadeApp : null;
   const store = {
     get(k, d) { try { const v = localStorage.getItem('iptv.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-    set(k, v) { try { localStorage.setItem('iptv.' + k, JSON.stringify(v)); } catch {} }
+    set(k, v) {
+      const hk = store.hook && store.hook.keys[k], prev = hk ? store.get(k, []) : null;
+      try { localStorage.setItem('iptv.' + k, JSON.stringify(v)); } catch {}
+      if (hk) store.hook.fn(k, prev, v);
+    }
   };
+  // Seadme tunnus profiili sünkroonimiseks (juhuslik, ainult selles brauseris/äpis)
+  const devId = store.get('devId', '') || (() => { const x = Math.random().toString(36).slice(2, 12); store.set('devId', x); return x; })();
   const ICON_STAR = '<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
   const ICON_STAR_ON = ICON_STAR.replace('<path', '<path fill="currentColor"');
 
@@ -1079,7 +1088,9 @@
       store.set('rem', rems);
     }
     if (d.play) { const pc = channels.find(x => x.url === d.play); if (pc) setTimeout(() => play(pc, true), 400); }
-    if (d.vpos && appVod && appVod.vod && appVod.vod.k === d.vpos.k) { vposPut(appVod, d.vpos.pos / 1000, d.vpos.dur / 1000); if (homeOpen) renderHome(); }
+    // Pleier on veel ees (paus, iga minut, teler magama): ainult koht → kohe teistesse seadmetesse
+    if (d.p) { if (d.vpos && appVod && appVod.vod && appVod.vod.k === d.vpos.k) { vposPut(appVod, d.vpos.pos / 1000, d.vpos.dur / 1000); syncNow(); } return; }
+    if (d.vpos && appVod && appVod.vod && appVod.vod.k === d.vpos.k) { vposPut(appVod, d.vpos.pos / 1000, d.vpos.dur / 1000); syncNow(); if (homeOpen) renderHome(); }
     for (const [url, on] of Object.entries(d.fav || {})) on ? favs.add(url) : favs.delete(url);
     store.set('favs', [...favs]); saveFavInfo();
     const c = channels.find(x => x.url === d.last);
@@ -1298,7 +1309,7 @@
     updateFavBtn();
     renderRows();
   }
-  window.osdPicFail = (el) => { const ol = el.parentNode; ol.classList.remove('pst', 'pic'); ol.innerHTML = playing ? logoHtml(playing) : ''; };
+  window.osdPicFail = (el) => { const ol = el.parentNode; if (!ol) return; ol.classList.remove('pst', 'pic'); ol.innerHTML = playing ? logoHtml(playing) : ''; };
   function updateFavBtn() {
     const b = $('osdFav');
     // Film / sari / Jupiter: lemmik = see film või sari (mitte voo aadress)
@@ -2163,7 +2174,7 @@
     const vl = vpos.map(v => ({ v, c: /^(jup|mov|dlf|ser|duo):/.test(v.id) ? JUPC : byId.get(v.id) })).filter(x => x.c);
     const rmx = (h, key) => h.replace(/^<div class="card/, '<div class="card cont').replace(/(<div class="th[^"]*">)/, `$1<button class="rmx" data-rm="${esc(key)}" title="Eemalda jätka vaatamisest" aria-label="Eemalda">×</button>`);
     // Jätka vaatamist = ainult salvestused/filmid/sarjad (jätkab sealt, kus pooleli jäi). Otsekanalid on eraldi real, et neid ei aetaks segi.
-    if (vl.length) rails.push({ t: 'Jätka vaatamist', cont: 1, items: vl.map(x => ({ c: x.c, h: rmx(vodCard(x.v, x.c), 'vod:' + x.v.k) })) });
+    if (vl.length) rails.push({ t: 'Jätka vaatamist', sub: syncProf() ? 'ka teistes seadmetes · profiil ' + syncProf() : '', cont: 1, items: vl.map(x => ({ c: x.c, h: rmx(vodCard(x.v, x.c), 'vod:' + x.v.k) })) });
     const liveCard = (c) => rmx(cardHtml(c, liveProg(c, now), {}), 'hist:' + c.url).replace(/(<div class="th[^"]*">)/, '$1<span class="jb live">● OTSE</span>').replace('<div class="cs">', '<div class="cs">Otse · ');
     if (hist.length) rails.push({ t: 'Viimati vaadatud kanalid', cont: 1, items: hist.map(c => ({ c, h: liveCard(c) })) });
     // Hetkel eetris: lemmikud, siis Eesti ja teised kanalid – praegused saated piltidega eespool
@@ -2402,7 +2413,7 @@
       markHome(true);
     };
     redraw();
-    toast({ small: key.startsWith('hist:') ? 'Eemaldatud viimati vaadatud kanalitest' : 'Eemaldatud jätka vaatamisest', title: name, noKeys: 1, ms: 6000, btns: [{ t: 'Võta tagasi', f: () => { vpos = pv; store.set('vpos', vpos); store.set('hist', ph); redraw(); } }] });
+    toast({ small: key.startsWith('hist:') ? 'Eemaldatud viimati vaadatud kanalitest' : 'Eemaldatud jätka vaatamisest', title: name, noKeys: 1, ms: 6000, btns: [{ t: 'Võta tagasi', f: () => { const k = key.slice(4), now = Date.now(); vpos = pv.map(x => x.k === k ? Object.assign({}, x, { at: now }) : x); store.set('vpos', vpos); store.set('hist', ph); redraw(); } }] });   // uus aeg, et teised seadmed ei kustutaks seda uuesti
   }
   // Rea vahetusel jää umbes samale kõrgusele ekraanil
   function curX() { const el = railEls(hFoc.r)[hFoc.c]; return el ? el.getBoundingClientRect().left : 0; }
@@ -2878,12 +2889,15 @@
   // --- Jätka vaatamist (salvestused) ---
   let vpos = store.get('vpos', []), appVod = null, vsT = 0;
   const vposGet = (k) => vpos.find(v => v.k === k);
+  const vMine = {};   // see seade salvestas viimati (võti → sekund); seisev pleier ei kirjuta teise seadme uuemat kohta üle
   function vposPut(c, t, d) {
     const v = c && c.vod; if (!v || !v.k || !isFinite(d) || d < 60) return;
+    if (vMine[v.k] != null && Math.abs(t - vMine[v.k]) < 2) return;   // koht pole muutunud (nt seisev pleier lehe sulgemisel)
+    vMine[v.k] = t;
     vpos = vpos.filter(x => x.k !== v.k);
     const pl = v.e > v.s ? (v.e - v.s) / 1000 : 0;
     if ((t >= d - 90 || (pl > 600 && t >= pl * 0.95 && t >= d * 0.6)) && !isSeen(v.k)) setSeen(v.k, v.raw ? epId(v.raw, v.d) : '', true);
-    if (t > 20 && t < d - 90) vpos.unshift({ k: v.k, id: c.id, s: v.s, e: v.e, t: v.t, raw: v.raw || '', d: v.d || '', img: v.img || '', pos: t, dur: d, at: Date.now() });
+    if (t > 20 && t < d - 90) vpos.unshift({ k: v.k, id: c.id, s: v.s, e: v.e, t: v.t, raw: v.raw || '', d: v.d || '', img: v.img || '', pos: t, dur: d, at: Date.now(), dev: devId });
     vpos = vpos.slice(0, 20); store.set('vpos', vpos);
   }
   function vposSave() { if (!APP && playing && playing.vod && video.currentTime > 0) vposPut(playing, video.currentTime, video.duration); }
@@ -4194,6 +4208,7 @@
     $('sUrl').value = store.get('url', '');
     $('sVod').checked = store.get('vod', false);
     $('sRemAuto').checked = store.get('remAuto', false);
+    $('sProf').value = syncProf(); renderSyncSt();
     renderYtList(); renderHealthNote();
     $('modal').classList.add('show');
     setTimeout(() => $('sPin').focus(), 50);
@@ -4292,6 +4307,7 @@
     store.set('url', $('sUrl').value.trim());
     store.set('vod', $('sVod').checked);
     store.set('remAuto', $('sRemAuto').checked);
+    syncSetProf($('sProf').value);
     closeSettings(); load();
   });
   // Pulgaga liikumine seadete aknas
@@ -4303,6 +4319,126 @@
   });
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
+
+  // ---------- Profiil ja sünkroonimine ----------
+  // Jätka vaatamist (vpos), vaadatud osad (seen) ja lemmikud (vfav) on profiili all serveris (Upstash, PIN-iga).
+  // Igal kirjel on aeg; uuem võidab. Kustutamised salvestatakse eraldi (syncDel), et need jõuaks ka teistesse seadmetesse.
+  const SYNC = { v: ['vpos', x => x.k, 20], s: ['seen', x => x.k || (x.id ? 'id:' + x.id : ''), 400], f: ['vfav', x => x.k, 300] };
+  const SYNC_KEY = { vpos: 'v', seen: 's', vfav: 'f' };
+  let syncDel = store.get('syncDel', null) || { v: {}, s: {}, f: {} };
+  let syncApplying = false, syncBusy = false, syncAgain = false, syncDirty = false, syncT = 0, syncLast = 0, syncSt = store.get('syncSt', null);
+  const devName = () => {
+    const u = navigator.userAgent;
+    const n = /SHIELD|Android TV|AFT|BRAVIA|GoogleTV|SmartTV|Tizen|Web0S/i.test(u) ? 'Teler' : /iPhone|Android.*Mobile/i.test(u) ? 'Telefon' : /iPad|Android|Tablet/i.test(u) ? 'Tahvel' : 'Arvuti';
+    return n + (APP ? ' (äpp)' : '');
+  };
+  function syncProf() { const p = store.get('prof', null); return p == null ? 'kodu' : p; }
+  const syncLocal = (c) => { const sk = SYNC[c][0]; return sk === 'vpos' ? vpos : sk === 'seen' ? seen : vfav; };
+  store.hook = {
+    keys: { vpos: 1, seen: 1, vfav: 1 },
+    fn(k, prev, next) {
+      if (syncApplying) return;
+      const c = SYNC_KEY[k], key = SYNC[c][1], now = Date.now();
+      const nk = new Set((next || []).map(key));
+      for (const x of prev || []) { const kk = key(x); if (kk && !nk.has(kk)) syncDel[c][kk] = now; }
+      for (const kk of nk) if (syncDel[c][kk] && (((next || []).find(x => key(x) === kk) || {}).at || 0) > syncDel[c][kk]) delete syncDel[c][kk];
+      store.set('syncDel', syncDel);
+      syncDirty = true; syncSoon();
+    }
+  };
+  function syncSoon() {
+    if (!syncProf()) return;
+    clearTimeout(syncT);
+    // Vaatamise ajal salvestub koht iga 8 s – serverisse saadame kõige rohkem kord minutis
+    const busyPlay = playing && playing.vod && !video.paused;
+    const wait = busyPlay ? Math.max(4000, 60000 - (Date.now() - syncLast)) : 4000;
+    syncT = setTimeout(syncNow, wait);
+  }
+  async function syncNow(leaving) {
+    const prof = syncProf(); if (!prof) return;
+    if (syncBusy) { syncAgain = true; return; }
+    syncBusy = true; clearTimeout(syncT);
+    const body = { dev: { id: devId, n: devName() } };
+    for (const c of Object.keys(SYNC)) {
+      const key = SYNC[c][1], m = {};
+      for (const x of syncLocal(c)) { const kk = key(x); if (kk) m[kk] = x; }
+      body[c] = m; body[c + 'd'] = syncDel[c];
+    }
+    const json = JSON.stringify(body);
+    const sent = Date.now(); syncDirty = false;
+    try {
+      const r = await fetch('/api/iptv?' + new URLSearchParams({ f: 'sync', p: prof }), {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-iptv-pin': store.get('pin', '') },
+        body: json, keepalive: !!leaving && json.length < 60000
+      });
+      if (!r.ok) throw new Error(r.status === 401 ? 'vale PIN' : r.status === 403 ? 'serveris pole PIN-i' : r.status === 503 ? 'andmebaas ei vasta' : 'viga ' + r.status);
+      const d = await r.json();
+      if (syncProf() === prof && !leaving) syncApply(d, sent);
+      syncSt = { at: Date.now(), dev: d.dev || {}, p: prof }; store.set('syncSt', syncSt);
+    } catch (e) { syncSt = Object.assign({}, syncSt || {}, { err: String(e && e.message || e), eat: Date.now() }); syncDirty = true; }
+    finally { syncBusy = false; syncLast = Date.now(); renderSyncSt(); if (syncAgain) { syncAgain = false; syncSoon(); } }
+  }
+  // Serveri olek + selle seadme hilisemad muudatused (päringu ajal tehtud) kokku
+  function syncApply(d, sent) {
+    let changed = false;
+    syncApplying = true;
+    try {
+      for (const c of Object.keys(SYNC)) {
+        const [sk, key, lim] = SYNC[c], m = Object.assign({}, d[c] || {});
+        const cur = syncLocal(c);
+        for (const x of cur) { const kk = key(x); if (kk && (!m[kk] || (x.at || 0) > (m[kk].at || 0))) m[kk] = x; }
+        const dels = Object.assign({}, d[c + 'd'] || {});
+        for (const [k, at] of Object.entries(syncDel[c])) if (at > (dels[k] || 0)) dels[k] = at;
+        const list = Object.entries(m).filter(([k, x]) => !(dels[k] >= (x.at || 0))).map(([, x]) => x).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, lim);
+        // server sai meie kustutamised kätte → kohalikku nimekirja neid enam vaja pole
+        for (const [k, at] of Object.entries(syncDel[c])) if ((d[c + 'd'] || {})[k] >= at && at <= sent) delete syncDel[c][k];
+        const sig = (l) => l.map(x => key(x) + '@' + (x.at || 0) + '@' + (x.pos || 0)).join('|');
+        if (sig(list) !== sig(cur)) {
+          changed = true;
+          if (sk === 'vpos') vpos = list; else if (sk === 'seen') seen = list; else vfav = list;
+          store.set(sk, list);
+        }
+      }
+      store.set('syncDel', syncDel);
+    } finally { syncApplying = false; }
+    if (changed) syncRedraw();
+  }
+  function syncRedraw() {
+    if (!homeOpen || zone === 'full') return;
+    try {
+      if (homeView === 'jdet' && jdet && jdet.kind === 'ser') renderSdet(true);
+      else if (homeView === 'channels' && $('chQ').value.trim().length >= 3) renderCh();
+      else if (homeView === 'home' || homeView === 'favs' || homeView === 'channels') { renderHome(); if (homeView === 'home') markHome(true); }
+    } catch {}
+  }
+  function syncSetProf(v) {
+    const np = String(v || '').trim().toLowerCase().normalize('NFKC').replace(/[^a-z0-9äöüõšž_-]/g, '').slice(0, 24);
+    if (np === syncProf()) return;
+    // Uus profiil: selle seadme nimekirjad tulevad uuest profiilist (vanad jäävad vana profiili alla serverisse)
+    if (syncProf()) { syncApplying = true; vpos = []; seen = []; vfav = []; store.set('vpos', []); store.set('seen', []); store.set('vfav', []); syncApplying = false; }
+    syncDel = { v: {}, s: {}, f: {} }; store.set('syncDel', syncDel);
+    store.set('prof', np); syncSt = null; store.set('syncSt', null);
+    if (np) syncNow(); else renderSyncSt();
+  }
+  function renderSyncSt() {
+    const el = $('sSyncSt'); if (!el) return;
+    if (!syncProf()) { el.textContent = 'Sünkroonimine väljas – andmed on ainult selles seadmes.'; return; }
+    if (!syncSt) { el.textContent = 'Pole veel sünkrooninud.'; return; }
+    const when = (t) => t ? dayShort(t) + ' ' + hhmm(t) : '';
+    const devs = Object.entries(syncSt.dev || {}).sort((a, b) => b[1].at - a[1].at).map(([id, x]) => esc(x.n || '?') + (id === devId ? ' (see)' : '') + ' <span style="opacity:.7">' + when(x.at) + '</span>');
+    el.innerHTML = (syncSt.err && (!syncSt.at || syncSt.eat > syncSt.at) ? '<span style="color:#ff9b9b">Ei õnnestunud: ' + esc(syncSt.err) + '</span><br>' : '') +
+      (syncSt.at ? 'Viimati sünkrooniti ' + when(syncSt.at) + '<br>' : '') + (devs.length ? 'Seadmed: ' + devs.join(', ') : '');
+  }
+  $('sSyncNow').addEventListener('click', () => { const v = $('sProf').value; if (v.trim().toLowerCase() !== syncProf()) syncSetProf(v); else syncNow(); $('sSyncSt').textContent = 'Sünkroonin…'; });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (syncDirty) { vposSave(); syncNow(true); } }
+    else if (Date.now() - syncLast > 15000) syncNow();
+  });
+  addEventListener('pagehide', () => { if (syncDirty) syncNow(true); });
+  addEventListener('koduresume', () => { if (Date.now() - syncLast > 10000) syncNow(); });
+  // Teiste seadmete muudatused jõuavad ka siis, kui leht on lahti (iga 5 min)
+  setInterval(() => { if (!document.hidden && !(playing && playing.vod && !video.paused) && Date.now() - syncLast > 240000) syncNow(); }, 60000);
+  setTimeout(() => syncNow(), 1200);
 
   if (APP) { document.body.classList.add('inapp'); $('iSub').textContent = 'OK avab kanali täisekraanil.'; }
   setZone('home');

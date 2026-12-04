@@ -30,6 +30,7 @@ export default async function handler(req, res) {
 
   let ch = parseM3U(text, { includeVod: req.query.vod === '1' });
   let extraSt = null;
+  const xepg = {}, xinfo = [];
   // Lisanimekiri(d) kõigile seadmetele: Verceli muutuja IPTV_EXTRA_M3U (üks või mitu linki, eraldaja reavahetus/tühik).
   // Lingid on ainult Verceli seadetes (hoidla on avalik); kanalid tulevad grupi ette „Sport+” (või IPTV_EXTRA_NAME).
   // Iga rida: „link” või „Nimi|link”. Link võib olla nimekiri (M3U) või üks kanal (.m3u8/.ts/.mpd vms).
@@ -37,7 +38,8 @@ export default async function handler(req, res) {
   let lines = rawEx.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
   if (lines.length === 1 && !lines[0].includes('|')) lines = lines[0].split(/\s+/);
   const extra = lines.map(l => { const i = l.indexOf('|'); return i > 0 && !/^https?:/i.test(l.slice(0, i)) ? { name: l.slice(0, i).trim(), url: l.slice(i + 1).trim() } : { name: '', url: l }; });
-  const STREAM = /\.(m3u8|ts|mpd|mp4)(\?|$)|\/live\/|\/play\/|\/hls\//i;
+  // videovoog: faililaiend või Xtream-kuju /live/<kasutaja>/<parool>/<nr>; muu (nt …/live/<uuid> veebileht) = veebimängija
+  const STREAM = /\.(m3u8|ts|mpd|mp4|m3u)(\?|$)|\/live\/[^/]+\/[^/]+\/\d+(\.\w+)?(\?|$)/i;
   const nameOf = (u, i) => { try { const x = new URL(u); const seg = x.pathname.split('/').filter(Boolean).map(s => s.replace(/\.(m3u8|ts|mpd|mp4)$/i, '')).filter(s => !/^(index|playlist|master|chunklist|live|hls|play|stream|streams|channel|\d+)$/i.test(s)).pop(); return seg ? decodeURIComponent(seg).replace(/[-_]+/g, ' ') : 'Kanal ' + (i + 1); } catch { return 'Kanal ' + (i + 1); } };
   if (extra.length && !req.query.url) {
     const tag = (process.env.IPTV_EXTRA_NAME || 'Sport+').trim();
@@ -45,7 +47,12 @@ export default async function handler(req, res) {
     const lists = await Promise.all(extra.map(async ({ name, url: x }, i) => {
       const u = safeUrl(x); if (!u) { extraSt[i] = { err: 'vigane link' }; return []; }
       // Üks kanal. Videovoog (.m3u8 jne) mängib meie pleieris; muu link on veebileht oma mängijaga → „web:” (näidatakse lehe sees)
-      const asCh = (why) => { const web = !STREAM.test(u); extraSt[i] = { n: 1, ch: 1, web, err: '', note: why }; return [[name || nameOf(u, i), '', '', (web ? 'web:' : '') + u, '']]; };
+      const asCh = (why) => {
+        const web = !STREAM.test(u), id = 'x:' + i;
+        extraSt[i] = { n: 1, ch: 1, web, err: '', note: why };
+        if (web) xinfo.push(pageInfo(u).then(p => { if (p) { xepg[id] = [[p.s, p.e, p.name, p.desc, p.img]]; extraSt[i].title = p.name; } }));
+        return [[name || nameOf(u, i), '', '', (web ? 'web:' : '') + u, id]];
+      };
       if (name || STREAM.test(u)) return asCh('kanal');
       try {
         const r = await fetch(u, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(25000), redirect: 'follow' });
@@ -56,10 +63,11 @@ export default async function handler(req, res) {
         return l;
       } catch (e) { return asCh('kanal (nimekirjana ei vastanud)'); }
     }));
+    await Promise.all(xinfo);
     const have = new Set(ch.map(c => c[3]));
     for (const l of lists) for (const c of l) {
       if (have.has(c[3])) continue; have.add(c[3]);
-      ch.push([c[0], c[1], ADULT.test(c[2]) ? c[2] : tag + (c[2] && c[2] !== 'Muu' ? ': ' + c[2] : ''), c[3], c[4] ? 'x:' + c[4] : '']);
+      ch.push([c[0], c[1], ADULT.test(c[2]) ? c[2] : tag + (c[2] && c[2] !== 'Muu' ? ': ' + c[2] : ''), c[3], !c[4] ? '' : /^x:\d+$/.test(c[4]) ? c[4] : 'x:' + c[4]]);
     }
   }
   // Täiskasvanute grupp ainult õige koodiga; muidu ainult teade, et lukus grupp on olemas
@@ -67,10 +75,34 @@ export default async function handler(req, res) {
   const unlocked = hasAdult && adultOk(req);
   if (hasAdult && !unlocked) ch = ch.filter(c => !ADULT.test(c[2]));
   if (req.query.apin && !unlocked) res.setHeader('X-Adult', 'wrong');
-  const body = gzipSync(Buffer.from(JSON.stringify({ n: ch.length, ch, locked: hasAdult && !unlocked, adult: unlocked, extra: extraSt })));
+  const body = gzipSync(Buffer.from(JSON.stringify({ n: ch.length, ch, locked: hasAdult && !unlocked, adult: unlocked, extra: extraSt, xepg })));
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Content-Encoding', 'gzip');
   res.setHeader('Cache-Control', 'private, no-cache');
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.status(200).end(body);
+}
+
+// Veebimängija lehelt ülekande nimi ja aeg (schema.org BroadcastEvent/SportsEvent ld+json; muidu og:title/<title>)
+async function pageInfo(u) {
+  try {
+    const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', Accept: 'text/html' }, signal: AbortSignal.timeout(7000), redirect: 'follow' });
+    if (!r.ok) return null;
+    const h = (await r.text()).slice(0, 400000);
+    const now = Date.now(), dec = (t) => String(t || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+    let ev = null;
+    for (const m of h.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+      let j; try { j = JSON.parse(m[1]); } catch { continue; }
+      const all = [].concat(j, (j && j['@graph']) || []);
+      ev = all.find(x => x && /Event/i.test([].concat(x['@type'] || '').join(' ')) && x.name);
+      if (ev) break;
+    }
+    if (ev) {
+      const s = Date.parse(ev.startDate || '') || now - 36e5, e = Date.parse(ev.endDate || '') || s + 3 * 36e5;
+      const img = [].concat(ev.image || [])[0];
+      return { name: dec(ev.name).slice(0, 200), desc: dec(ev.description).slice(0, 400), s, e: e > s ? e : s + 3 * 36e5, img: typeof img === 'string' ? img : (img && img.url) || '' };
+    }
+    const t = (h.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)/i) || h.match(/<title[^>]*>([^<]+)/i) || [])[1];
+    return t ? { name: dec(t).slice(0, 200), desc: '', s: now - 36e5, e: now + 3 * 36e5, img: '' } : null;
+  } catch { return null; }
 }

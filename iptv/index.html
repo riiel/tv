@@ -895,6 +895,7 @@
     if (!r.ok) return showEmpty('Playlisti ei saanud kätte (' + (data.error || r.status) + ').');
     channels = data.ch.map((c, i) => ({ name: c[0], logo: c[1], group: c[2], url: c[3], id: c[4], i }));
     extraSt = data.extra || null; renderExtraNote();
+    extraEpg = data.xepg || {}; Object.assign(epg, extraEpg);
     if (extraSt && extraSt.some(x => x && x.err)) toast({ small: 'Lisanimekiri (Vercel IPTV_EXTRA_M3U)', title: extraSt.map((x, i) => `${i + 1}. ${x && x.err ? x.err : (x ? x.n : 0) + ' kanalit'}`).join(' · '), ms: 9000 });
     delfiEpg();
     rakuLoad();
@@ -1279,7 +1280,7 @@
       const r = await fetch('/api/iptv?f=epg' + (adultPin ? '&apin=' + encodeURIComponent(adultPin) : ''));
       if (r.ok) epg = await r.json();
     } catch {}
-    Object.assign(epg, rakuEpg);
+    Object.assign(epg, rakuEpg, extraEpg);
     delfiEpg();
     renderRows();
     const c = playing || view[sel];
@@ -3670,10 +3671,10 @@
       renderHealthNote();
     } catch {}
   }
-  let extraSt = null;
+  let extraSt = null, extraEpg = {};
   function renderExtraNote() {
     const el = $('sExtra'); if (!el) return;
-    el.textContent = !extraSt ? 'Lisanimekirja pole (Vercel: IPTV_EXTRA_M3U).' : 'Lisanimekiri: ' + extraSt.map((x, i) => `${i + 1}. ${x && x.err ? 'viga – ' + x.err : x && x.ch ? (x.web ? 'veebimängija kanal' : 'lisatud ühe kanalina') : (x ? x.n : 0) + ' kanalit'}`).join(' · ');
+    el.textContent = !extraSt ? 'Lisanimekirja pole (Vercel: IPTV_EXTRA_M3U).' : 'Lisanimekiri: ' + extraSt.map((x, i) => `${i + 1}. ${x && x.err ? 'viga – ' + x.err : x && x.ch ? (x.web ? 'veebimängija kanal' + (x.title ? ' („' + x.title + '”)' : '') : 'lisatud ühe kanalina') : (x ? x.n : 0) + ' kanalit'}`).join(' · ');
   }
   function renderHealthNote() {
     const el = $('sHealth'); if (!el) return;

@@ -48,7 +48,7 @@ export default async function handler(req, res) {
     const tag = ((x.labels && x.labels.tags) || [])[0];
     ch.push([x.id, x.title || x.id, im.artwork_negative || im.artwork || '', tag ? tag.name : '', cls]);
     const lp = x.live_programs || [];
-    if (lp.length) epg['raku:' + x.id] = lp.map(p => [ms(p.starts_at), ms(p.ends_at), p.title || '', (p.short_plot || p.plot || p.description || '').slice(0, 400),
+    if (lp.length) epg['raku:' + x.id] = lp.map(p => [ms(p.starts_at), ms(p.ends_at), (p.title || '') + (p.subtitle ? ': ' + p.subtitle : ''), (p.short_plot || p.plot || p.description || '').slice(0, 400),
       (p.images && (p.images.snapshot || p.images.artwork)) || '']).filter(p => p[0] && p[1] > now - 36e5).sort((a, b) => a[0] - b[0]);
   }
   if (!ch.length) return res.status(502).json({ error: 'upstream' });

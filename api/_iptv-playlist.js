@@ -84,7 +84,7 @@ export default async function handler(req, res) {
 }
 
 // Veebimängija lehelt ülekande nimi ja aeg (schema.org BroadcastEvent/SportsEvent ld+json; muidu og:title/<title>)
-async function pageInfo(u) {
+async function pageInfo(u, depth = 0) {
   try {
     const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', Accept: 'text/html' }, signal: AbortSignal.timeout(7000), redirect: 'follow' });
     if (!r.ok) return null;
@@ -100,7 +100,16 @@ async function pageInfo(u) {
     if (ev) {
       const s = Date.parse(ev.startDate || '') || now - 36e5, e = Date.parse(ev.endDate || '') || s + 3 * 36e5;
       const img = [].concat(ev.image || [])[0];
-      return { name: dec(ev.name).slice(0, 200), desc: dec(ev.description).slice(0, 400), s, e: e > s ? e : s + 3 * 36e5, img: typeof img === 'string' ? img : (img && img.url) || '' };
+      return { ev: 1, name: dec(ev.name).slice(0, 200), desc: dec(ev.description).slice(0, 400), s, e: e > s ? e : s + 3 * 36e5, img: typeof img === 'string' ? img : (img && img.url) || '' };
+    }
+    // Ülekande andmed võivad olla „päris” lehel (canonical / og:url / iframe), mitte selle lingi lehel
+    if (depth < 1) {
+      const cands = [
+        (h.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)/i) || [])[1],
+        (h.match(/<meta[^>]+property=["']og:url["'][^>]+content=["']([^"']+)/i) || [])[1],
+        (h.match(/<iframe[^>]+src=["']([^"']+)/i) || [])[1],
+      ].filter(Boolean).map(x => { try { return new URL(dec(x), u).href; } catch { return ''; } }).filter(x => x && x !== u && /^https:/.test(x));
+      for (const c of [...new Set(cands)]) { const p = await pageInfo(c, depth + 1); if (p && p.ev) return p; }
     }
     const t = (h.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)/i) || h.match(/<title[^>]*>([^<]+)/i) || [])[1];
     return t ? { name: dec(t).slice(0, 200), desc: '', s: now - 36e5, e: now + 3 * 36e5, img: '' } : null;

@@ -38,7 +38,7 @@ export default async function handler(req, res) {
   if (lines.length === 1 && !lines[0].includes('|')) lines = lines[0].split(/\s+/);
   const extra = lines.map(l => { const i = l.indexOf('|'); return i > 0 && !/^https?:/i.test(l.slice(0, i)) ? { name: l.slice(0, i).trim(), url: l.slice(i + 1).trim() } : { name: '', url: l }; });
   const STREAM = /\.(m3u8|ts|mpd|mp4)(\?|$)|\/live\/|\/play\/|\/hls\//i;
-  const nameOf = (u, i) => { try { const x = new URL(u); const seg = x.pathname.split('/').filter(Boolean).map(s => s.replace(/\.(m3u8|ts|mpd|mp4)$/i, '')).filter(s => !/^(index|playlist|master|chunklist|live|hls|play|\d+)$/i.test(s)).pop(); return seg ? decodeURIComponent(seg).replace(/[-_]+/g, ' ') : 'Kanal ' + (i + 1); } catch { return 'Kanal ' + (i + 1); } };
+  const nameOf = (u, i) => { try { const x = new URL(u); const seg = x.pathname.split('/').filter(Boolean).map(s => s.replace(/\.(m3u8|ts|mpd|mp4)$/i, '')).filter(s => !/^(index|playlist|master|chunklist|live|hls|play|stream|streams|channel|\d+)$/i.test(s)).pop(); return seg ? decodeURIComponent(seg).replace(/[-_]+/g, ' ') : 'Kanal ' + (i + 1); } catch { return 'Kanal ' + (i + 1); } };
   if (extra.length && !req.query.url) {
     const tag = (process.env.IPTV_EXTRA_NAME || 'Sport+').trim();
     extraSt = [];

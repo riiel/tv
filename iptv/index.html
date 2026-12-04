@@ -1274,7 +1274,6 @@
     const p = progs(c);
     $('osdNow').innerHTML = p.now ? `<i>${hhmm(p.now[0])}</i>${esc(p.now[2])}` : '';
     $('osdDesc').textContent = (p.now && p.now[3]) || '';
-    if (p.now && xLinks[c.id]) $('osdDesc').insertAdjacentHTML('beforeend', ' ' + statHtml(c.id, p.now[0], p.now[1]));
     const n = p.next[0];
     $('osdNext').textContent = n ? `Järgmisena ${hhmm(n[0])} ${n[2]}` : '';
   }
@@ -2682,7 +2681,6 @@
       : hasRem(r.c.id, p[0]) ? ' · 🔔 Meeldetuletus pandud (OK eemaldab)' : ' · OK: pane meeldetuletus';
     $('gTime').textContent = p[2] === 'Kava puudub' ? '' : `${hhmm(p[0])}–${hhmm(p[1])}${state}`;
     $('gDesc').textContent = p[3] || '';
-    if (xLinks[r.c.id]) $('gDesc').insertAdjacentHTML('beforeend', ' ' + statHtml(r.c.id, p[0], p[1]));
     if (p[4]) { $('gImg').src = p[4]; $('gImg').style.visibility = ''; } else { $('gImg').removeAttribute('src'); $('gImg').style.visibility = 'hidden'; }
     if (noScroll) return;
     // Keri nii, et valitud saade oleks nähtav (kanalitulba ja ajarea taga mitte)

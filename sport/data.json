@@ -329,6 +329,21 @@
        "highlight": "BC Pärnu",
        "note": "Ühisliiga põhiturniiri mängud lähevad arvesse ka KML-i tabelisse. Eesti meister selgub kevadel KML-i play-offis.",
        "key": "lg-kml"
+      },
+      {
+       "key": "lg-rival",
+       "type": "table",
+       "title": "Eesti vs Läti",
+       "columns": [
+        "#",
+        "Eesti klubi",
+        "M",
+        "V",
+        "K"
+       ],
+       "rows": [],
+       "highlight": "BC Pärnu",
+       "note": "Arvutatakse liiga tulemustest."
       }
      ]
     },

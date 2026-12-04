@@ -113,6 +113,11 @@ h2{color:var(--label);font-weight:700;font-size:clamp(12px,1vw,16px);text-transf
 .fx .g{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fx .g .lg{width:16px;height:16px}
 .fx .e{color:var(--muted);font-size:13px}
+/* Eesti vs Läti võitude riba */
+.rival{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:13px;color:var(--muted);margin:2px 0 8px}
+.rival b{color:var(--ink);font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.rv-bar{height:8px;border-radius:99px;background:#9e3039;overflow:hidden}
+.rv-bar i{display:block;height:100%;background:#0072ce}
 .card-bg.flagwrap img{display:block;width:100%;height:auto}
 .card-bg.flagwrap img.flagbrand{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46%}
 .card[aria-selected="true"]{border-color:var(--accent-strong);box-shadow:0 0 0 1px var(--accent-strong),0 8px 24px rgba(0,0,0,.35)}
@@ -637,7 +642,9 @@ function renderFixtures(){
   const up=a=>(a||[]).filter(g=>Date.parse(`${g.date}T${g.time||"23:59"}:00${tzOff(g.date)}`)>now-2*3600e3).slice(0,6);
   const b=up(F.basket), f=up(F.football);
   const box=(k,title,list,empty)=>`<div class="fx" style="--c:${COLORS[k]}"><h3>${tIco(k)}${title}</h3>${list.length?`<ul>${list.map(row).join("")}</ul>`:`<p class="e">${empty}</p>`}</div>`;
-  el.innerHTML=box("bcp","Korvpall · Eesti-Läti liiga",b,"Lähema kahe nädala jooksul teisi mänge pole.")+
+  const R=F.rival, rv=R&&R.n?`<div class="rival" title="Eesti ja Läti klubide omavahelised mängud: ${R.n}">
+      <span class="rv-e">🇪🇪 Eesti <b>${R.est}</b></span><span class="rv-bar"><i style="width:${Math.round(100*R.est/R.n)}%"></i></span><span class="rv-l"><b>${R.lat}</b> Läti 🇱🇻</span></div>`:"";
+  el.innerHTML=box("bcp","Korvpall · Eesti-Läti liiga",b,"Lähema kahe nädala jooksul teisi mänge pole.").replace("</h3>","</h3>"+rv)+
     box("vap","Jalgpall · Premium liiga",f,F.footballSeason?"Lähema kahe nädala jooksul teisi mänge pole.":"Hooaeg on läbi. Uus kava tuleb, kui liit selle avaldab.");
 }
 function renderAll(){

@@ -109,6 +109,7 @@ async function league(t) {
   const panels = {
     'lg-table': { columns: ['#', 'Meeskond', 'M', 'V', 'K', '%', '+/−'], rows: table },
     'lg-kml': { columns: ['#', 'Meeskond', 'M', 'V', 'K', '%'], rows: kml },
+    'lg-rival': rival(played),
     'lg-results': { items: mine.map(g => ({ date: dm(g.date), title: `${g.home} – ${g.away}`, note: g.place, score: g.score, result: g.result })) },
   };
   if (mine.length) panels['lg-stats'] = { items: [
@@ -125,7 +126,30 @@ async function league(t) {
     panels,
     summaries: pos ? { bcp: { headline: `${pos}. koht`, sub: `${me.w} V · ${me.l} K` } } : {},
     eventSets: [{ team: 'bcp', re: '^Eesti-Läti liiga$', events }],
-    fixtures: { basket: others },
+    fixtures: { basket: others, rival: rival(played).score },
+  };
+}
+
+// Eesti klubid vs Läti klubid: ainult mängud, kus üks on Eesti ja teine Läti klubi
+function rival(played) {
+  const est = n => EST_CLUBS.includes(n);
+  let ew = 0, lw = 0, ep = 0, lp = 0;
+  const by = {};
+  for (const g of played) {
+    if (est(g.home) === est(g.away)) continue;
+    const [x, y] = g.score.split(':').map(Number);
+    const e = est(g.home) ? g.home : g.away, ePts = est(g.home) ? x : y, lPts = est(g.home) ? y : x;
+    ep += ePts; lp += lPts;
+    const r = (by[e] = by[e] || { w: 0, l: 0 });
+    if (ePts > lPts) { ew++; r.w++; } else { lw++; r.l++; }
+  }
+  const n = ew + lw;
+  const rows = Object.entries(by).sort((a, b) => (b[1].w / (b[1].w + b[1].l)) - (a[1].w / (a[1].w + a[1].l)) || b[1].w - a[1].w)
+    .map(([name, v], i) => [i + 1, name, v.w + v.l, v.w, v.l]);
+  return {
+    title: 'Eesti vs Läti', columns: ['#', 'Eesti klubi', 'M', 'V', 'K'], rows, highlight: ME,
+    score: { est: ew, lat: lw, n, diff: ep - lp },
+    note: n ? `Eesti klubid ${ew}, Läti klubid ${lw} võitu (${n} mängu). Punktid ${ep}:${lp}.` : 'Eesti ja Läti klubide vahel pole veel mänge.',
   };
 }
 

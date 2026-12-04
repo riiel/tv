@@ -2517,7 +2517,7 @@
   let GPX = 6, GCH = 230;            // px minutis, kanalitulba laius (telefonis kitsam)
   function gDims() {
     const w = innerWidth;
-    GCH = w < 700 ? 76 : w < 1000 ? 140 : 180;
+    GCH = w < 700 ? 76 : w < 1000 ? 170 : 180;
     GPX = w < 700 ? 4.5 : 6;
     $('guide').style.setProperty('--gch', GCH + 'px');
   }
@@ -2630,7 +2630,8 @@
     $('gIn').innerHTML = h;
     $('gIn').style.width = W + 'px';
     // kanalitulba lahtrid täpselt sama kõrged kui saadete read
-    const rw = $('gIn').querySelector('.grw'), rh = rw ? rw.getBoundingClientRect().height : 65;
+    // (mõõtmine ei sobi: kui kava on peidus, on kõrgus 0 → kanalitulp kadus)
+    const rh = innerWidth <= 700 ? 58 : 64;
     $('gColL').style.setProperty('--grh', rh + 'px');
     if (now > gT0 && now < gT1) $('gIn').insertAdjacentHTML('beforeend', `<div class="gnow" style="left:${gx(now)}px;height:${gRows.length * rh}px"></div>`);
     gRulSync();
@@ -3546,6 +3547,7 @@
       rakuEpg = d.epg || {}; Object.assign(epg, rakuEpg);
       buildGroups(); render(); renderRows();
       if (homeOpen) renderHome();
+      if (guideOpen()) { try { gFillBar(); } catch {} gBuildList(); showDay(gDay, 'keep'); }
     });
   }
   function delfiChan(on) {

@@ -13,6 +13,18 @@ function deviceOf(ua = '') {
   return { device: d, os, app };
 }
 
+// Inimene või robot: brauseri enda märgid (s=w → automaatne brauser, h → peata brauser, i → keegi on hiirt/klahve/puudet kasutanud)
+// + robotite tuntud nimed seadme kirjelduses (user-agent).
+const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|headless|phantom|puppeteer|playwright|selenium|python|curl|wget|node-fetch|axios|go-http|java\/|okhttp|httpclient|lighthouse|pingdom|uptime|monitor/i;
+function kindOf(ua = '', sig = '') {
+  const m = ua.match(BOT_UA);
+  if (m) return { kind: 'bot', why: 'robotiks end ise nimetanud (' + m[0] + ')' };
+  if (sig.includes('w')) return { kind: 'bot', why: 'automaatselt juhitud brauser' };
+  if (sig.includes('h')) return { kind: 'bot', why: 'nähtamatu (peata) brauser' };
+  if (sig.includes('i')) return { kind: 'human', why: 'on hiirt, klahve või ekraani puudutanud' };
+  return { kind: 'unknown', why: sig ? 'pole veel midagi liigutanud ega vajutanud' : 'vana lehe versioon' };
+}
+
 export default function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Cache-Control', 'no-store');
@@ -34,7 +46,9 @@ export default function handler(req, res) {
     activeClients.set(clientId, {
       ip, time: now, since: prev && now - prev.time < 75000 ? prev.since : now,
       city, country, lat, lon, page: ['home', 'sport', 'iptv'].includes(req.query.p) ? req.query.p : 'home',
-      ...deviceOf(req.headers['user-agent'])
+      ...deviceOf(req.headers['user-agent']),
+      // kord inimeseks märgitud seade jääb inimeseks
+      ...(prev && prev.kind === 'human' ? { kind: 'human', why: prev.why } : kindOf(req.headers['user-agent'] || '', String(req.query.s || '').slice(0, 8)))
     });
   }
 
@@ -59,11 +73,12 @@ export default function handler(req, res) {
   // Infokasti jaoks: iga seade eraldi (IP-aadresse ega tunnuseid välja ei anta)
   const clients = [...activeClients.entries()].map(([id, v]) => ({
     me: id === clientId, city: v.city, country: v.country, device: v.device, os: v.os, app: v.app,
-    page: v.page, minutes: Math.max(0, Math.round((now - v.since) / 60000))
+    page: v.page, kind: v.kind, why: v.why, minutes: Math.max(0, Math.round((now - v.since) / 60000))
   })).sort((a, b) => (b.me - a.me) || a.minutes - b.minutes);
 
+  const humans = values.filter(v => v.kind === 'human').length, bots = values.filter(v => v.kind === 'bot').length;
   res.status(200).json({
-    devices,
+    devices, humans, bots,
     ips,
     locations: [...cityMap.values()].sort((a, b) => b.count - a.count),
     clients

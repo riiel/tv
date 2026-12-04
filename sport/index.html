@@ -68,7 +68,8 @@ li[data-opp].op{cursor:pointer}
 li[data-opp].op:hover{background:rgba(88,166,255,.08);border-radius:8px}
 tr[data-tm]:hover td,tr[data-tm]:focus td{background:rgba(88,166,255,.12)}
 tr[data-tm]:focus{outline:none}
-.dimcard.tmcard{width:min(860px,96vw);max-width:none;max-height:90vh;overflow:auto}
+.dimcard.tmcard{width:min(860px,96vw);max-width:none;max-height:90vh;overflow:auto;overscroll-behavior:contain}
+html.tmopen,html.tmopen body{overflow:hidden}
 .tm-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:6px 0 16px}
 .tm-stats div{background:rgba(240,246,252,.05);border-radius:12px;padding:10px 12px}
 .tm-stats b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
@@ -940,7 +941,7 @@ setInterval(()=>load(false),3*60*1000);
   let lastRow=null;
   const fmtD=d=>{const [y,m,dd]=d.split("-");return `${+dd}.${+m}`;};
   const wd=d=>new Date(d+"T12:00:00").toLocaleDateString("et-EE",{weekday:"short"});
-  function close(){modal.classList.remove("open"); if(lastRow) lastRow.focus({preventScroll:true});}
+  function close(){modal.classList.remove("open"); document.documentElement.classList.remove("tmopen"); if(lastRow) lastRow.focus({preventScroll:true});}
   $m("tm-close").addEventListener("click",close);
   modal.addEventListener("click",e=>{if(e.target===modal) close();});
   document.addEventListener("keydown",e=>{
@@ -963,7 +964,7 @@ setInterval(()=>load(false),3*60*1000);
     $m("tm-title").innerHTML=team(name);
     $m("tm-sub").textContent=(ref.title||"")+" · mängud ja numbrid";
     $m("tm-body").innerHTML='<p class="note2">Laen…</p>';
-    modal.classList.add("open"); setTimeout(()=>$m("tm-close").focus({preventScroll:true}),30);
+    modal.classList.add("open"); document.documentElement.classList.add("tmopen"); setTimeout(()=>$m("tm-close").focus({preventScroll:true}),30);
     if(ref.kind==="g"){
       const gs=(PANELGAMES[ref.key]||[]).filter(g=>regName(g.home)===name||regName(g.away)===name).map(g=>Object.assign({},g,{home:regName(g.home),away:regName(g.away)})).sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||"")));
       $m("tm-body").innerHTML=teamHtml(name,gs,fb,true); return;

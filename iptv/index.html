@@ -484,6 +484,8 @@
   .card.ep.foc .th .pl{opacity:1;background:var(--accent);border-color:var(--accent)}
   .card.ep.na .th img.pic{opacity:.4;filter:grayscale(.7)}
   .card.ep.na .ct{color:var(--muted)}
+  a.stl{display:inline-block;margin-left:4px;padding:2px 10px;border-radius:999px;background:rgba(88,166,255,.16);color:var(--accent);font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;pointer-events:auto}
+  a.stl:hover{background:rgba(88,166,255,.3)}
   .card .th .seen{position:absolute;right:10px;bottom:10px;font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;background:rgba(13,17,23,.85);color:#3fb950;z-index:2}
   .card.isseen .th img.pic{opacity:.55}
   .card .th .epc{position:absolute;left:10px;top:10px;font-size:12px;font-weight:800;padding:3px 8px;border-radius:6px;background:#a371f7;color:#fff;z-index:2}
@@ -895,7 +897,7 @@
     if (!r.ok) return showEmpty('Playlisti ei saanud kätte (' + (data.error || r.status) + ').');
     channels = data.ch.map((c, i) => ({ name: c[0], logo: c[1], group: c[2], url: c[3], id: c[4], i }));
     extraSt = data.extra || null; renderExtraNote();
-    extraEpg = data.xepg || {}; Object.assign(epg, extraEpg);
+    extraEpg = data.xepg || {}; Object.assign(epg, extraEpg); xLinks = data.xlinks || {};
     if (extraSt && extraSt.some(x => x && x.err)) toast({ small: 'Lisanimekiri (Vercel IPTV_EXTRA_M3U)', title: extraSt.map((x, i) => `${i + 1}. ${x && x.err ? x.err : (x ? x.n : 0) + ' kanalit'}`).join(' · '), ms: 9000 });
     delfiEpg();
     rakuLoad();
@@ -1272,6 +1274,7 @@
     const p = progs(c);
     $('osdNow').innerHTML = p.now ? `<i>${hhmm(p.now[0])}</i>${esc(p.now[2])}` : '';
     $('osdDesc').textContent = (p.now && p.now[3]) || '';
+    if (p.now && xLinks[c.id]) $('osdDesc').insertAdjacentHTML('beforeend', ' ' + statHtml(c.id, p.now[0], p.now[1]));
     const n = p.next[0];
     $('osdNext').textContent = n ? `Järgmisena ${hhmm(n[0])} ${n[2]}` : '';
   }
@@ -2679,6 +2682,7 @@
       : hasRem(r.c.id, p[0]) ? ' · 🔔 Meeldetuletus pandud (OK eemaldab)' : ' · OK: pane meeldetuletus';
     $('gTime').textContent = p[2] === 'Kava puudub' ? '' : `${hhmm(p[0])}–${hhmm(p[1])}${state}`;
     $('gDesc').textContent = p[3] || '';
+    if (xLinks[r.c.id]) $('gDesc').insertAdjacentHTML('beforeend', ' ' + statHtml(r.c.id, p[0], p[1]));
     if (p[4]) { $('gImg').src = p[4]; $('gImg').style.visibility = ''; } else { $('gImg').removeAttribute('src'); $('gImg').style.visibility = 'hidden'; }
     if (noScroll) return;
     // Keri nii, et valitud saade oleks nähtav (kanalitulba ja ajarea taga mitte)
@@ -3671,7 +3675,10 @@
       renderHealthNote();
     } catch {}
   }
-  let extraSt = null, extraEpg = {};
+  let extraSt = null, extraEpg = {}, xLinks = {};
+  // Otseskoori/statistika lingid (FIBA LiveStats) sellel kanalil ajavahemikus [a, b]
+  const statLinks = (id, a, b) => (xLinks[id] || []).filter(l => l[0] < b && l[1] > a);
+  const statHtml = (id, a, b) => statLinks(id, a, b).map(l => `<a class="stl" href="${esc(l[2])}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📊 Otseskoor${statLinks(id, a, b).length > 1 ? ': ' + esc(l[3].split(' (')[0]) : ''}</a>`).join(' ');
   function renderExtraNote() {
     const el = $('sExtra'); if (!el) return;
     el.textContent = !extraSt ? 'Lisanimekirja pole (Vercel: IPTV_EXTRA_M3U).' : 'Lisanimekiri: ' + extraSt.map((x, i) => `${i + 1}. ${x && x.err ? 'viga – ' + x.err : x && x.ch ? (x.web ? 'veebimängija kanal' + (x.title ? ' („' + x.title + '”)' : '') : 'lisatud ühe kanalina') : (x ? x.n : 0) + ' kanalit'}`).join(' · ');

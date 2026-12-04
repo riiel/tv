@@ -30,7 +30,7 @@ export default async function handler(req, res) {
 
   let ch = parseM3U(text, { includeVod: req.query.vod === '1' });
   let extraSt = null;
-  const xepg = {}, xinfo = [];
+  const xepg = {}, xinfo = [], xlinks = {};
   // Lisanimekiri(d) kõigile seadmetele: Verceli muutuja IPTV_EXTRA_M3U (üks või mitu linki, eraldaja reavahetus/tühik).
   // Lingid on ainult Verceli seadetes (hoidla on avalik); kanalid tulevad grupi ette „Sport+” (või IPTV_EXTRA_NAME).
   // Iga rida: „link” või „Nimi|link”. Link võib olla nimekiri (M3U) või üks kanal (.m3u8/.ts/.mpd vms).
@@ -72,9 +72,10 @@ export default async function handler(req, res) {
       const hintOf = (x) => ((x.name || '').match(/\(([^)]+)\)/) || [])[1] || '';
       const taken = est.map(({ x }) => hintOf(x)).filter(Boolean).join(' ');
       for (const { i, x } of est) {
-        const pl = await leblProgram(hintOf(x), hintOf(x) ? '' : taken);
+        const { pl, links } = await leblProgram(hintOf(x), hintOf(x) ? '' : taken);
         if (!pl.length) continue;
         xepg['x:' + i] = pl;
+        if (links.length) xlinks['x:' + i] = links;
         if (extraSt[i]) extraSt[i].title = pl.find(p => p[0] <= Date.now() && Date.now() < p[1])?.[2] || extraSt[i].title;
       }
     }
@@ -89,7 +90,7 @@ export default async function handler(req, res) {
   const unlocked = hasAdult && adultOk(req);
   if (hasAdult && !unlocked) ch = ch.filter(c => !ADULT.test(c[2]));
   if (req.query.apin && !unlocked) res.setHeader('X-Adult', 'wrong');
-  const body = gzipSync(Buffer.from(JSON.stringify({ n: ch.length, ch, locked: hasAdult && !unlocked, adult: unlocked, extra: extraSt, xepg })));
+  const body = gzipSync(Buffer.from(JSON.stringify({ n: ch.length, ch, locked: hasAdult && !unlocked, adult: unlocked, extra: extraSt, xepg, xlinks })));
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Content-Encoding', 'gzip');
   res.setHeader('Cache-Control', 'private, no-cache');
@@ -136,7 +137,7 @@ async function pageInfo(u, depth = 0) {
 }
 
 // 24sport.app avalik mängukava (Läti-Eesti korvpalliliiga). Aeg on Eesti/Läti kohalik.
-let leblCache = { t: 0, g: [] };
+let leblCache = { t: 0, g: [], stats: {} };
 const tzOff = (d) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Tallinn', timeZoneName: 'longOffset' }).formatToParts(d).find(x => x.type === 'timeZoneName'); const m = (p && p.value.match(/([+-])(\d\d):(\d\d)/)) || [0, '+', '02', '00']; return (m[1] === '-' ? -1 : 1) * (+m[2] * 60 + +m[3]); };
 async function leblProgram(hint = '', exclude = '') {
   const now = Date.now();
@@ -145,7 +146,7 @@ async function leblProgram(hint = '', exclude = '') {
       const r = await fetch('https://24sport.app/api/v1/league-games?league_name=' + encodeURIComponent('Latvian Estonian Basketball League'),
         { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0' }, signal: AbortSignal.timeout(8000) });
       const j = r.ok ? await r.json() : null;
-      if (j && Array.isArray(j.games)) leblCache = { t: now, g: j.games };
+      if (j && Array.isArray(j.games)) leblCache = { t: now, g: j.games, stats: leblCache.stats };
     } catch {}
   }
   const day = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Tallinn' });
@@ -161,9 +162,19 @@ async function leblProgram(hint = '', exclude = '') {
     const naive = Date.parse(g.game_date + 'T' + g.game_time + 'Z'); if (!isFinite(naive)) return null;
     const s = naive - tzOff(new Date(naive)) * 60e3;
     const sc = g.home_score != null && g.away_score != null ? ` (${g.home_score}:${g.away_score})` : '';
-    return { s, e: s + 2.25 * 36e5, t: `${g.home_team} – ${g.away_team}${sc}`, d: ['Läti-Eesti korvpalliliiga', g.venue].filter(Boolean).join(' · ') };
+    return { s, e: s + 2.25 * 36e5, t: `${g.home_team} – ${g.away_team}${sc}`, d: ['Läti-Eesti korvpalliliiga', g.venue].filter(Boolean).join(' · '), v: g.video_id || '' };
   }).filter(g => g && (day(g.s) === day(now) || (g.s <= now && now < g.e))).sort((a, b) => a.s - b.s);
-  if (!games.length) return [];
+  if (!games.length) return { pl: [], links: [] };
+  // FIBA LiveStatsi (otseskoor + statistika) link iga mängu 24sporti video juurest
+  await Promise.all(games.filter(g => g.v && !(g.v in leblCache.stats)).slice(0, 10).map(async (g) => {
+    try {
+      const r = await fetch('https://24sport.app/api/v1/videos/' + encodeURIComponent(g.v), { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0' }, signal: AbortSignal.timeout(6000) });
+      const j = r.ok ? await r.json() : null, v = (j && (j.data || j.video || j)) || {};
+      const u = v.external_sport_url || '';
+      leblCache.stats[g.v] = u ? (/^https?:/.test(u) ? u : 'https://' + u.replace(/^\/+/, '')) : '';
+    } catch { leblCache.stats[g.v] = ''; }
+  }));
+  const links = games.filter(g => leblCache.stats[g.v]).map(g => [g.s, g.e, leblCache.stats[g.v], g.t]);
   // Ühele kanalile ei tea me, milline mäng just seal on → ajavahemikud, kus on näha kõik samal ajal käivad mängud
   const cuts = [...new Set(games.flatMap(g => [g.s, g.e]))].sort((a, b) => a - b), out = [];
   for (let k = 0; k < cuts.length - 1; k++) {
@@ -171,5 +182,5 @@ async function leblProgram(hint = '', exclude = '') {
     if (!on.length) continue;
     out.push([a, b, on.map(g => g.t).join(' · '), (on.length > 1 ? on.length + ' mängu korraga – kanal näitab ühte neist. ' : '') + on[0].d, '']);
   }
-  return out;
+  return { pl: out, links };
 }

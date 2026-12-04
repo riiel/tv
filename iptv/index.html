@@ -630,6 +630,12 @@
     .gcol{grid-column:2}
     .ccol{grid-column:2}
   }
+  /* Keskmine kõrgus (sülearvuti): kõik menüünupud, ka Seaded, mahuvad ära */
+  @media (max-height:1000px) and (min-width:821px){
+    .home .side{gap:2px;overflow-y:auto;scrollbar-width:none}
+    .home .side::-webkit-scrollbar{display:none}
+    .sb{flex:none;padding:6px 0 5px}
+  }
   /* Madal ekraan (Shield 960x540, telefon rõhtasendis): külgmenüü mahub ära, vajadusel keritav */
   @media (max-height:700px) and (min-width:821px){
     .home .side{gap:2px;padding:8px 0;overflow-y:auto;scrollbar-width:none}

@@ -29,6 +29,25 @@ export default async function handler(req, res) {
   if (!text.includes('#EXTINF')) return res.status(502).json({ error: 'notm3u' });
 
   let ch = parseM3U(text, { includeVod: req.query.vod === '1' });
+  // Lisanimekiri(d) kõigile seadmetele: Verceli muutuja IPTV_EXTRA_M3U (üks või mitu linki, eraldaja reavahetus/tühik).
+  // Lingid on ainult Verceli seadetes (hoidla on avalik); kanalid tulevad grupi ette „Sport+” (või IPTV_EXTRA_NAME).
+  const extra = (process.env.IPTV_EXTRA_M3U || '').split(/\s+/).map(x => x.trim()).filter(Boolean);
+  if (extra.length && !req.query.url) {
+    const tag = (process.env.IPTV_EXTRA_NAME || 'Sport+').trim();
+    const lists = await Promise.all(extra.map(async (x) => {
+      const u = safeUrl(x); if (!u) return [];
+      try {
+        const r = await fetch(u, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(20000), redirect: 'follow' });
+        const t = r.ok ? await r.text() : '';
+        return t.includes('#EXTINF') ? parseM3U(t, { includeVod: false }) : [];
+      } catch { return []; }
+    }));
+    const have = new Set(ch.map(c => c[3]));
+    for (const l of lists) for (const c of l) {
+      if (have.has(c[3])) continue; have.add(c[3]);
+      ch.push([c[0], c[1], ADULT.test(c[2]) ? c[2] : tag + (c[2] && c[2] !== 'Muu' ? ': ' + c[2] : ''), c[3], c[4] ? 'x:' + c[4] : '']);
+    }
+  }
   // Täiskasvanute grupp ainult õige koodiga; muidu ainult teade, et lukus grupp on olemas
   const hasAdult = ch.some(c => ADULT.test(c[2]));
   const unlocked = hasAdult && adultOk(req);

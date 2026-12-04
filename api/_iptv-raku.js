@@ -15,7 +15,7 @@ export default async function handler(req, res) {
     const d = s.d && s.d.data || {};
     out.start = { st: s.st, market: d.market && d.market.code, cls: d.market && d.market.classification && d.market.classification.id, err: s.st !== 200 ? s.t : undefined };
     const cls = +req.query.c || 156;   // Eesti turu vanusekategooria (leitud: 156, 160, 162, 163, 288)
-    const l = await j(`${G}/live_channels?classification_id=${cls}&device_identifier=web&locale=en&market_code=${m}&per_page=100`);
+    const l = await j(`${G}/live_channels?classification_id=${cls}&device_identifier=web&locale=en&market_code=${m}&page=1&per_page=50`);
     const ch = (l.d && l.d.data) || [];
     out.list = { st: l.st, n: ch.length, ex: ch.slice(0, 8).map(x => x.title), err: l.st !== 200 ? l.t : undefined };
     if (ch[0]) {

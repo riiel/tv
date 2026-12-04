@@ -17,7 +17,7 @@ export default async function handler(req, res) {
   const t = tallinnToday();
   const names = ['league', 'ec', 'ekk', 'vap', 'ejk', 'wrc'];
   const settled = await Promise.allSettled([league(t), fibaEC(t), natBasket(t), vaprus(t), koondis(t), wrc(t)]);
-  const out = { ok: false, updated: new Date().toISOString(), src: {}, panels: {}, summaries: {}, eventSets: [], logos: {} };
+  const out = { ok: false, updated: new Date().toISOString(), src: {}, panels: {}, summaries: {}, eventSets: [], logos: {}, fixtures: {} };
   settled.forEach((r, i) => {
     if (r.status === 'fulfilled' && r.value) {
       out.src[names[i]] = true;
@@ -25,6 +25,7 @@ export default async function handler(req, res) {
       Object.assign(out.summaries, r.value.summaries);
       Object.assign(out.logos, r.value.logos);
       out.eventSets.push(...(r.value.eventSets || []));
+      Object.assign(out.fixtures, r.value.fixtures || {});
     } else {
       out.src[names[i]] = String((r.reason && r.reason.message) || r.reason || 'viga');
     }
@@ -63,10 +64,16 @@ const EST_CLUBS = ['Tartu Ülikool Maks & Moorits', 'TalTech/ALEXELA', 'BC Pärn
 async function league(t) {
   const seasonYear = t.m >= 8 ? t.y : t.y - 1;
   const today = `${pad(t.d)}.${pad(t.m)}.${t.y}`;
-  const [resHtml, schHtml] = await Promise.all([
+  const in14 = new Date(Date.UTC(t.y, t.m - 1, t.d + 14));
+  const end14 = `${pad(in14.getUTCDate())}.${pad(in14.getUTCMonth() + 1)}.${in14.getUTCFullYear()}`;
+  const [resHtml, schHtml, allHtml] = await Promise.all([
     getBasket(`${BASKET}?action=results&chid=g23&start_date=01.08.${seasonYear}&end_date=${today}`),
     getBasket(`${BASKET}?action=schedule&chid=g23&team=${encodeURIComponent('Pärnu')}&start_date=${today}&end_date=30.06.${seasonYear + 1}`),
+    getBasket(`${BASKET}?action=schedule&chid=g23&start_date=${today}&end_date=${end14}`).catch(() => ''),
   ]);
+  // Teiste klubide mängud (liiga kava järgmiseks kaheks nädalaks, ilma BC Pärnuta)
+  const others = parseBasket(allHtml).filter(g => !/^\d+:\d+$/.test(g.score) && g.home !== ME && g.away !== ME).sort(bySort)
+    .map(g => ({ date: g.date, time: g.time, home: g.home, away: g.away, place: g.place, tv: g.tv }));
   const played = parseBasket(resHtml).filter(g => /^\d+:\d+$/.test(g.score));
   if (!played.length) throw new Error('basket.ee: tulemusi ei leitud');
   const upcoming = parseBasket(schHtml).filter(g => !/^\d+:\d+$/.test(g.score) && (g.home === ME || g.away === ME)).sort(bySort);
@@ -118,6 +125,7 @@ async function league(t) {
     panels,
     summaries: pos ? { bcp: { headline: `${pos}. koht`, sub: `${me.w} V · ${me.l} K` } } : {},
     eventSets: [{ team: 'bcp', re: '^Eesti-Läti liiga$', events }],
+    fixtures: { basket: others },
   };
 }
 
@@ -484,7 +492,38 @@ async function vaprus(t) {
     }
   } catch (_) { /* tabel jääb varuandmetest */ }
 
-  return { panels, summaries, logos, eventSets: [{ team: 'vap', re: '.', events }] };
+  // Teiste klubide Premium liiga mängud: ainult hooaja ajal (kui Vaprusel on liigamäng tulemas)
+  let football = [];
+  const nextPl = Object.values(bySeason).flat().filter(g => g.code === 'PL' && !g.score).sort((a, b) => a.date.localeCompare(b.date))[0];
+  if (nextPl) {
+    try { football = await footballFixtures(+nextPl.date.slice(0, 4), S, logos); } catch (_) { /* jääb tühjaks */ }
+  }
+  return { panels, summaries, logos, eventSets: [{ team: 'vap', re: '.', events }], fixtures: { football, footballSeason: !!nextPl } };
+}
+
+async function footballFixtures(season, prevSeason, logos) {
+  let html = await get(`${JP}/voistlused/${VAP_LEAGUE}/liigad?season=${season}`).catch(() => '');
+  let ids = [...new Set([...html.matchAll(/\/voistlused\/52\/team\/(\d+)/g)].map(m => +m[1]))];
+  if (ids.length < 4) {
+    html = await get(`${JP}/voistlused/${VAP_LEAGUE}/liigad?season=${prevSeason}`).catch(() => '');
+    ids = [...new Set([...html.matchAll(/\/voistlused\/52\/team\/(\d+)/g)].map(m => +m[1]))];
+  }
+  ids = ids.filter(id => id !== VAP_TEAM).slice(0, 12);
+  const pages = await Promise.all(ids.map(id => get(`${JP}/voistlused/${VAP_LEAGUE}/team/${id}?season=${season}`, 6000).then(parseVaprus).catch(() => [])));
+  const now = Date.now(), until = now + 14 * 86400000;
+  const seen = new Set(), out = [];
+  const short = x => { const n = FB_SHORT[x.name] || x.name; if (x.logo) logos[n] = logos[n] || x.logo; return n; };
+  for (const g of pages.flat()) {
+    if (g.code !== 'PL' || g.score) continue;
+    if (g.home.name === VAPRUS || g.away.name === VAPRUS) continue;
+    const ts = Date.parse(`${g.date}T${g.time || '12:00'}:00${tzOff(g.date)}`);
+    if (ts < now - 2 * 3600e3 || ts > until) continue;
+    const key = g.date + g.home.name + g.away.name;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ date: g.date, time: g.time, home: short(g.home), away: short(g.away) });
+  }
+  return out.sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
 }
 
 // ───────────────────────── Eesti jalgpallikoondis (jalgpall.ee) ─────────────────────────

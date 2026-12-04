@@ -98,6 +98,21 @@ h2{color:var(--label);font-weight:700;font-size:clamp(12px,1vw,16px);text-transf
 /* Tänaku kaart: GR Gazoo Racingu embleem Eesti lipu peal */
 /* Lipp ja GR embleem on üks pilt: embleem keset lippu (musta triibu peal) ja hääbub koos lipuga */
 .card-bg.flagwrap{opacity:.3}
+/* Teiste klubide mängude kava (väiksemalt, järgmise mängu all) */
+.fixtures{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.fixtures:empty{display:none}
+@media (max-width:760px){.fixtures{grid-template-columns:1fr}}
+.fx{background:linear-gradient(145deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:0}
+.fx h3{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.fx h3 .tico{width:15px;height:15px}
+.fx ul{list-style:none;margin:0;padding:0}
+.fx li{display:grid;grid-template-columns:78px 1fr;gap:8px;align-items:baseline;padding:4px 0;border-top:1px solid var(--line-soft);font-size:14px;line-height:1.3}
+.fx li:first-child{border-top:0}
+.fx .w{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fx .w b{color:var(--ink);font-weight:700}
+.fx .g{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx .g .lg{width:16px;height:16px}
+.fx .e{color:var(--muted);font-size:13px}
 .card-bg.flagwrap img{display:block;width:100%;height:auto}
 .card-bg.flagwrap img.flagbrand{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46%}
 .card[aria-selected="true"]{border-color:var(--accent-strong);box-shadow:0 0 0 1px var(--accent-strong),0 8px 24px rgba(0,0,0,.35)}
@@ -283,6 +298,7 @@ footer{padding:14px 0 24px;font-size:12px}
       </div>
       <div class="cd" id="countdown" aria-label="Aega mängu alguseni"></div>
     </div>
+    <section class="fixtures" id="fixtures" aria-label="Teiste klubide mängud"></section>
   </div>
 </header>
 
@@ -609,8 +625,23 @@ function renderStamp(){
   const miss=LIVE?Object.values(LIVE.src||{}).filter(v=>v!==true).length:0;
   document.getElementById("stamp").textContent=LIVE?`Viimati kontrollitud ${hm(LIVE.updated)}.`+(miss?" Osa allikaid ei vastanud.":""):`Varuandmed seisuga ${hm(DATA.updated)}.`;
 }
+// Teiste klubide mängud: Eesti-Läti liiga ja Premium liiga (koondisi ei näita)
+function renderFixtures(){
+  const el=document.getElementById("fixtures"), F=(LIVE&&LIVE.fixtures)||{};
+  if(!LIVE){el.innerHTML="";return;}
+  const now=Date.now(), WD=["P","E","T","K","N","R","L"];
+  const row=g=>{const [y,m,d]=g.date.split("-").map(Number);const dt=new Date(Date.UTC(y,m-1,d));
+    const today=new Date(new Date().toLocaleString("en-US",{timeZone:"Europe/Tallinn"}));const days=Math.round((dt-Date.UTC(today.getFullYear(),today.getMonth(),today.getDate()))/864e5);
+    const day=days===0?"Täna":days===1?"Homme":`${WD[dt.getUTCDay()]} ${d}.${String(m).padStart(2,"0")}`;
+    return `<li><span class="w"><b>${day}</b>${g.time?" "+g.time:""}</span><span class="g">${teamsTitle(g.home+" – "+g.away)}</span></li>`;};
+  const up=a=>(a||[]).filter(g=>Date.parse(`${g.date}T${g.time||"23:59"}:00${tzOff(g.date)}`)>now-2*3600e3).slice(0,6);
+  const b=up(F.basket), f=up(F.football);
+  const box=(k,title,list,empty)=>`<div class="fx" style="--c:${COLORS[k]}"><h3>${tIco(k)}${title}</h3>${list.length?`<ul>${list.map(row).join("")}</ul>`:`<p class="e">${empty}</p>`}</div>`;
+  el.innerHTML=box("bcp","Korvpall · Eesti-Läti liiga",b,"Lähema kahe nädala jooksul teisi mänge pole.")+
+    box("vap","Jalgpall · Premium liiga",f,F.footballSeason?"Lähema kahe nädala jooksul teisi mänge pole.":"Hooaeg on läbi. Uus kava tuleb, kui liit selle avaldab.");
+}
 function renderAll(){
-  renderStamp();
+  renderStamp(); renderFixtures();
   document.getElementById("nextTeams").dataset.k="";
   renderCards(); renderUpcoming(); select(sel); tick();
   document.getElementById("srcNote").textContent=(DATA.note||"")+" Kellaajad on Eesti aja järgi.";
@@ -629,7 +660,7 @@ async function load(first){
     if(!r.ok) throw new Error(r.status);
     const d=await r.json();
     const ok=applyLive(d,L);
-    const sig=d.updated+"|"+(ok?JSON.stringify([L.src,L.panels,L.summaries,L.eventSets]):"-");
+    const sig=d.updated+"|"+(ok?JSON.stringify([L.src,L.panels,L.summaries,L.eventSets,L.fixtures]):"-");
     if(first||sig!==SIG){DATA=d;SIG=sig;LIVE=ok?L:null;renderAll();}
     else {if(ok) LIVE=L; renderStamp();renderCards();renderUpcoming();tick();}
   }catch(e){ if(!DATA) document.getElementById("main").insertAdjacentHTML("afterbegin",'<div class="err">Andmeid ei saanud laadida. Proovi lehte värskendada.</div>'); }

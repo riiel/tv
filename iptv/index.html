@@ -876,6 +876,7 @@
     if (!r.ok) return showEmpty('Playlisti ei saanud kätte (' + (data.error || r.status) + ').');
     channels = data.ch.map((c, i) => ({ name: c[0], logo: c[1], group: c[2], url: c[3], id: c[4], i }));
     delfiEpg();
+    rakuLoad();
     // Täiskasvanute kanalid tulevad serverist ainult õige koodiga
     adultLocked = !!data.locked;
     const wrong = !!adultPin && !data.adult;
@@ -1255,6 +1256,7 @@
       const r = await fetch('/api/iptv?f=epg' + (adultPin ? '&apin=' + encodeURIComponent(adultPin) : ''));
       if (r.ok) epg = await r.json();
     } catch {}
+    Object.assign(epg, rakuEpg);
     delfiEpg();
     renderRows();
     const c = playing || view[sel];
@@ -3506,6 +3508,22 @@
   const dlfLiveUrl = () => (delfiData && delfiData.live && delfiData.live.url) || '';
   const DLF_FAV = /mehed ei nuta|korvpall|basket/i;
   // Delfi TV kanal on nimekirjas ainult siis, kui on midagi näidata (saadetud otsevoog või kava)
+  // ---------- Rakuten TV tasuta kanalid (ainult Android-äpis: video aadressi küsib äpp ise Eesti aadressilt) ----------
+  let rakuEpg = {}, rakuData = null, rakuP = null;
+  const rakuOk = () => { try { return !!(APP && typeof APP.rakuOk === 'function' && APP.rakuOk()); } catch { return false; } };
+  const RAKU_G = { News: 'Uudised', Asian: 'Uudised', '': 'Uudised', Sports: 'Sport', Music: 'Muusika', Lifestyle: 'Elustiil ja reisid', 'Cooking & Food': 'Elustiil ja reisid' };
+  function rakuLoad() {
+    if (!rakuOk()) return;
+    if (!rakuP) rakuP = fetch('/api/iptv?f=raku').then(r => r.ok ? r.json() : null).catch(() => null).then(d => { rakuData = d; if (!d) setTimeout(() => { rakuP = null; }, 120000); return d; });
+    rakuP.then(d => {
+      if (!d || !Array.isArray(d.ch) || !channels.length || channels.some(c => c.raku)) return;
+      const base = channels.length;
+      d.ch.forEach((x, k) => channels.push({ name: x[1], logo: x[2], group: 'Rakuten: ' + (RAKU_G[x[3]] || 'Meelelahutus'), url: 'raku:' + x[0] + ':' + x[4], id: 'raku:' + x[0], i: base + k, raku: 1 }));
+      rakuEpg = d.epg || {}; Object.assign(epg, rakuEpg);
+      buildGroups(); render(); renderRows();
+      if (homeOpen) renderHome();
+    });
+  }
   function delfiChan(on) {
     if (!channels.length) return;   // kanalid pole veel laaditud
     const has = channels.some(c => c.id === 'delfitv');

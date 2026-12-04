@@ -90,6 +90,10 @@ public class MainActivity extends Activity {
         }
 
         /** Lühike teade ekraanil (meeldetuletus jms). */
+        /** Äpp oskab Rakuteni kanaleid mängida (veebileht näitab neid ainult siis). */
+        @JavascriptInterface
+        public String rakuOk() { return "1"; }
+
         @JavascriptInterface
         public void toast(String text) {
             handler.post(() -> android.widget.Toast.makeText(MainActivity.this, text, android.widget.Toast.LENGTH_LONG).show());

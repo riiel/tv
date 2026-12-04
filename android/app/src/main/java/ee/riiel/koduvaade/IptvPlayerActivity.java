@@ -143,6 +143,9 @@ public class IptvPlayerActivity extends Activity {
     private static final Pattern TS = Pattern.compile("\\.ts(\\?|$)", Pattern.CASE_INSENSITIVE);
     private static final Pattern M3U8 = Pattern.compile("m3u8", Pattern.CASE_INSENSITIVE);
     private static final Pattern NUM_END = Pattern.compile("/\\d+$");
+    // Rakuten TV tasuta kanal: "raku:<kanal>:<vanusekategooria>" – video aadress küsitakse siit seadmest (Eesti aadress)
+    private static final Pattern RAKU = Pattern.compile("^raku:([A-Za-z0-9_.-]+):(\\d+)$");
+    private int rakuSeq = 0;
     private static final LruCache<String, Bitmap> LOGOS = new LruCache<String, Bitmap>(8 * 1024 * 1024) {
         @Override protected int sizeOf(String k, Bitmap v) { return v.getByteCount(); }
     };
@@ -429,7 +432,10 @@ public class IptvPlayerActivity extends Activity {
         current = c;
         if (overrideUrl == null) triedHls = false;
         String url = overrideUrl != null ? overrideUrl : c.url;
+        Matcher rk = RAKU.matcher(url);
+        if (rk.matches()) { rakuOpen(c, rk.group(1), rk.group(2)); return; }
         MediaItem.Builder b = new MediaItem.Builder().setUri(url);
+        if (c.url.startsWith("raku:")) b.setMimeType(MimeTypes.APPLICATION_M3U8);
         if (!vod) b.setLiveConfiguration(new MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(8000).build());
         if (M3U8.matcher(url).find()) b.setMimeType(MimeTypes.APPLICATION_M3U8);
         error.setVisibility(View.GONE);
@@ -443,6 +449,53 @@ public class IptvPlayerActivity extends Activity {
         }
         player.setPlayWhenReady(true);
         showOsd();
+    }
+
+    /** Rakuteni kanali video aadress (POST gizmo.rakuten.tv) taustalõimes, siis mängi. */
+    private void rakuOpen(Ch c, String id, String cls) {
+        final int seq = ++rakuSeq;
+        error.setVisibility(View.GONE);
+        showOsd();
+        new Thread(() -> {
+            String got = null, err = null;
+            try {
+                URL u = new URL("https://gizmo.rakuten.tv/v3/avod/streamings?classification_id=" + cls
+                    + "&device_identifier=web&device_stream_audio_quality=2.0&device_stream_hdr_type=NONE"
+                    + "&device_stream_video_quality=FHD&disable_dash_legacy_packages=false&locale=en&market_code=ee");
+                HttpURLConnection h = (HttpURLConnection) u.openConnection();
+                h.setConnectTimeout(10000); h.setReadTimeout(12000);
+                h.setRequestMethod("POST"); h.setDoOutput(true);
+                h.setRequestProperty("Content-Type", "application/json");
+                h.setRequestProperty("Accept", "application/json");
+                h.setRequestProperty("Origin", "https://www.rakuten.tv");
+                h.setRequestProperty("Referer", "https://www.rakuten.tv/");
+                h.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36");
+                JSONObject body = new JSONObject();
+                body.put("audio_language", "ENG"); body.put("audio_quality", "2.0"); body.put("classification_id", cls);
+                body.put("content_id", id); body.put("content_type", "live_channels"); body.put("device_serial", "not implemented");
+                body.put("player", "web:HLS-NONE:NONE"); body.put("strict_video_quality", false);
+                body.put("subtitle_language", "MIS"); body.put("video_type", "stream");
+                h.getOutputStream().write(body.toString().getBytes("UTF-8"));
+                int code = h.getResponseCode();
+                InputStream is = code < 400 ? h.getInputStream() : h.getErrorStream();
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[8192]; int n;
+                if (is != null) while ((n = is.read(buf)) > 0) bo.write(buf, 0, n);
+                String txt = bo.toString("UTF-8");
+                if (code >= 400) err = "Rakuten " + code + " " + txt.substring(0, Math.min(160, txt.length()));
+                else {
+                    JSONObject f = new JSONObject(txt).getJSONObject("data").getJSONArray("stream_infos").getJSONObject(0);
+                    if (f.optString("license_url", "").length() > 0 && !"null".equals(f.optString("license_url"))) err = "DRM-iga, meie pleier ei mängi";
+                    else got = f.getString("url");
+                }
+            } catch (Exception ex) { err = "Rakuten: " + ex.getClass().getSimpleName() + " " + ex.getMessage(); }
+            final String fu = got, fe = err;
+            ui.post(() -> {
+                if (seq != rakuSeq || player == null || current != c) return;
+                if (fu != null) play(c, fu);
+                else { error.setText("Rakuteni kanal ei avanenud.\n" + fe); error.setVisibility(View.VISIBLE); showOsd(); }
+            });
+        }).start();
     }
 
     private void handleError(PlaybackException e) {

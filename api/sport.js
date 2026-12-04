@@ -14,6 +14,7 @@ const UA = {
 const ME = 'BC Pärnu';
 
 export default async function handler(req, res) {
+  if (req.query.team) return teamInfo(req, res);
   const t = tallinnToday();
   const names = ['league', 'ec', 'ekk', 'vap', 'ejk', 'wrc'];
   const settled = await Promise.allSettled([league(t), fibaEC(t), natBasket(t), vaprus(t), koondis(t), wrc(t)]);
@@ -622,18 +623,20 @@ async function vaprus(t) {
   try {
     const html = await get(`${JP}/voistlused/${VAP_LEAGUE}/liigad?season=${S}`);
     const i = html.indexOf('game-stats');
-    const rows = [];
+    const rows = [], ids = {};
     for (const row of (i < 0 ? '' : html.slice(i).split('</table>')[0]).split('<tr').slice(1)) {
       const c = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(m => strip(m[1]));
       if (c.length < 9 || !/^\d+$/.test(c[0])) continue;
       const img = row.match(/<img[^>]*src="([^"]+)"/);
+      const tid = (row.match(/\/team\/(\d+)/) || [])[1];
       const full = dec(c[2]), name = full === VAPRUS ? VAPRUS : (FB_SHORT[full] || full);
       if (img && full !== VAPRUS) logos[name] = img[1];
       const [gf, ga] = c[7].split(':').map(Number);
+      if (tid) ids[name] = Number(tid);
       rows.push([Number(c[0]), name, Number(c[3]), Number(c[4]), Number(c[5]), Number(c[6]), c[7], signed(gf - ga), Number(c[8])]);
     }
     if (rows.length) {
-      panels['vap-table'] = { title: `Premium liiga ${S} · ${finished ? 'lõplik tabel' : 'tabel'}`, columns: ['#', 'Meeskond', 'M', 'V', 'Vi', 'K', 'Väravad', '+/−', 'P'], rows, highlight: VAPRUS };
+      panels['vap-table'] = { title: `Premium liiga ${S} · ${finished ? 'lõplik tabel' : 'tabel'}`, columns: ['#', 'Meeskond', 'M', 'V', 'Vi', 'K', 'Väravad', '+/−', 'P'], rows, highlight: VAPRUS, ids, season: S };
       const me = rows.find(r => r[1] === VAPRUS);
       if (me) summaries.vap = { competition: `Premium liiga ${S}${finished ? ' · hooaeg lõppenud' : ''}`, headline: `${me[0]}. koht`, sub: `${me[8]} punkti`, nextText: hasNext ? '' : 'Uue hooaja mängukava pole veel avaldatud' };
     }
@@ -925,4 +928,39 @@ function tallinnToday() {
   const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Tallinn', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
   const v = k => +p.find(x => x.type === k).value;
   return { y: v('year'), m: v('month'), d: v('day') };
+}
+
+// ───────────────────────── Ühe klubi mängud (tabelis klubile vajutades) ─────────────────────────
+// /api/sport?team=<nimi>&kind=bb            Eesti-Läti korvpalliliiga (basket.ee: kõik tulemused + hooaja ülejäänud kava)
+// /api/sport?team=<id>&kind=fb&name=&season= Premium liiga klubi (jalgpall.ee klubi leht)
+async function teamInfo(req, res) {
+  const t = tallinnToday(), kind = String(req.query.kind || 'bb');
+  try {
+    let games = [], name = String(req.query.name || req.query.team).slice(0, 80);
+    if (kind === 'fb') {
+      const id = Number(req.query.team), season = Number(req.query.season) || t.y;
+      if (!id) return res.status(400).json({ error: 'team' });
+      const list = parseVaprus(await get(`${JP}/voistlused/${VAP_LEAGUE}/team/${id}?season=${season}`));
+      const nm = x => FB_SHORT[x.name] || x.name;
+      games = list.map(g => ({ date: g.date, time: g.time || '', home: nm(g.home), away: nm(g.away), score: g.score ? `${g.score[0]}:${g.score[1]}` : '',
+        comp: FB_COMP[g.code] || (/^TT/.test(g.code) ? 'Taliturniir' : g.code) || 'Jalgpall', place: '', tv: '' }));
+      name = FB_SHORT[name] || name;
+    } else {
+      const seasonYear = t.m >= 8 ? t.y : t.y - 1;
+      const today = `${pad(t.d)}.${pad(t.m)}.${t.y}`;
+      const [resHtml, schHtml] = await Promise.all([
+        getBasket(`${BASKET}?action=results&chid=g23&start_date=01.08.${seasonYear}&end_date=${today}`),
+        getBasket(`${BASKET}?action=schedule&chid=g23&start_date=${today}&end_date=30.06.${seasonYear + 1}`).catch(() => ''),
+      ]);
+      const mine = g => g.home === name || g.away === name;
+      const done = parseBasket(resHtml).filter(g => /^\d+:\d+$/.test(g.score) && mine(g));
+      const next = parseBasket(schHtml).filter(g => !/^\d+:\d+$/.test(g.score) && mine(g));
+      games = done.concat(next).sort(bySort).map(g => ({ date: g.date, time: g.time || '', home: g.home, away: g.away,
+        score: /^\d+:\d+$/.test(g.score) ? g.score : '', comp: LG, place: g.place, tv: g.tv }));
+    }
+    res.setHeader('Cache-Control', 's-maxage=900, stale-while-revalidate=1800');
+    return res.status(200).json({ ok: true, name, kind, games });
+  } catch (e) {
+    return res.status(502).json({ ok: false, error: String((e && e.message) || e) });
+  }
 }

@@ -63,6 +63,19 @@ button.fpill:hover,button.fpill:focus-visible{outline:2px solid var(--accent);ou
 #dim-layer{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9999;transition:opacity 3s ease}
 .dimback{position:fixed;inset:0;z-index:200;display:none;place-items:center;padding:16px;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .dimback.open{display:grid}
+tr[data-tm]{cursor:pointer}
+tr[data-tm]:hover td,tr[data-tm]:focus td{background:rgba(88,166,255,.12)}
+tr[data-tm]:focus{outline:none}
+.dimcard.tmcard{width:min(860px,96vw);max-width:none;max-height:90vh;overflow:auto}
+.tm-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:6px 0 16px}
+.tm-stats div{background:rgba(240,246,252,.05);border-radius:12px;padding:10px 12px}
+.tm-stats b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.tm-stats span{font-size:12.5px;opacity:.75}
+.tm-form{display:flex;gap:4px;margin-top:4px}
+.tm-form i{font-style:normal;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff}
+.tm-form i.W{background:#2ea043}.tm-form i.L{background:#da3633}.tm-form i.D{background:#8b949e}
+.tm-h{font-size:15px;font-weight:700;margin:14px 0 6px;opacity:.85}
+.tm-tv{font-size:12px;opacity:.7;margin-left:6px}
 .dimcard{width:min(520px,94vw);background:linear-gradient(145deg,var(--card),var(--card2));background-color:var(--bg);border:1px solid var(--line);border-radius:16px;padding:20px 24px;display:grid;gap:14px;color:var(--ink)}
 .dimcard h3{font-size:18px;text-transform:uppercase;letter-spacing:.03em}
 .dimcard p{margin:4px 0 0;color:var(--muted);font-size:13px}
@@ -404,6 +417,12 @@ footer{padding:14px 0 24px;font-size:12px}
 </div></footer>
 
 <div id="dim-layer" aria-hidden="true"></div>
+<div class="dimback" id="team-modal" role="dialog" aria-modal="true" aria-label="Klubi mängud">
+  <div class="dimcard tmcard">
+    <div class="dimhead"><div><h3 id="tm-title">Klubi</h3><p id="tm-sub"></p></div><button class="dimbtn" id="tm-close" type="button">Sulge</button></div>
+    <div id="tm-body"></div>
+  </div>
+</div>
 <div class="dimback" id="online-modal" role="dialog" aria-modal="true" aria-label="Hetkel lehel">
   <div class="dimcard">
     <div class="dimhead"><div><h3>Hetkel lehel</h3><p id="online-sub">Asukoht on IP-aadressi järgi ligikaudne (linna täpsusega).</p></div><button class="dimbtn" id="online-close" type="button">Sulge</button></div>
@@ -660,6 +679,12 @@ function logoUrl(n){
   const k=(DATA.logoAliases&&DATA.logoAliases[n])||n; const u=DATA.logos[k];
   if(!u) return null; return u.startsWith("flag:")?{u:`https://flagcdn.com/w40/${u.slice(5)}.png`,f:true}:{u,f:false};
 }
+// Tabelis klubile vajutades: tema mängud ja numbrid (korvpall: Eesti-Läti liiga, jalgpall: Premium liiga)
+function teamAttr(p,n){
+  if(p.key==="lg-table"||p.key==="lg-kml") return ` tabindex="0" data-tm="bb" data-name="${esc(n)}" title="Vaata ${esc(n)} mänge"`;
+  if(p.key==="vap-table"&&p.ids&&p.ids[n]) return ` tabindex="0" data-tm="fb" data-id="${p.ids[n]}" data-season="${p.season||""}" data-name="${esc(n)}" title="Vaata ${esc(n)} mänge"`;
+  return "";
+}
 function team(n){const l=logoUrl(String(n).trim());return l?`<span class="tn-team"><img class="lg${l.f?" fl":""}" src="${l.u}" alt="" onerror="this.remove()">${esc(n)}</span>`:esc(n);}
 function teamsTitle(t){const m=String(t).split(/( – | vs )/);return m.map((x,i)=>i%2?esc(x):team(x)).join("");}
 const sides=t=>String(t).split(/ – | vs /).map(x=>x.trim());
@@ -761,7 +786,7 @@ function panelHtml(p,k){
   let b=p.text?`<p style="margin-top:0">${esc(p.text)}</p>`:"";
   if(p.type==="table"){
     b+=`<div class="tbl"><table><thead><tr>${p.columns.map((c,i)=>`<th class="${i>=2?"n":""}">${esc(c)}</th>`).join("")}</tr></thead><tbody>`+
-      p.rows.map(r=>`<tr class="${r[1]===p.highlight?"me":""} ${p.cutAfter&&r[0]===p.cutAfter?"cut":""}">${r.map((v,i)=>`<td class="${i>=2?"n":""}">${i===1?team(v):esc(v)}</td>`).join("")}</tr>`).join("")+`</tbody></table></div>`;
+      p.rows.map(r=>`<tr class="${r[1]===p.highlight?"me":""} ${p.cutAfter&&r[0]===p.cutAfter?"cut":""}"${teamAttr(p,r[1])}>${r.map((v,i)=>`<td class="${i>=2?"n":""}">${i===1?team(v):esc(v)}</td>`).join("")}</tr>`).join("")+`</tbody></table></div>`;
   }else if(p.type==="list"){
     const li=i=>`<li><span class="dt">${esc(i.date)}</span><span>${teamsTitle(i.title)}<span class="note">${esc(i.note)}</span></span><span class="sc ${i.result||""}">${esc(i.score)}</span></li>`;
     if((p.width===12||p.width===8)&&p.items.length>3){const h=Math.ceil(p.items.length/2);
@@ -894,6 +919,60 @@ async function load(first){
 load(true).then(()=>{if(auto) setAuto(true);});
 setInterval(tick,30000);
 setInterval(()=>load(false),3*60*1000);
+
+// ───── Klubi aken (tabelis klubile vajutades) ─────
+(function(){
+  const $m=id=>document.getElementById(id), modal=$m("team-modal");
+  let lastRow=null;
+  const fmtD=d=>{const [y,m,dd]=d.split("-");return `${+dd}.${+m}`;};
+  const wd=d=>new Date(d+"T12:00:00").toLocaleDateString("et-EE",{weekday:"short"});
+  function close(){modal.classList.remove("open"); if(lastRow) lastRow.focus({preventScroll:true});}
+  $m("tm-close").addEventListener("click",close);
+  modal.addEventListener("click",e=>{if(e.target===modal) close();});
+  document.addEventListener("keydown",e=>{
+    if(modal.classList.contains("open")&&(e.key==="Escape"||e.key==="Backspace")){e.preventDefault();e.stopPropagation();close();return;}
+    if(e.key==="Enter"&&document.activeElement&&document.activeElement.matches("tr[data-tm]")){e.preventDefault();openTeam(document.activeElement);}
+  },true);
+  document.addEventListener("click",e=>{const tr=e.target.closest("tr[data-tm]"); if(tr) openTeam(tr);});
+  async function openTeam(tr){
+    lastRow=tr;
+    const name=tr.dataset.name, fb=tr.dataset.tm==="fb";
+    $m("tm-title").innerHTML=team(name);
+    $m("tm-sub").textContent=fb?"Premium liiga · mängud ja numbrid":"Eesti-Läti liiga · mängud ja numbrid";
+    $m("tm-body").innerHTML='<p class="note2">Laen…</p>';
+    modal.classList.add("open"); setTimeout(()=>$m("tm-close").focus({preventScroll:true}),30);
+    const q=fb?`team=${tr.dataset.id}&kind=fb&name=${encodeURIComponent(name)}&season=${tr.dataset.season}`:`team=${encodeURIComponent(name)}&kind=bb`;
+    let d=null; try{const r=await fetch("/api/sport?"+q); d=await r.json();}catch(_){}
+    if(!d||!d.ok){$m("tm-body").innerHTML='<p class="note2">Mänge ei saanud kätte'+(d&&d.error?" ("+esc(d.error)+")":"")+'. Proovi hiljem uuesti.</p>';return;}
+    $m("tm-body").innerHTML=teamHtml(name,d.games,fb);
+  }
+  function teamHtml(name,games,fb){
+    const me=name, isMe=g=>g.home===me, done=games.filter(g=>g.score), next=games.filter(g=>!g.score);
+    const lg=done.filter(g=>!fb||g.comp==="Premium liiga");
+    const res=g=>{const [x,y]=g.score.split(":").map(Number),[a,b]=isMe(g)?[x,y]:[y,x];return a>b?"W":a<b?"L":"D";};
+    const rec=arr=>{const o={W:0,D:0,L:0,f:0,a:0};for(const g of arr){const [x,y]=g.score.split(":").map(Number),[a,b]=isMe(g)?[x,y]:[y,x];o[res(g)]++;o.f+=a;o.a+=b;}o.n=arr.length;return o;};
+    const all=rec(lg),hm=rec(lg.filter(isMe)),aw=rec(lg.filter(g=>!isMe(g)));
+    const wl=o=>fb?`${o.W}–${o.D}–${o.L}`:`${o.W}–${o.L}`;
+    const c1=x=>(isFinite(x)?x:0).toFixed(1).replace(".",",");
+    let streak=0; for(let i=lg.length-1;i>=0&&res(lg[i])===res(lg[lg.length-1]);i--) streak++;
+    const form=lg.slice(-5).map(g=>`<i class="${res(g)}">${{W:"V",L:"K",D:"Vi"}[res(g)]}</i>`).join("");
+    let h="";
+    if(lg.length){
+      h+=`<div class="tm-stats">
+        <div><b>${wl(all)}</b><span>${fb?"võidud–viigid–kaotused":"võidud–kaotused"}</span></div>
+        <div><b>${wl(hm)}</b><span>kodus</span></div>
+        <div><b>${wl(aw)}</b><span>võõrsil</span></div>
+        <div><b>${c1(all.f/all.n)}</b><span>${fb?"lööb väravaid mängus":"viskab punkte mängus"}</span></div>
+        <div><b>${c1(all.a/all.n)}</b><span>${fb?"laseb väravaid mängus":"laseb punkte mängus"}</span></div>
+        <div><b>${streak}</b><span>${res(lg[lg.length-1])==="W"?"võitu järjest":res(lg[lg.length-1])==="L"?"kaotust järjest":"viiki järjest"}</span><span class="tm-form">${form}</span></div>
+      </div>`;
+    }
+    const li=(g,score)=>`<li><span class="dt">${fmtD(g.date)} ${wd(g.date)}${g.time?" "+g.time.slice(0,5):""}</span><span>${teamsTitle(g.home+" – "+g.away)}<span class="note">${esc([isMe(g)?"kodus":"võõrsil",g.place,fb&&g.comp!=="Premium liiga"?g.comp:""].filter(Boolean).join(" · "))}${g.tv?`<span class="tm-tv">📺 ${esc(g.tv)}</span>`:""}</span></span><span class="sc ${score?res(g):""}">${score?esc(g.score):""}</span></li>`;
+    h+=`<div class="tm-h">Järgmised mängud</div>`+(next.length?`<ul class="list">${next.slice(0,8).map(g=>li(g,false)).join("")}</ul>`:'<p class="note2">Tulevaid mänge pole veel teada.</p>');
+    h+=`<div class="tm-h">Tulemused</div>`+(done.length?`<ul class="list">${done.slice().reverse().map(g=>li(g,true)).join("")}</ul>`:'<p class="note2">Mänge pole veel.</p>');
+    return h;
+  }
+})();
 </script>
 </body>
 </html>

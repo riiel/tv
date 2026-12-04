@@ -613,8 +613,16 @@
     .play:hover, .play:focus { outline: 2px solid #fff; outline-offset: 4px; transform: scale(1.06); box-shadow: 0 0 38px rgba(236, 72, 153, 0.9), inset 0 0 18px rgba(236, 72, 153, 0.5); }
     .play svg { width: 42%; height: 42%; fill: currentColor; filter: drop-shadow(0 0 6px var(--pink)); }
 
-    .radio-stations { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .station-btn { padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: clamp(10px, 0.85vw, 13px); border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(13, 17, 38, 0.65); backdrop-filter: blur(8px); color: #e2e8f0; transition: all 0.16s; }
+    /* Kõik jaamad ühel real: nupud jagavad rea laiuse, kitsamal ekraanil väiksem vahe ja polsterdus */
+    .radio-stations { position: relative; z-index: 2; display: flex; align-items: center; gap: clamp(3px, 0.35vw, 8px); flex-wrap: nowrap; }
+    .station-btn { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+    @media (max-aspect-ratio: 1/1) {
+      /* Telefon püsti: rida libistatav külili, nimed täies pikkuses */
+      .radio-stations { overflow-x: auto; scrollbar-width: none; padding: 3px 2px; margin: -3px -2px; }
+      .radio-stations::-webkit-scrollbar { display: none; }
+      .station-btn { flex: 0 0 auto; overflow: visible; }
+    }
+    .station-btn { padding: 6px clamp(4px, 0.55vw, 14px); border-radius: 999px; font-weight: 700; font-size: clamp(9px, 0.85vw, 13px); border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(13, 17, 38, 0.65); backdrop-filter: blur(8px); color: #e2e8f0; transition: all 0.16s; }
     .station-btn.active { background: var(--accent-grad); color: #fff; border-color: #f472b6; box-shadow: 0 0 18px var(--accent-shadow); }
     .station-btn:hover, .station-btn:focus { outline: 2px solid #fff; }
 
@@ -1127,9 +1135,9 @@
 
         <div class="radio-stations">
           <button id="btn-station-sky" class="station-btn active" data-name="SKY PLUS" data-url="https://stream.skymedia.ee/live/SKYPLUS">Sky Plus</button>
+          <button id="btn-station-sunshine" class="station-btn" data-name="SUNSHINE LIVE" data-url="https://stream.sunshine-live.de/live/mp3-192/stream.sunshine-live.de/">Sunshine Live</button>
           <button id="btn-station-slam" class="station-btn" data-name="SLAM! WKNDMX" data-url="https://22613.live.streamtheworld.com/WEB11_AAC.aac">WKNDMX</button>
           <button id="btn-station-qdance" class="station-btn" data-name="Q-DANCE RADIO" data-url="https://25233.live.streamtheworld.com/Q_DANCE.mp3?tdsdk=js-2.9&swm=false&pname=TDSdk&pversion=2.9&banners=none&burst-time=15&sbmid=11f91eb3-e5bf-4482-9a32-e9d715bf8ec5">Q-Dance</button>
-          <button id="btn-station-sunshine" class="station-btn" data-name="SUNSHINE LIVE" data-url="https://stream.sunshine-live.de/live/mp3-192/stream.sunshine-live.de/">Sunshine Live</button>
           <button id="btn-station-hardstyle" class="station-btn" data-name="SUNSHINE HARDSTYLE" data-url="https://stream.sunshine-live.de/hardstyle/mp3-192/stream.sunshine-live.de/">Hardstyle</button>
           <button id="btn-station-hardcore" class="station-btn" data-name="SUNSHINE HARDCORE" data-url="https://stream.sunshine-live.de/Hardcore/mp3-192/stream.sunshine-live.de/">Hardcore</button>
           <button id="btn-station-dnb" class="station-btn" data-name="SUNSHINE LIVE DNB" data-url="https://stream.sunshine-live.de/dnb/mp3-192/stream.sunshine-live.de/">DnB</button>

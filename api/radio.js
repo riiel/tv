@@ -86,6 +86,7 @@ function openStream(url, signal, redirects = 3) {
 // Võti = kanali nimi striimi aadressis (stream.sunshine-live.de/<NIMI>/...), väärtus = loverad station number.
 // Numbri leiad sunshine-live.de kanali lehelt: F12 → Network → flow.json?station=<NUMBER>
 const SUNSHINE_STATIONS = {
+  live: 3,          // Sunshine Live põhikanal (stream.sunshine-live.de/live/...)
   hardcore: 91,     // Sunshine Live Hardcore
   hardstyle: 88,    // Sunshine Live Hardstyle
   dnb: 16           // Sunshine Live Drum 'n' Bass

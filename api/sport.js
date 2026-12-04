@@ -314,6 +314,10 @@ async function fibaEC(t) {
       title: `Europe Cup · ${lastGroup.groupPairingCode}-alagrupp`, columns: ['#', 'Meeskond', 'M', 'V', 'K', 'P'], rows, highlight: ME,
       cutAfter: rs ? 2 : null,
       note: (rs ? 'Kaks parimat pääsevad edasi. ' : '') + (left ? `BC Pärnul on jäänud ${left} ${left === 1 ? 'mäng' : 'mängu'}.` : 'Alagrupimängud on mängitud.'),
+      // kõik selle sarja mängud (klubile vajutades tema mängud)
+      games: games.filter(g => g.teamA && g.teamB).map(g => { const w = fibaWhen(g); return { date: w.date, time: w.time || '', home: club(g.teamA), away: club(g.teamB),
+        score: fibaDone(g) ? `${g.teamAScore}:${g.teamBScore}` : '', place: [city(g.hostCity), (COUNTRY[g.hostCountryCode] || [g.hostCountry])[0]].filter(Boolean).join(', '),
+        comp: 'Europe Cup' + (g.round && g.round.roundCode && g.round.roundCode !== 'RS' && ROUND[g.round.roundCode] ? ' · ' + ROUND[g.round.roundCode] : '') }; }),
     };
   }
 
@@ -388,6 +392,9 @@ async function natBasket(t) {
         title: `MM-valiksari · ${last.groupPairingCode}-alagrupp`, columns: ['#', 'Koondis', 'M', 'V', 'K', 'P'], rows, highlight: 'Eesti',
         cutAfter: gr2 ? 3 : null,
         note: (gr2 ? 'Kolm paremat pääsevad 2027. aasta MM-ile Katari. ' : '') + (left ? `Eestil on jäänud ${left} ${left === 1 ? 'mäng' : 'mängu'}.` : 'Kõik mängud on mängitud.'),
+        games: games.map(g => { const w = fibaWhen(g); return { date: w.date, time: w.time || '', home: nat(g.teamA), away: nat(g.teamB),
+          score: fibaDone(g) ? `${g.teamAScore}:${g.teamBScore}` : '', place: [g.venueName, city(g.hostCity)].filter(Boolean).join(', '),
+          comp: g.round && g.round.roundCode === 'GR1' ? 'MM-valiksari · 1. ring' : 'MM-valiksari · 2. ring' }; }),
       };
       if (gr2) { try { const o = wcqOdds(games, inGroup, nat); if (o) panels['ekk-odds'] = o; } catch (_) { /* jääb välja */ } }
       const me = rows.find(r => r[1] === 'Eesti');
@@ -733,7 +740,7 @@ async function koondis() {
           const c = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(m => strip(m[1]));
           if (c.length >= 3 && Number(c[2]) > 0) players.push([c[0], Number(c[2])]);
         }
-        tour = { tid, name, rows, players, games: games.filter(g => g.home === 'Eesti' || g.away === 'Eesti') };
+        tour = { tid, name, rows, players, games: games.filter(g => g.home === 'Eesti' || g.away === 'Eesti'), all: games };
         break;
       }
     }
@@ -762,7 +769,8 @@ async function koondis() {
   if (tour) {
     const known = NAT_KNOWN[tour.tid] || {};
     const title = known.title || tour.name.replace(/^UEFA\s+/, '');
-    panels['ejk-table'] = { title, columns: ['#', 'Koondis', 'M', 'V', 'Vi', 'K', '+/−', 'P'], rows: tour.rows, highlight: 'Eesti', cutAfter: known.cutAfter || null, callout: '' };
+    panels['ejk-table'] = { title, columns: ['#', 'Koondis', 'M', 'V', 'Vi', 'K', '+/−', 'P'], rows: tour.rows, highlight: 'Eesti', cutAfter: known.cutAfter || null, callout: '',
+      games: (tour.all || []).map(g => ({ date: g.date, time: g.time || '', home: g.home, away: g.away, score: g.score ? `${g.score[0]}:${g.score[1]}` : '', place: g.place, comp: known.comp || title })) };
     const me = tour.rows.find(r => r[1] === 'Eesti');
     if (me) summaries.ejk = { competition: title, headline: `${me[0]}. koht`, sub: `${me[7]} punkti` };
     const tg = tour.games.filter(g => g.score);

@@ -243,6 +243,48 @@
       letter-spacing: 0.08em;
     }
 
+
+    /* --- TUNNIPROGNOOS (hüpikaken, nagu yr.no) --- */
+    .wx-click { cursor: pointer; border-radius: 14px; transition: background .15s; }
+    .wx-click:hover { background: rgba(255,255,255,0.04); }
+    .forecast-day.wx-click { padding-top: 4px; padding-bottom: 4px; }
+    .kbd-nav .wx-click:focus { outline: 3px solid var(--cyan); outline-offset: 2px; }
+    .wx-hint { color: var(--muted); font-size: clamp(9px, 0.7vw, 11px); font-weight: 650; text-align: right; margin-top: 4px; opacity: .8; }
+    .globe-modal-card.wx-card { width: min(1240px, 96vw); height: min(720px, 92vh); }
+    .wx-days { display: flex; gap: 8px; margin: 12px 0 10px; overflow-x: auto; scrollbar-width: none; }
+    .wx-days::-webkit-scrollbar { display: none; }
+    .wx-day { flex: 1 0 auto; min-width: 92px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 10px; border-radius: 14px;
+      border: 1px solid var(--line-soft); background: rgba(255,255,255,0.04); color: #e2e8f0; font: inherit; cursor: pointer; }
+    .wx-day b { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+    .wx-day small { color: var(--muted); font-size: 11px; font-weight: 650; }
+    .wx-day .ico { width: 26px; height: 26px; }
+    .wx-day span { font-weight: 800; font-size: 13px; }
+    .wx-day.active { background: var(--accent-grad); border-color: transparent; color: #fff; box-shadow: 0 0 15px var(--accent-shadow); }
+    .wx-day.active small { color: rgba(255,255,255,.85); }
+    .wx-day:focus { outline: 3px solid var(--cyan); outline-offset: 2px; }
+    .wx-scroll { overflow-x: auto; overflow-y: hidden; min-height: 0; border-top: 1px solid var(--line-soft); padding-top: 8px; }
+    .wx-inner { position: relative; height: 100%; min-width: 100%; display: grid; grid-template-rows: minmax(120px, 1fr) auto; }
+    .wx-inner canvas { width: 100%; height: 100%; display: block; }
+    .wx-cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+    .wx-col { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0 2px; border-left: 1px solid rgba(255,255,255,0.05); font-size: 12px; }
+    .wx-col:first-child { border-left: none; }
+    .wx-col .t { color: var(--muted); font-weight: 750; font-size: 11.5px; }
+    .wx-col .ico { width: 24px; height: 24px; color: #e2e8f0; }
+    .wx-col .tmp { font-weight: 850; font-size: 15px; }
+    .wx-col .tmp.warm { color: #fca5a5; } .wx-col .tmp.cold { color: #93c5fd; }
+    .wx-col .pr { color: #67e8f9; font-weight: 750; min-height: 1.2em; }
+    .wx-col .wd { color: #cbd5e1; font-weight: 700; display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+    .wx-col .wd i { font-style: normal; display: inline-block; }
+    .wx-col.now { background: rgba(34,211,238,0.08); border-radius: 10px; }
+    .wx-legend { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+    .wx-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .wx-legend i { width: 18px; height: 4px; border-radius: 3px; display: inline-block; }
+    @media (max-aspect-ratio: 1/1) {
+      .globe-modal-card.wx-card { width: 100%; height: calc(100dvh - 20px); }
+      .wx-day { min-width: 78px; padding: 6px 8px; }
+      .wx-inner { grid-template-rows: minmax(150px, 1fr) auto; }
+    }
+
     /* --- 1. ELEKTRI BÖRSIHIND --- */
     .status-pill {
       color: var(--cyan);
@@ -892,7 +934,7 @@
         </div>
 
         <div class="weather-middle">
-          <div class="weather-main-temp">
+          <div class="weather-main-temp wx-click" id="wx-now" role="button" tabindex="0" title="Ilm tund-tunnilt">
             <div id="weather-temp">--°</div>
             <div id="weather-icon" class="weather-icon"></div>
           </div>
@@ -927,6 +969,7 @@
         </div>
 
         <div id="forecast" class="forecast" aria-label="Viie päeva ilmaennustus"></div>
+        <div class="wx-hint">Vajuta päevale või kraadidele → ilm tund-tunnilt</div>
       </section>
 
       <!-- 3. VIRMALISED & RANNAINFO + 3D KAART (ALL VASAKUL) -->
@@ -1105,6 +1148,28 @@
   </div>
 
   <!-- 3D VIRMALISTE MAAKERA MODAL -->
+  <div class="globe-modal-backdrop" id="wx-modal" role="dialog" aria-modal="true" aria-label="Ilm tund-tunnilt">
+    <div class="globe-modal-card wx-card">
+      <div class="globe-modal-head">
+        <div class="globe-title-box">
+          <h3 class="btn-ico" data-icon="cloud" id="wx-title">Ilm tund-tunnilt</h3>
+          <p id="wx-sub">Allikas: MET Norway (yr.no)</p>
+        </div>
+        <div class="globe-controls">
+          <button class="globe-btn btn-ico" id="wx-close" data-icon="x" style="border-color:rgba(244,63,94,0.5);color:#fda4af;">Sulge</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0">
+        <div class="wx-days" id="wx-days"></div>
+        <div class="wx-scroll" id="wx-scroll"><div class="wx-inner" id="wx-inner"><canvas id="wx-canvas"></canvas><div class="wx-cols" id="wx-cols"></div></div></div>
+      </div>
+      <div class="globe-modal-foot">
+        <div class="wx-legend"><span><i style="background:#f87171"></i>Temperatuur</span><span><i style="background:#60a5fa"></i>alla 0°</span><span><i style="background:#22d3ee;height:10px;width:10px"></i>Sademed (mm)</span></div>
+        <div id="wx-foot">Tuul m/s, nool näitab, kuhu tuul puhub</div>
+      </div>
+    </div>
+  </div>
+
   <div class="globe-modal-backdrop" id="globe-modal" role="dialog" aria-modal="true" aria-label="3D Virmaliste Maakera">
     <div class="globe-modal-card">
       <div class="globe-modal-head">
@@ -1626,7 +1691,7 @@
         const symbol = day.representative?.data.next_1_hours?.summary?.symbol_code || day.representative?.data.next_6_hours?.summary?.symbol_code || 'fair_day';
         const icon = getWeatherIcon(symbol);
         const name = index === 0 ? 'TÄNA' : (index === 1 ? 'HOMME' : day.date.toLocaleDateString('et-EE', {weekday:'short'}).replace('.', '').toUpperCase());
-        return `<div class="forecast-day"><span class="forecast-name">${name}</span><span class="forecast-icon">${icon}</span><span class="forecast-temp">${Math.round(day.min)}°/${Math.round(day.max)}°</span></div>`;
+        return `<div class="forecast-day wx-click" role="button" tabindex="0" data-day="${index}" title="Ilm tund-tunnilt"><span class="forecast-name">${name}</span><span class="forecast-icon">${icon}</span><span class="forecast-temp">${Math.round(day.min)}°/${Math.round(day.max)}°</span></div>`;
       }).join('');
     }
 
@@ -1679,11 +1744,136 @@
 
         renderForecast(timeseries);
         weatherSeries = timeseries;
+        if (wxOpen) renderWx();
         weatherAlerts = buildWeatherAlerts(timeseries);
         setWeatherFx(symbol, precip, sun.isDark);
         updateAlerts();
       } catch(e){}
     }
+
+
+    // --- TUNNIPROGNOOS (hüpikaken): vajuta päevale või praegustele kraadidele ---
+    // Andmed on samad, mis ilmaplokil (MET Norway / yr.no). Esimesed ~2,5 päeva on tunnikaupa, edasi 6-tunnised lõigud.
+    let wxDay = 0, wxOpen = false;
+    function wxDays() {
+      const days = new Map(), today0 = new Date(); today0.setHours(0, 0, 0, 0);
+      for (const it of weatherSeries) {
+        const d = new Date(it.time);
+        if (d < today0) continue;
+        const key = d.toDateString();
+        if (!days.has(key)) days.set(key, { date: new Date(d.getFullYear(), d.getMonth(), d.getDate()), items: [] });
+        days.get(key).items.push(it);
+      }
+      return [...days.values()].filter(d => d.items.length).slice(0, 9);
+    }
+    const wxSym = it => it.data.next_1_hours?.summary?.symbol_code || it.data.next_6_hours?.summary?.symbol_code || it.data.next_12_hours?.summary?.symbol_code;
+    const wxPrecip = it => it.data.next_1_hours?.details?.precipitation_amount ?? it.data.next_6_hours?.details?.precipitation_amount ?? 0;
+    function wxDayName(d, i) {
+      return i === 0 ? 'Täna' : i === 1 ? 'Homme' : d.date.toLocaleDateString('et-EE', { weekday: 'short' }).replace('.', '');
+    }
+    function wxRows(day, i) {
+      const now = Date.now();
+      let items = day.items;
+      if (i === 0) items = items.filter(it => new Date(it.time).getTime() + 3600000 > now);
+      // Tunnikaupa read seal, kus need on; kaugemad päevad 6-tunniste lõikudena
+      const rows = items.filter(it => it.data.next_1_hours || it.data.next_6_hours);
+      return rows.map(it => {
+        const d = new Date(it.time), det = it.data.instant.details, six = !it.data.next_1_hours;
+        const hh = String(d.getHours()).padStart(2, '0');
+        return { time: d.getTime(), label: six ? `${hh}–${String((d.getHours() + 6) % 24).padStart(2, '0')}` : hh,
+          temp: det.air_temperature, wind: det.wind_speed, dir: det.wind_from_direction, precip: wxPrecip(it), sym: wxSym(it), six };
+      });
+    }
+    function renderWx() {
+      const days = wxDays();
+      if (!days.length) return;
+      wxDay = Math.max(0, Math.min(wxDay, days.length - 1));
+      $('wx-title').textContent = `Ilm tund-tunnilt · ${weatherPlace.name || ''}`;
+      $('wx-days').innerHTML = days.map((d, i) => {
+        const temps = d.items.map(it => it.data.instant.details.air_temperature);
+        const mid = d.items.reduce((a, b) => Math.abs(new Date(b.time).getHours() - 13) < Math.abs(new Date(a.time).getHours() - 13) ? b : a);
+        return `<button class="wx-day${i === wxDay ? ' active' : ''}" data-i="${i}"><b>${wxDayName(d, i)}</b><small>${d.date.getDate()}.${d.date.getMonth() + 1}</small>${getWeatherIcon(wxSym(mid))}<span>${Math.round(Math.min(...temps))}°/${Math.round(Math.max(...temps))}°</span></button>`;
+      }).join('');
+      const rows = wxRows(days[wxDay], wxDay);
+      const now = Date.now();
+      $('wx-cols').innerHTML = rows.map(r => {
+        const isNow = r.time <= now && now < r.time + 3600000;
+        const t = Math.round(r.temp);
+        return `<div class="wx-col${isNow ? ' now' : ''}"><span class="t">${isNow ? 'Nüüd' : r.label}</span>${getWeatherIcon(r.sym)}<span class="tmp ${t > 0 ? 'warm' : t < 0 ? 'cold' : ''}">${t}°</span><span class="pr">${r.precip > 0 ? fmt1(r.precip) : ''}</span><span class="wd"><i style="transform:rotate(${(r.dir ?? 0) + 180}deg)">↑</i>${Math.round(r.wind ?? 0)}</span></div>`;
+      }).join('');
+      const totalP = rows.reduce((s, r) => s + r.precip, 0);
+      $('wx-sub').textContent = `${days[wxDay].date.toLocaleDateString('et-EE', { weekday: 'long', day: 'numeric', month: 'long' })} · sademeid kokku ${fmt1(totalP)} mm · MET Norway (yr.no)`;
+      // Laius: telefonis/kitsal ekraanil keritav (vähemalt 52 px tunni kohta)
+      const sc = $('wx-scroll');
+      // Teleris/arvutis mahub kogu päev ära (puldiga ei saa külili kerida), kitsal ekraanil keritav
+      $('wx-inner').style.width = (sc.clientWidth >= 900 ? sc.clientWidth : Math.max(sc.clientWidth, rows.length * 52)) + 'px';
+      requestAnimationFrame(() => drawWxChart(rows));
+      const nowCol = $('wx-cols').querySelector('.now');
+      sc.scrollLeft = 0;
+      if (nowCol) sc.scrollLeft = Math.max(0, nowCol.offsetLeft - 8);
+    }
+    const fmt1 = v => (Math.round(v * 10) / 10).toLocaleString('et-EE', { minimumFractionDigits: v > 0 && v < 10 ? 1 : 0, maximumFractionDigits: 1 });
+    function drawWxChart(rows) {
+      const c = $('wx-canvas'), r = c.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+      if (!r.width || !r.height || !rows.length) return;
+      c.width = r.width * dpr; c.height = r.height * dpr;
+      const g = c.getContext('2d'); g.scale(dpr, dpr);
+      const w = r.width, h = r.height, n = rows.length, col = w / n, top = 22, bot = 8;
+      const temps = rows.map(x => x.temp), lo = Math.floor(Math.min(...temps) - 1), hi = Math.ceil(Math.max(...temps) + 1);
+      const y = t => top + (hi - t) / Math.max(1, hi - lo) * (h - top - bot);
+      // Sademete tulbad (skaala: 5 mm = pool kõrgust; 6-tunnistel jagatud tunniks)
+      const maxP = Math.max(2, ...rows.map(x => x.six ? x.precip / 6 : x.precip));
+      rows.forEach((x, i) => {
+        const v = x.six ? x.precip / 6 : x.precip;
+        if (v <= 0) return;
+        const bh = Math.max(2, v / maxP * (h - top - bot) * 0.55);
+        g.fillStyle = 'rgba(34, 211, 238, 0.55)';
+        g.fillRect(i * col + col * 0.2, h - bot - bh, col * 0.6, bh);
+      });
+      // 0° joon
+      if (lo < 0 && hi > 0) {
+        g.strokeStyle = 'rgba(148,163,184,.35)'; g.setLineDash([4, 4]); g.lineWidth = 1;
+        g.beginPath(); g.moveTo(0, y(0)); g.lineTo(w, y(0)); g.stroke(); g.setLineDash([]);
+        g.fillStyle = 'rgba(148,163,184,.7)'; g.font = '600 10px system-ui'; g.fillText('0°', 4, y(0) - 3);
+      }
+      // Temperatuurijoon: punane üle 0°, sinine alla 0°
+      const pts = rows.map((x, i) => [i * col + col / 2, y(x.temp)]);
+      const grad = g.createLinearGradient(0, top, 0, h - bot);
+      const z = Math.min(1, Math.max(0, (y(0) - top) / (h - top - bot)));
+      grad.addColorStop(0, '#f87171'); grad.addColorStop(z, '#f87171'); grad.addColorStop(z, '#60a5fa'); grad.addColorStop(1, '#60a5fa');
+      g.strokeStyle = grad; g.lineWidth = 3; g.lineJoin = 'round';
+      g.beginPath(); pts.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke();
+      g.fillStyle = '#fff'; g.font = '800 11px system-ui'; g.textAlign = 'center';
+      const every = Math.max(1, Math.ceil(30 / col));
+      pts.forEach(([px, py], i) => {
+        g.beginPath(); g.arc(px, py, 2.5, 0, Math.PI * 2); g.fillStyle = rows[i].temp < 0 ? '#60a5fa' : '#f87171'; g.fill();
+        if (i % every === 0) { g.fillStyle = '#e2e8f0'; g.fillText(`${Math.round(rows[i].temp)}°`, px, py - 8); }
+      });
+    }
+    function openWx(day = 0, push = true) {
+      if (!weatherSeries.length) return;
+      wxDay = day; wxOpen = true;
+      $('wx-modal').classList.add('open');
+      renderWx();
+      if (push) try { history.pushState({ page: 'wx' }, '', location.href); } catch (e) {}
+      setTimeout(() => { const a = $('wx-days').querySelector('.wx-day.active'); if (a) a.focus({ preventScroll: true }); }, 50);
+    }
+    function closeWx(fromPop) {
+      if (!wxOpen) return;
+      wxOpen = false;
+      $('wx-modal').classList.remove('open');
+      if (!fromPop && history.state && history.state.page === 'wx') history.back();
+      const back = document.querySelector(`.forecast-day[data-day="${wxDay}"]`) || $('wx-now');
+      if (back && document.documentElement.classList.contains('kbd-nav')) back.focus({ preventScroll: true });
+    }
+    $('forecast').addEventListener('click', e => { const d = e.target.closest('.forecast-day'); if (d) openWx(Number(d.dataset.day) || 0); });
+    $('wx-now').addEventListener('click', () => openWx(0));
+    $('wx-days').addEventListener('click', e => { const b = e.target.closest('.wx-day'); if (b) { wxDay = Number(b.dataset.i); renderWx(); b.focus && $('wx-days').querySelector(`[data-i="${wxDay}"]`).focus({ preventScroll: true }); } });
+    $('wx-close').addEventListener('click', () => closeWx(false));
+    $('wx-modal').addEventListener('click', e => { if (e.target === $('wx-modal')) closeWx(false); });
+    document.addEventListener('keydown', e => { if (wxOpen && (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'GoBack')) { e.preventDefault(); closeWx(false); } });
+    addEventListener('resize', () => { if (wxOpen) renderWx(); });
+    addEventListener('popstate', e => { if (wxOpen && !(e.state && e.state.page === 'wx')) closeWx(true); });
 
     // --- 3. VIRMALISED & RANNAINFO MOODUL ---
     const currentMonth = new Date().getMonth();
@@ -3134,6 +3324,7 @@
 
     try { history.replaceState({ page: 'home' }, '', location.href); } catch (e) {}
     addEventListener('popstate', e => {
+      if (e.state && e.state.page === 'wx') return;
       if (e.state && e.state.page === 'sport') showSport(false);
       else hideSport(false);
     });

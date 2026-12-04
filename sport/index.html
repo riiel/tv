@@ -59,7 +59,10 @@ header{padding:0 0 8px}
 .miniradio.on{display:flex}
 .miniradio button{flex:none;width:2.2em;height:2.2em;border-radius:50%;border:1.5px solid rgba(240,246,252,.28);background:rgba(240,246,252,.04);display:grid;place-items:center;cursor:pointer;padding:0}
 .miniradio button svg{width:1em;height:1em;fill:currentColor}
-.miniradio.playing button{border-color:var(--accent);color:var(--accent)}
+.miniradio.playing #mr-btn{border-color:var(--accent);color:var(--accent)}
+.miniradio .mr-step{width:1.8em;height:1.8em;border-color:transparent;background:rgba(240,246,252,.06);color:var(--muted)}
+.miniradio .mr-step:hover,.miniradio .mr-step:focus-visible{color:var(--ink);border-color:rgba(240,246,252,.28)}
+.miniradio{gap:8px}
 .miniradio .mr-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw}
 .miniradio b{color:var(--ink);font-weight:700;margin-right:.4em}
 /* Puldiga juhtimine: valitud nupp on selgelt näha */
@@ -288,7 +291,7 @@ footer{padding:14px 0 24px;font-size:12px}
 <header>
   <div class="topbar">
     <div class="brand"><span class="brand-mark"></span><nav class="pagesw" aria-label="Lehed"><a href="/">Koduvaade</a><a href="/sport/" aria-current="page">Sport</a><a href="/iptv/" target="_top">IPTV</a></nav></div>
-    <div class="miniradio" id="miniradio" aria-label="Raadio"><button id="mr-btn" type="button" aria-label="Raadio mängi või paus"><svg viewBox="0 0 24 24" id="mr-icon"><path d="M8 5.14v14l11-7-11-7z"/></svg></button><span class="mr-txt"><b id="mr-station"></b><span id="mr-title"></span></span></div>
+    <div class="miniradio" id="miniradio" aria-label="Raadio"><button id="mr-prev" class="mr-step" type="button" aria-label="Eelmine jaam"><svg viewBox="0 0 24 24"><path d="M15.4 6 9.4 12l6 6-1.4 1.4L6.6 12 14 4.6z"/></svg></button><button id="mr-btn" type="button" aria-label="Raadio mängi või paus"><svg viewBox="0 0 24 24" id="mr-icon"><path d="M8 5.14v14l11-7-11-7z"/></svg></button><button id="mr-next" class="mr-step" type="button" aria-label="Järgmine jaam"><svg viewBox="0 0 24 24"><path d="M8.6 6 14.6 12l-6 6L10 19.4 17.4 12 10 4.6z"/></svg></button><span class="mr-txt"><b id="mr-station"></b><span id="mr-title"></span></span></div>
     <div class="now"><span id="clock">--:--</span><span class="sep">•</span><span id="date"></span></div>
   </div>
   <div class="wrap">
@@ -417,6 +420,9 @@ footer{padding:14px 0 24px;font-size:12px}
     document.getElementById('mr-title').textContent = st.playing ? st.title : 'pausil';
   }
   document.getElementById('mr-btn').addEventListener('click', () => { try { host.koduRadio.toggle(); } catch (e) {} setTimeout(sync, 400); setTimeout(sync, 2500); });
+  const step = d => { try { host.koduRadio.step(d); } catch (e) {} setTimeout(sync, 300); setTimeout(sync, 2500); };
+  document.getElementById('mr-prev').addEventListener('click', () => step(-1));
+  document.getElementById('mr-next').addEventListener('click', () => step(1));
   sync(); setInterval(sync, 2000);
 })();
 

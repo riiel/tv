@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rakuten TV test</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
+<style>
+  body{font:15px/1.45 system-ui,sans-serif;background:#0d1117;color:#e6edf3;margin:0;padding:16px}
+  h1{font-size:20px;margin:0 0 6px}
+  .s{padding:8px 10px;border-radius:8px;margin:6px 0;background:#161b22;white-space:pre-wrap;word-break:break-word;font-size:13px}
+  .ok{border-left:4px solid #3fb950}.no{border-left:4px solid #f85149}.mid{border-left:4px solid #d29922}
+  video{width:100%;max-width:640px;background:#000;border-radius:8px;margin-top:8px}
+  button{font:inherit;padding:8px 14px;border-radius:8px;border:0;background:#1f6feb;color:#fff;margin:4px 4px 4px 0}
+</style>
+</head>
+<body>
+<h1>Rakuten TV test</h1>
+<div>See leht kontrollib sinu seadmest (Eesti aadressilt), kas Rakuteni tasuta kanalid ja filmid mängivad tavalises pleieris. Tee tulemustest pilt ja saada see Claude'ile.</div>
+<div id="out"></div>
+<video id="v" controls muted playsinline></video>
+<script>
+const out = document.getElementById('out');
+const log = (cls, t) => { const d = document.createElement('div'); d.className = 's ' + cls; d.textContent = t; out.appendChild(d); };
+const G = 'https://gizmo.rakuten.tv/v3';
+const dev = 'web';
+async function j(url, opt) {
+  const r = await fetch(url, Object.assign({ headers: { Accept: 'application/json', 'Content-Type': 'application/json' } }, opt || {}));
+  const t = await r.text(); let d = null; try { d = JSON.parse(t); } catch {}
+  return { st: r.status, d, t: t.slice(0, 300) };
+}
+function playUrl(u) {
+  const v = document.getElementById('v');
+  return new Promise(ok => {
+    let done = false; const fin = (x) => { if (!done) { done = true; ok(x); } };
+    setTimeout(() => fin('aeg läbi (12 s)'), 12000);
+    v.onplaying = () => fin('MÄNGIB');
+    if (window.Hls && Hls.isSupported() && /m3u8/.test(u)) {
+      const h = new Hls(); h.on(Hls.Events.ERROR, (_, e) => { if (e.fatal) fin('viga: ' + e.details + (e.response ? ' ' + e.response.code : '')); });
+      h.loadSource(u); h.attachMedia(v); v.play().catch(() => {});
+    } else { v.src = u; v.play().catch(e => fin('viga: ' + e.message)); }
+  });
+}
+async function stream(id, type, cls, market) {
+  const body = { audio_language: 'ENG', audio_quality: '2.0', classification_id: cls, content_id: id, content_type: type, device_serial: 'not implemented', player: 'web:HLS-NONE:NONE', strict_video_quality: false, subtitle_language: 'MIS', video_type: 'stream' };
+  return j(`${G}/avod/streamings?classification_id=${cls}&device_identifier=${dev}&locale=en&market_code=${market}`, { method: 'POST', body: JSON.stringify(body) });
+}
+(async () => {
+  let market = 'ee', cls = null;
+  // 1) turg ja vanusekategooria
+  try {
+    const r = await j(`${G}/me/start?device_identifier=${dev}&locale=en&market_code=ee`);
+    const d = r.d && r.d.data;
+    if (d) { market = (d.market && d.market.code) || (d.user && d.user.market_code) || market; cls = (d.market && d.market.classification && d.market.classification.id) || (d.user && d.user.profile && d.user.profile.classification && d.user.profile.classification.id) || null; }
+    log(r.st === 200 ? 'ok' : 'no', `1) Ühendus Rakuteniga: ${r.st}  turg=${market}  klass=${cls}\n${r.st !== 200 ? r.t : ''}`);
+  } catch (e) { log('no', '1) Ühendus Rakuteniga ei õnnestunud (brauser keelas – CORS?): ' + e.message); return; }
+  const tryCls = cls ? [cls] : [18, 5, 6, 7, 8, 9, 10, 23];
+  // 2) otsekanalid
+  let ch = null;
+  for (const c of tryCls) {
+    const r = await j(`${G}/live_channels?classification_id=${c}&device_identifier=${dev}&locale=en&market_code=${market}&per_page=100`);
+    const list = r.d && r.d.data;
+    if (Array.isArray(list) && list.length) { cls = c; ch = list; break; }
+    if (c === tryCls[tryCls.length - 1]) log('no', `2) Kanalite nimekiri: ${r.st}\n${r.t}`);
+  }
+  if (ch) {
+    log('ok', `2) Kanaleid: ${ch.length} (klass ${cls})\n` + ch.slice(0, 12).map(x => '• ' + (x.title || x.id)).join('\n'));
+    const first = ch.find(x => /news/i.test(x.title || '')) || ch[0];
+    const s = await stream(first.id, 'live_channels', cls, market);
+    const info = s.d && s.d.data && s.d.data.stream_infos && s.d.data.stream_infos[0];
+    if (!info) log('no', `3) Kanali "${first.title}" video aadress: ${s.st}\n${s.t}`);
+    else {
+      log(info.license_url ? 'mid' : 'ok', `3) Kanal "${first.title}": ${info.url ? 'aadress saadud' : 'aadress puudub'}  DRM: ${info.license_url ? 'JAH' : 'ei'}`);
+      if (info.url) { log('mid', '4) Proovin mängida…'); const res = await playUrl(info.url); log(res === 'MÄNGIB' ? 'ok' : 'no', '4) Kanal meie moodi pleieris: ' + res); }
+    }
+  }
+  // 5) tasuta filmid
+  try {
+    const r = await j(`${G}/lists/free-all-movies?classification_id=${cls || 18}&device_identifier=${dev}&locale=en&market_code=${market}&per_page=20`);
+    const items = r.d && r.d.data && (r.d.data.contents && r.d.data.contents.data || r.d.data.contents) || [];
+    if (!items.length) { log('mid', `5) Tasuta filmide nimekiri: ${r.st} (seda nime ei leidnud – pole oluline)\n${r.t}`); return; }
+    log('ok', `5) Tasuta filme nimekirjas: ${items.length}+  nt ${items.slice(0, 5).map(x => x.title).join(', ')}`);
+    const m = items[0];
+    const s = await stream(m.id, 'movies', cls || 18, market);
+    const info = s.d && s.d.data && s.d.data.stream_infos && s.d.data.stream_infos[0];
+    log(info && !info.license_url ? 'ok' : 'no', `6) Film "${m.title}": ${info ? (info.license_url ? 'DRM-iga (meie pleieris ei saa)' : 'ilma DRM-ita') : s.st + ' ' + s.t}`);
+  } catch (e) { log('no', '5) Filmid: ' + e.message); }
+  log('mid', 'Valmis – tee pilt ja saada Claude\'ile.');
+})();
+</script>
+</body>
+</html>

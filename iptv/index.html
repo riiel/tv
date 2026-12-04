@@ -522,9 +522,20 @@
   .gtop .gtx .gtm{color:var(--accent);font-size:15px;font-variant-numeric:tabular-nums}
   .gtop .gtx p{color:var(--muted);margin:8px 0 0;font-size:15px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .gtop .gclose{align-self:flex-start}
-  .gbody{flex:1;min-height:0;overflow:auto;position:relative}
+  /* Kanalitulp on eraldi (ei kasuta position:sticky – Androidi WebView'is jäi see kerimisel paigast ära):
+     üles-alla kerib kogu keha (tulp + saated koos), küljele ainult saated, ajarida liigub kaasa */
+  .gbody{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;position:relative;overscroll-behavior:contain}
+  .ghead{display:flex;flex:none;height:34px;border-bottom:1px solid var(--line);background:var(--bg)}
+  .ghead .gcorner{width:var(--gch,230px);flex:none;box-sizing:border-box;padding:9px 10px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-right:1px solid var(--line)}
+  .grulw{flex:1;min-width:0;overflow:hidden;position:relative}
+  .gwrap{display:flex;align-items:flex-start}
+  .gcol{width:var(--gch,230px);flex:none;background:var(--panel);border-right:1px solid var(--line);position:relative;z-index:2}
+  .gx{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain}
+  #guide .gcol .gch2{position:relative;height:var(--grh,65px);box-sizing:border-box;border-right:0;border-bottom:1px solid rgba(240,246,252,.05);width:auto}
+  #guide .gcol .gch2.on .nm{color:var(--accent)}
+  @media (max-width:700px){ #guide .ghead .gcorner{font-size:11px;padding:9px 6px} }
   .gin{position:relative}
-  .grul{position:sticky;top:0;z-index:3;height:34px;background:var(--bg);border-bottom:1px solid var(--line)}
+  .grul{position:relative;height:34px;will-change:transform}
   .grul span{position:absolute;top:8px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
   .grul .gcorner{position:sticky;left:0;z-index:3;display:block;height:34px;background:var(--bg);font-size:13px;color:var(--text);padding:9px 10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .grw{position:relative;height:64px;border-bottom:1px solid rgba(240,246,252,.05)}
@@ -769,7 +780,8 @@
     <span style="flex:1"></span>
     <label class="gfind"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="gFind" type="search" placeholder="Leia telekanal" autocomplete="off"></label>
   </div>
-  <div class="gbody" id="gBody"><div class="gin" id="gIn"></div></div>
+  <div class="ghead"><div class="gcorner" id="gCorner"></div><div class="grulw"><div class="grul" id="gRul"></div></div></div>
+  <div class="gbody" id="gBody"><div class="gwrap"><div class="gcol" id="gColL"></div><div class="gx" id="gX"><div class="gin" id="gIn"></div></div></div></div>
   <div class="ghint">▲▼ kanal · ◀ ▶ saade (rea otsas eelmine/järgmine päev) · OK vaata — ⟲ möödunud saated algusest, tulevasel saatel 🔔 meeldetuletus · hiirega: ratas kanalid, Shift+ratas aeg · Tagasi sulge</div>
 </div>
 
@@ -2511,7 +2523,7 @@
   }
   let gT0 = 0, gT1 = 0, gRow = 0, gCol = 0, gRows = [], gDay = 0, gList = [];
   const guideOpen = () => $('guide').classList.contains('show');
-  const gx = (t) => GCH + (t - gT0) / 60000 * GPX;
+  const gx = (t) => (t - gT0) / 60000 * GPX;
   const ymd = (d) => d.toLocaleDateString('sv-SE');
   const arch = {};                    // päev → Promise({ch}) AmazerTV järelvaatamise kava
   function loadArchive(date) {
@@ -2587,6 +2599,7 @@
     if (!gList.length) {
       gRows = [];
       $('gIn').style.width = '';
+      $('gColL').innerHTML = ''; $('gRul').innerHTML = ''; $('gCorner').textContent = '';
       $('gIn').innerHTML = '<p class="hempty" style="padding:30px 24px">Kanaleid ei leitud.</p>';
       $('gTitle').textContent = ''; return;
     }
@@ -2599,11 +2612,14 @@
     });
     const g = groups.find(x => x.key === curGroup);
     const W = gx(gT1);
-    let h = `<div class="grul" style="width:${W}px"><span class="gcorner">${esc($('gGrp').textContent)} (${gRows.length})</span>`;
-    for (let t = gT0; t <= gT1; t += 1800e3) h += `<span style="left:${gx(t) + 6}px">${hhmm(t)}</span>`;
-    h += '</div>';
+    $('gCorner').textContent = `${$('gGrp').textContent} (${gRows.length})`;
+    let ru = '';
+    for (let t = gT0; t <= gT1; t += 1800e3) ru += `<span style="left:${gx(t) + 6}px">${hhmm(t)}</span>`;
+    $('gRul').innerHTML = ru; $('gRul').style.width = W + 'px';
+    $('gColL').innerHTML = gRows.map(r => `<div class="gch2${r.c === playing ? ' on' : ''}"><span class="logo">${logoHtml(r.c)}</span><span class="nm">${esc(r.c.name)}</span></div>`).join('');
+    let h = '';
     gRows.forEach((r, ri) => {
-      h += `<div class="grw${r.c === playing ? ' on' : ''}" style="width:${W}px"><div class="gch2"><span class="logo">${logoHtml(r.c)}</span><span class="nm">${esc(r.c.name)}</span></div>`;
+      h += `<div class="grw${r.c === playing ? ' on' : ''}" style="width:${W}px">`;
       r.ps.forEach((p, pi) => {
         const x0 = Math.max(p[0], gT0), x1 = Math.min(p[1], gT1);
         const cls = p[0] <= now && now < p[1] ? ' live' : p[1] <= now ? (p[5] ? ' rec' : ' past') : hasRem(r.c.id, p[0]) ? ' rem' : '';
@@ -2611,9 +2627,13 @@
       });
       h += '</div>';
     });
-    if (now > gT0 && now < gT1) h += `<div class="gnow" style="left:${gx(now)}px;height:${34 + gRows.length * 65}px"></div>`;
     $('gIn').innerHTML = h;
     $('gIn').style.width = W + 'px';
+    // kanalitulba lahtrid täpselt sama kõrged kui saadete read
+    const rw = $('gIn').querySelector('.grw'), rh = rw ? rw.getBoundingClientRect().height : 65;
+    $('gColL').style.setProperty('--grh', rh + 'px');
+    if (now > gT0 && now < gT1) $('gIn').insertAdjacentHTML('beforeend', `<div class="gnow" style="left:${gx(now)}px;height:${gRows.length * rh}px"></div>`);
+    gRulSync();
     const keepRow = Math.min(gRow, gRows.length - 1);
     gRow = focusWhere === 'now' ? Math.max(0, gRows.findIndex(r => r.c === playing)) : Math.max(0, keepRow);
     const ps = gRows[gRow].ps;
@@ -2649,13 +2669,14 @@
     if (p[4]) { $('gImg').src = p[4]; $('gImg').style.visibility = ''; } else { $('gImg').removeAttribute('src'); $('gImg').style.visibility = 'hidden'; }
     if (noScroll) return;
     // Keri nii, et valitud saade oleks nähtav (kanalitulba ja ajarea taga mitte)
-    const b = $('gBody');
-    const x0 = el.offsetLeft, x1 = x0 + el.offsetWidth, y0 = el.parentNode.offsetTop, y1 = y0 + 64;
-    if (center) { b.scrollTop = Math.max(0, y0 - b.clientHeight / 2); b.scrollLeft = Math.max(0, x0 - GCH - 160); }
-    if (x0 - GCH < b.scrollLeft) b.scrollLeft = Math.max(0, x0 - GCH - 20);
-    else if (x1 > b.scrollLeft + b.clientWidth) b.scrollLeft = Math.min(x0 - GCH - 20, x1 - b.clientWidth + 20);
-    if (y0 - 34 < b.scrollTop) b.scrollTop = y0 - 34;
+    const b = $('gBody'), X = $('gX');
+    const x0 = el.offsetLeft, x1 = x0 + el.offsetWidth, y0 = el.parentNode.offsetTop, y1 = y0 + el.parentNode.offsetHeight;
+    if (center) { b.scrollTop = Math.max(0, y0 - b.clientHeight / 2); X.scrollLeft = Math.max(0, x0 - 160); }
+    if (x0 < X.scrollLeft) X.scrollLeft = Math.max(0, x0 - 20);
+    else if (x1 > X.scrollLeft + X.clientWidth) X.scrollLeft = Math.min(x0 - 20, x1 - X.clientWidth + 20);
+    if (y0 < b.scrollTop) b.scrollTop = y0;
     else if (y1 > b.scrollTop + b.clientHeight) b.scrollTop = y1 - b.clientHeight;
+    gRulSync();
   }
   function gMove(dr, dc) {
     if (!gRows.length) return;
@@ -2725,8 +2746,11 @@
   $('gBody').addEventListener('wheel', (e) => {
     if (!e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     e.preventDefault();
-    $('gBody').scrollLeft += e.deltaY * 1.5;
+    $('gX').scrollLeft += e.deltaY * 1.5;
   }, { passive: false });
+  // Ajarida liigub saadetega külgsuunas kaasa
+  function gRulSync() { $('gRul').style.transform = `translateX(${-$('gX').scrollLeft}px)`; }
+  $('gX').addEventListener('scroll', gRulSync, { passive: true });
   $('gNextDay').addEventListener('click', () => showDay(gDay + 1, 'keep'));
   $('gClose').addEventListener('click', closeGuide);
 

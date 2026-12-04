@@ -32,19 +32,29 @@ export default async function handler(req, res) {
   let extraSt = null;
   // Lisanimekiri(d) kõigile seadmetele: Verceli muutuja IPTV_EXTRA_M3U (üks või mitu linki, eraldaja reavahetus/tühik).
   // Lingid on ainult Verceli seadetes (hoidla on avalik); kanalid tulevad grupi ette „Sport+” (või IPTV_EXTRA_NAME).
-  const extra = (process.env.IPTV_EXTRA_M3U || '').split(/\s+/).map(x => x.trim()).filter(Boolean);
+  // Iga rida: „link” või „Nimi|link”. Link võib olla nimekiri (M3U) või üks kanal (.m3u8/.ts/.mpd vms).
+  const rawEx = (process.env.IPTV_EXTRA_M3U || '').trim();
+  let lines = rawEx.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  if (lines.length === 1 && !lines[0].includes('|')) lines = lines[0].split(/\s+/);
+  const extra = lines.map(l => { const i = l.indexOf('|'); return i > 0 && !/^https?:/i.test(l.slice(0, i)) ? { name: l.slice(0, i).trim(), url: l.slice(i + 1).trim() } : { name: '', url: l }; });
+  const STREAM = /\.(m3u8|ts|mpd|mp4)(\?|$)|\/live\/|\/play\/|\/hls\//i;
+  const nameOf = (u, i) => { try { const x = new URL(u); const seg = x.pathname.split('/').filter(Boolean).map(s => s.replace(/\.(m3u8|ts|mpd|mp4)$/i, '')).filter(s => !/^(index|playlist|master|chunklist|live|hls|play|\d+)$/i.test(s)).pop(); return seg ? decodeURIComponent(seg).replace(/[-_]+/g, ' ') : 'Kanal ' + (i + 1); } catch { return 'Kanal ' + (i + 1); } };
   if (extra.length && !req.query.url) {
     const tag = (process.env.IPTV_EXTRA_NAME || 'Sport+').trim();
     extraSt = [];
-    const lists = await Promise.all(extra.map(async (x, i) => {
+    const lists = await Promise.all(extra.map(async ({ name, url: x }, i) => {
       const u = safeUrl(x); if (!u) { extraSt[i] = { err: 'vigane link' }; return []; }
+      const asCh = (why) => { extraSt[i] = { n: 1, ch: 1, err: '', note: why }; return [[name || nameOf(u, i), '', '', u, '']]; };
+      // Üks kanal: ei laadi serverist (link võib olla seotud sinu seadme aadressiga) – mängib otse sinu seadmes
+      if (name || STREAM.test(u)) return asCh('kanal');
       try {
         const r = await fetch(u, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(25000), redirect: 'follow' });
         const t = r.ok ? await r.text() : '';
         const l = t.includes('#EXTINF') ? parseM3U(t, { includeVod: false }) : [];
-        extraSt[i] = { st: r.status, n: l.length, err: !r.ok ? 'server vastas ' + r.status : !l.length ? (t.trim() ? 'pole M3U nimekiri' : 'tühi vastus') : '' };
+        if (!l.length && !t.includes('#EXTM3U')) return asCh('kanal (nimekirjana ei avanenud: ' + (r.ok ? 'pole M3U' : r.status) + ')');
+        extraSt[i] = { st: r.status, n: l.length, err: !r.ok ? 'server vastas ' + r.status : !l.length ? 'tühi nimekiri' : '' };
         return l;
-      } catch (e) { extraSt[i] = { err: /abort|timeout/i.test(String(e)) ? 'ei vastanud 25 s jooksul' : 'ühendus ebaõnnestus' }; return []; }
+      } catch (e) { return asCh('kanal (nimekirjana ei vastanud)'); }
     }));
     const have = new Set(ch.map(c => c[3]));
     for (const l of lists) for (const c of l) {

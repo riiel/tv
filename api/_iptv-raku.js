@@ -12,6 +12,7 @@ async function j(url) {
   const t = await r.text(); let d = null; try { d = JSON.parse(t); } catch {}
   return { st: r.status, d, t: t.slice(0, 300) };
 }
+const iso = (t) => new Date(Math.floor(t / 36e5) * 36e5).toISOString();   // täistund (muu Rakutenile ei sobi)
 const ms = (x) => { const t = Date.parse(x || ''); return isFinite(t) ? t : 0; };
 
 async function list(cls, from, to) {
@@ -31,13 +32,13 @@ async function list(cls, from, to) {
 export default async function handler(req, res) {
   if (req.query.dbg) {   // veaotsing: esimese kanali väljad
     const l = await j(`${G}/live_channels?classification_id=288&device_identifier=web&locale=en&market_code=${MARKET}&page=1&per_page=1` +
-      `&epg_starts_at=${encodeURIComponent(new Date().toISOString())}&epg_ends_at=${encodeURIComponent(new Date(Date.now() + 4 * 36e5).toISOString())}`);
+      `&epg_starts_at=${encodeURIComponent(iso(Date.now()))}&epg_ends_at=${encodeURIComponent(iso(Date.now() + 4 * 36e5))}`);
     res.setHeader('Cache-Control', 'no-store');
     const f = l.d && l.d.data && l.d.data[0];
     return res.status(200).json({ st: l.st, keys: f ? Object.keys(f) : null, lp: f && (f.live_programs || []).slice(0, 2), err: f ? undefined : l.t });
   }
   const now = Date.now();
-  const from = new Date(now - 3 * 36e5).toISOString(), to = new Date(now + 12 * 36e5).toISOString();
+  const from = iso(now - 3 * 36e5), to = iso(now + 12 * 36e5);
   const ch = [], epg = {}, seen = new Set();
   const lists = await Promise.all(CLASSES.map(c => list(c, from, to).then(l => [c, l]).catch(() => [c, []])));
   for (const [cls, l] of lists) for (const x of l) {

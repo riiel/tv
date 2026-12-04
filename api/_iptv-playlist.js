@@ -67,9 +67,12 @@ export default async function handler(req, res) {
     // Läti-Eesti korvpalliliiga (ESTLAT) kanalid: pealkiri 24sporti mängukavast (praegu käivad mängud + järgmised)
     const est = extra.map((x, i) => ({ i, x })).filter(({ i, x }) => /estlat|lebl/i.test((x.name || '') + ' ' + x.url + ' ' + ((extraSt[i] || {}).title || '')));
     if (est.length) {
+      // kanali nimes võib olla meeskond/linn, nt „ESTLAT 5 (Ogre)” → ainult selle meeskonna kodumängud;
+      // nimeta ESTLAT kanalid saavad ülejäänud mängud (mitte neid, mis on juba mõnele kanalile seotud)
+      const hintOf = (x) => ((x.name || '').match(/\(([^)]+)\)/) || [])[1] || '';
+      const taken = est.map(({ x }) => hintOf(x)).filter(Boolean).join(' ');
       for (const { i, x } of est) {
-        // kanali nimes võib olla meeskond/linn, nt „ESTLAT 5 (Ogre)” → ainult selle meeskonna kodumängud
-        const pl = await leblProgram(x.name || '');
+        const pl = await leblProgram(hintOf(x), hintOf(x) ? '' : taken);
         if (!pl.length) continue;
         xepg['x:' + i] = pl;
         if (extraSt[i]) extraSt[i].title = pl.find(p => p[0] <= Date.now() && Date.now() < p[1])?.[2] || extraSt[i].title;
@@ -135,7 +138,7 @@ async function pageInfo(u, depth = 0) {
 // 24sport.app avalik mängukava (Läti-Eesti korvpalliliiga). Aeg on Eesti/Läti kohalik.
 let leblCache = { t: 0, g: [] };
 const tzOff = (d) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Tallinn', timeZoneName: 'longOffset' }).formatToParts(d).find(x => x.type === 'timeZoneName'); const m = (p && p.value.match(/([+-])(\d\d):(\d\d)/)) || [0, '+', '02', '00']; return (m[1] === '-' ? -1 : 1) * (+m[2] * 60 + +m[3]); };
-async function leblProgram(hint = '') {
+async function leblProgram(hint = '', exclude = '') {
   const now = Date.now();
   if (now - leblCache.t > 10 * 60e3) {
     try {
@@ -147,10 +150,12 @@ async function leblProgram(hint = '') {
   }
   const day = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Tallinn' });
   const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const h = norm(hint).replace(/estlat|lebl|kanal|\d+/g, ' ');
+  const h = norm(hint);
   const words = h.split(/[^a-z]+/).filter(w => w.length >= 4);
   const mine = (g) => words.some(w => norm(g.home_team).includes(w) || norm(g.venue).includes(w));
-  const all = leblCache.g.filter(g => !words.length || mine(g));
+  const ex = norm(exclude).split(/[^a-z]+/).filter(w => w.length >= 4);
+  const theirs = (g) => ex.some(w => norm(g.home_team).includes(w) || norm(g.venue).includes(w));
+  const all = leblCache.g.filter(g => (!words.length || mine(g)) && !theirs(g));
   const games = all.map(g => {
     if (!g.game_date || !g.game_time) return null;
     const naive = Date.parse(g.game_date + 'T' + g.game_time + 'Z'); if (!isFinite(naive)) return null;

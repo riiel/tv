@@ -683,14 +683,18 @@ function logoUrl(n){
 }
 // Tabelis klubile vajutades: tema mängud ja numbrid (korvpall: Eesti-Läti liiga, jalgpall: Premium liiga)
 // TEAMREG: klubi/koondis → kust tema mängud tulevad (registreeritakse tabelite joonistamisel, kasutatakse ka tulemuste loendis vastasele vajutades)
-const TEAMREG={}, PANELGAMES={};
+const TEAMREG={}, PANELGAMES={}, REGROW={};
+const TEAMOF=k=>/^(lg|ec)-/.test(k)?"bcp":k.split("-")[0];
+// sama nimi võib olla mitmes spordis (Eesti jalgpallis ja korvpallis): rida → oma tabel, nimi → oma meeskonna kaart
+function reg(k,nm,ref){ref.key=ref.key||k;REGROW[k+"|"+nm]=ref;(TEAMREG[nm]=TEAMREG[nm]||{})[TEAMOF(k)]=ref;}
+const findTeam=nm=>{const m=TEAMREG[nm];return m?(m[typeof sel!=="undefined"?sel:""]||Object.values(m)[0]):null;};
 const regName=n=>String(n||"").replace(/\s*\([A-Z]{3}\)$/,"").trim();
 function teamAttr(p,n){
   const nm=regName(n); let a="";
-  if(p.key==="lg-table"||p.key==="lg-kml"){TEAMREG[nm]={kind:"bb",name:nm,title:"Eesti-Läti liiga"}; a=` data-tm="bb"`;}
-  else if(p.key==="vap-table"&&p.ids&&p.ids[n]){TEAMREG[nm]={kind:"fb",name:nm,id:p.ids[n],season:p.season||"",title:"Premium liiga"}; a=` data-tm="fb"`;}
-  else if(p.games&&p.games.length&&p.key){PANELGAMES[p.key]=p.games; TEAMREG[nm]={kind:"g",name:nm,key:p.key,fb:p.key==="ejk-table",title:p.title||""}; a=` data-tm="g"`;}
-  return a?`${a} tabindex="0" data-name="${esc(nm)}" title="Vaata ${esc(nm)} mänge"`:"";
+  if(p.key==="lg-table"||p.key==="lg-kml"){reg(p.key,nm,{kind:"bb",name:nm,title:"Eesti-Läti liiga"}); a=` data-tm="bb"`;}
+  else if(p.key==="vap-table"&&p.ids&&p.ids[n]){reg(p.key,nm,{kind:"fb",name:nm,id:p.ids[n],season:p.season||"",title:"Premium liiga"}); a=` data-tm="fb"`;}
+  else if(p.games&&p.games.length&&p.key){PANELGAMES[p.key]=p.games; reg(p.key,nm,{kind:"g",name:nm,key:p.key,fb:p.key==="ejk-table",title:p.title||""}); a=` data-tm="g"`;}
+  return a?`${a} tabindex="0" data-key="${esc(p.key)}" data-name="${esc(nm)}" title="Vaata ${esc(nm)} mänge"`:"";
 }
 // Tulemuste ja karika loendis: vastasele vajutades tema aken (kui see klubi on mõnes tabelis)
 const OWN_T=new Set(["BC Pärnu","Vaprus","Pärnu JK Vaprus","Eesti"]);
@@ -941,17 +945,17 @@ setInterval(()=>load(false),3*60*1000);
   modal.addEventListener("click",e=>{if(e.target===modal) close();});
   document.addEventListener("keydown",e=>{
     if(modal.classList.contains("open")&&(e.key==="Escape"||e.key==="Backspace")){e.preventDefault();e.stopPropagation();close();return;}
-    if(e.key==="Enter"&&document.activeElement&&document.activeElement.matches("tr[data-tm]")){e.preventDefault();openTeam(TEAMREG[document.activeElement.dataset.name],document.activeElement);}
+    if(e.key==="Enter"&&document.activeElement&&document.activeElement.matches("tr[data-tm]")){e.preventDefault();openTeam(REGROW[document.activeElement.dataset.key+"|"+document.activeElement.dataset.name],document.activeElement);}
   },true);
   document.addEventListener("click",e=>{
     if(modal.contains(e.target)&&!e.target.closest("li[data-opp]")) return;
-    const tr=e.target.closest("tr[data-tm]"); if(tr) return openTeam(TEAMREG[tr.dataset.name],tr);
-    const li=e.target.closest("li[data-opp]"); if(li&&TEAMREG[li.dataset.opp]) openTeam(TEAMREG[li.dataset.opp],li);
+    const tr=e.target.closest("tr[data-tm]"); if(tr) return openTeam(REGROW[tr.dataset.key+"|"+tr.dataset.name],tr);
+    const li=e.target.closest("li[data-opp]"); if(li&&findTeam(li.dataset.opp)) openTeam(findTeam(li.dataset.opp),li);
   });
   // vastased, kelle aken on olemas, märgitakse klikitavaks
   // kõigi kaartide tabelid (ka need, mis pole praegu ekraanil)
   const regAll=()=>{try{for(const t of Object.values((typeof DATA!=="undefined"&&DATA&&DATA.teams)||{})) for(const p of walk(t.panels)) if(p.type==="table"&&p.rows) for(const r of p.rows) teamAttr(p,r[1]);}catch(_){}};
-  new MutationObserver(()=>{regAll(); document.querySelectorAll("li[data-opp]:not(.op)").forEach(li=>{if(TEAMREG[li.dataset.opp]) li.classList.add("op");});}).observe(document.body,{childList:true,subtree:true});
+  new MutationObserver(()=>{regAll(); document.querySelectorAll("li[data-opp]:not(.op)").forEach(li=>{if(findTeam(li.dataset.opp)) li.classList.add("op");});}).observe(document.body,{childList:true,subtree:true});
   async function openTeam(ref,el){
     if(!ref) return;
     if(el&&el.matches("tr")) lastRow=el;

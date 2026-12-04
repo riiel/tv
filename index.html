@@ -1309,6 +1309,8 @@
       document.documentElement.setAttribute('data-theme', theme.id);
       $('theme-name').textContent = theme.name;
       try { localStorage.setItem('koduvaade_theme', theme.id); } catch(e) {}
+      // Spordileht (iframe) saab sama teema
+      try { if (typeof sportFrame !== 'undefined' && sportFrame && sportFrame.contentWindow.koduApplyTheme) sportFrame.contentWindow.koduApplyTheme(theme.id); } catch(e) {}
       if (prices.length) {
         const now = Date.now(), current = prices.find(p => p.time <= now && now < p.time + 3600000);
         drawChart(prices.filter(p => p.time >= (current?.time ?? now)).slice(0, 18));
@@ -1390,7 +1392,14 @@
         $('dim-now').textContent = night ? `Praegu on öö: heledus ${dimCfg.night}%` : `Praegu on päev: heledus ${dimCfg.day}%`;
       }
     }
-    function saveDim() { try { localStorage.setItem('koduvaade_dim', JSON.stringify(dimCfg)); } catch (e) {} applyDim(); }
+    function saveDim() {
+      try { localStorage.setItem('koduvaade_dim', JSON.stringify(dimCfg)); } catch (e) {}
+      applyDim();
+      try { if (sportFrame && sportFrame.contentWindow.koduDimReload) sportFrame.contentWindow.koduDimReload(); } catch (e) {}
+    }
+    // Spordilehelt muudetud seaded ja teema (iframe kutsub neid)
+    window.koduDimReload = () => { dimCfg = { ...DIM_DEFAULT }; try { Object.assign(dimCfg, JSON.parse(localStorage.getItem('koduvaade_dim') || '{}')); } catch (e) {} applyDim(); };
+    window.koduApplyTheme = id => applyTheme(id);
     $('dim-button').addEventListener('click', () => {
       $('dim-modal').classList.add('open'); applyDim();
       setTimeout(() => { const b = $('dim-modal').querySelector('.dim-row .globe-btn'); if (b) b.focus({ preventScroll: true }); }, 50);

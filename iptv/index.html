@@ -809,6 +809,7 @@
     <label for="sProf">Profiil – sama nimi kõigis seadmetes (teler, telefon, arvuti): pooleli jäänud saated, vaadatud osad ja lemmikud liiguvad kaasa. Tühi = ainult see seade.</label>
     <div class="addrow"><input id="sProf" type="text" autocomplete="off" placeholder="kodu" maxlength="24"><button class="btn" id="sSyncNow">Sünkrooni</button></div>
     <div id="sSyncSt" style="color:var(--muted);font-size:13px;margin-top:8px;line-height:1.5">—</div>
+    <div id="sExtra" style="color:var(--muted);font-size:13px;margin-top:10px">—</div>
     <label for="sUrl">M3U playlisti link (valikuline)</label>
     <input id="sUrl" type="url" placeholder="http://..." autocomplete="off">
     <label class="chk"><input id="sVod" type="checkbox"> Näita ka filme ja sarju (VOD)</label>
@@ -887,6 +888,8 @@
     if (data.error === 'nourl') { showEmpty('Playlisti link puudub. Lisa see seadetes või Vercelis (IPTV_M3U_URL).'); return openSettings(); }
     if (!r.ok) return showEmpty('Playlisti ei saanud kätte (' + (data.error || r.status) + ').');
     channels = data.ch.map((c, i) => ({ name: c[0], logo: c[1], group: c[2], url: c[3], id: c[4], i }));
+    extraSt = data.extra || null; renderExtraNote();
+    if (extraSt && extraSt.some(x => x && x.err)) toast({ small: 'Lisanimekiri (Vercel IPTV_EXTRA_M3U)', title: extraSt.map((x, i) => `${i + 1}. ${x && x.err ? x.err : (x ? x.n : 0) + ' kanalit'}`).join(' · '), ms: 9000 });
     delfiEpg();
     rakuLoad();
     // Täiskasvanute kanalid tulevad serverist ainult õige koodiga
@@ -3659,6 +3662,11 @@
       renderHealthNote();
     } catch {}
   }
+  let extraSt = null;
+  function renderExtraNote() {
+    const el = $('sExtra'); if (!el) return;
+    el.textContent = !extraSt ? 'Lisanimekirja pole (Vercel: IPTV_EXTRA_M3U).' : 'Lisanimekiri: ' + extraSt.map((x, i) => `${i + 1}. ${x && x.err ? 'viga – ' + x.err : (x ? x.n : 0) + ' kanalit'}`).join(' · ');
+  }
   function renderHealthNote() {
     const el = $('sHealth'); if (!el) return;
     if (!healthAt) { el.textContent = 'Kontrolli pole veel tehtud.'; return; }
@@ -4252,7 +4260,7 @@
     $('sUrl').value = store.get('url', '');
     $('sVod').checked = store.get('vod', false);
     $('sRemAuto').checked = store.get('remAuto', false);
-    $('sProf').value = syncProf(); renderSyncSt();
+    $('sProf').value = syncProf(); renderSyncSt(); renderExtraNote();
     renderYtList(); renderHealthNote();
     $('modal').classList.add('show');
     setTimeout(() => $('sPin').focus(), 50);

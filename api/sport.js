@@ -388,6 +388,7 @@ async function natBasket(t) {
         cutAfter: gr2 ? 3 : null,
         note: (gr2 ? 'Kolm paremat pääsevad 2027. aasta MM-ile Katari. ' : '') + (left ? `Eestil on jäänud ${left} ${left === 1 ? 'mäng' : 'mängu'}.` : 'Kõik mängud on mängitud.'),
       };
+      if (gr2) { try { const o = wcqOdds(games, inGroup, nat); if (o) panels['ekk-odds'] = o; } catch (_) { /* jääb välja */ } }
       const me = rows.find(r => r[1] === 'Eesti');
       if (me) summaries.ekk = { competition: `${WC_COMP} · ${last.groupPairingCode}-alagrupp`, headline: `${me[0]}. koht`, sub: `${me[3]} V · ${me[4]} K` };
     }
@@ -421,6 +422,85 @@ async function natBasket(t) {
     panels['ekk-results'] = { title: fibaOk ? 'Valikmängude tulemused' : 'Tulemused', items: done.slice(-10).map(e => ({ date: fmt(e), title: e.title, note: [e._round, e._city || e.place].filter(Boolean).join(', '), score: e.score, result: e.result })) };
   }
   return { panels, summaries, logos, eventSets: [{ team: 'ekk', re: fibaOk ? '.' : null, events: events.map(clean) }] };
+}
+
+// MM-valiksarja pääsemise tõenäosus: järelejäänud mängud simuleeritakse 20 000 korda.
+// Tugevus = keskmine punktivahe kõigis valikmängudes; kodueelis 2,5 punkti; mängu kõikumine ±11 punkti.
+// Võit 2 p, kaotus 1 p. Viigi korral FIBA reegel: omavahelised mängud (punktid, vahe, visatud), siis üldine vahe.
+function wcqOdds(allGames, inGroup, nat) {
+  const codes = [...new Set(inGroup.flatMap(g => [g.teamA.code, g.teamB.code]))];
+  if (codes.length < 3 || !codes.includes('EST')) return null;
+  const done = allGames.filter(fibaDone);
+  const left = inGroup.filter(g => !fibaDone(g));
+  if (!left.length) return null;
+  // Kõik selle grupi meeskondade mängud mõlemas ringis (FIBA kannab 1. ringi tulemused üle)
+  const rounds = new Set(inGroup.map(g => g.round && g.round.roundCode));
+  const groupIds = new Set();
+  for (const g of done) if (codes.includes(g.teamA.code) && codes.includes(g.teamB.code)) groupIds.add(g.groupId);
+  const own = {}; // ainult sama valiksarja mängud: 1. ringi alagrupp + 2. ringi alagrupp
+  for (const c of codes) own[c] = done.filter(g => (g.teamA.code === c || g.teamB.code === c));
+  const rating = {};
+  for (const c of codes) {
+    const gs = own[c];
+    rating[c] = gs.length ? gs.reduce((a, g) => a + (g.teamA.code === c ? g.teamAScore - g.teamBScore : g.teamBScore - g.teamAScore), 0) / gs.length : 0;
+  }
+  const base = {};
+  for (const c of codes) {
+    let pts = 0, diff = 0;
+    for (const g of own[c]) { const a = g.teamA.code === c, x = a ? g.teamAScore : g.teamBScore, y = a ? g.teamBScore : g.teamAScore; pts += x > y ? 2 : 1; diff += x - y; }
+    base[c] = { pts, diff };
+  }
+  const h2hBase = done.filter(g => codes.includes(g.teamA.code) && codes.includes(g.teamB.code)).map(g => [g.teamA.code, g.teamB.code, g.teamAScore, g.teamBScore]);
+  const norm = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const order = (sim, extra) => {
+    const pts = {}, diff = {};
+    for (const c of codes) { pts[c] = base[c].pts; diff[c] = base[c].diff; }
+    for (const [a, b, x, y] of extra) { pts[a] += x > y ? 2 : 1; pts[b] += y > x ? 2 : 1; diff[a] += x - y; diff[b] += y - x; }
+    const all = h2hBase.concat(extra);
+    const groups = {};
+    for (const c of codes) (groups[pts[c]] = groups[pts[c]] || []).push(c);
+    const out = [];
+    for (const p of Object.keys(groups).map(Number).sort((a, b) => b - a)) {
+      const tied = groups[p];
+      if (tied.length === 1) { out.push(tied[0]); continue; }
+      const h = {};
+      for (const c of tied) h[c] = { p: 0, d: 0, f: 0 };
+      for (const [a, b, x, y] of all) if (h[a] && h[b]) { h[a].p += x > y ? 2 : 1; h[b].p += y > x ? 2 : 1; h[a].d += x - y; h[b].d += y - x; h[a].f += x; h[b].f += y; }
+      out.push(...tied.sort((a, b) => h[b].p - h[a].p || h[b].d - h[a].d || h[b].f - h[a].f || diff[b] - diff[a] || Math.random() - .5));
+    }
+    return out;
+  };
+  const N = 20000, Q = 3;
+  const qual = Object.fromEntries(codes.map(c => [c, 0]));
+  const cond = left.map(() => ({ hw: 0, hq: 0, aw: 0, aq: 0 }));
+  let estTop = 0;
+  for (let i = 0; i < N; i++) {
+    const extra = left.map(g => {
+      const exp = rating[g.teamA.code] - rating[g.teamB.code] + 2.5;
+      let m = Math.round(exp + 11 * norm()); if (m === 0) m = Math.random() < .5 ? 1 : -1;
+      return m > 0 ? [g.teamA.code, g.teamB.code, 80 + m, 80] : [g.teamA.code, g.teamB.code, 80, 80 - m];
+    });
+    const o = order(null, extra).slice(0, Q);
+    for (const c of o) qual[c]++;
+    const estIn = o.includes('EST');
+    if (estIn) estTop++;
+    extra.forEach((e, k) => { if (e[2] > e[3]) { cond[k].hw++; if (estIn) cond[k].hq++; } else { cond[k].aw++; if (estIn) cond[k].aq++; } });
+  }
+  const pct = x => { const v = 100 * x; return v > 0 && v < 1 ? '<1%' : v > 99 && v < 100 ? '>99%' : `${Math.round(v)}%`; };
+  const games = left.map((g, k) => {
+    const w = fibaWhen(g), c = cond[k];
+    return {
+      date: w.date, title: `${nat(g.teamA)} – ${nat(g.teamB)}`, mine: g.teamA.code === 'EST' || g.teamB.code === 'EST',
+      pHome: pct(c.hw / N), ifHome: c.hw ? pct(c.hq / c.hw) : '–', ifAway: c.aw ? pct(c.aq / c.aw) : '–',
+      homeName: nat(g.teamA), awayName: nat(g.teamB),
+      swing: c.hw && c.aw ? Math.abs(c.hq / c.hw - c.aq / c.aw) : 0,
+    };
+  }).sort((a, b) => b.mine - a.mine || b.swing - a.swing || a.date.localeCompare(b.date));
+  return {
+    teams: codes.map(c => [nat({ code: c, shortName: c }), Math.round(1000 * qual[c] / N) / 10]).sort((a, b) => b[1] - a[1]),
+    est: pct(estTop / N), games,
+    note: 'Arvutus: järelejäänud mängud mängitakse läbi 20 000 korda. Koondiste tugevus on nende keskmine punktivahe valikmängudes, kodumeeskond saab 2,5 punkti eelist. Viigi korral loeb omavaheline mäng nagu FIBA reeglites.',
+  };
 }
 
 // ───────────────────────── Pärnu JK Vaprus (jalgpall.ee) ─────────────────────────

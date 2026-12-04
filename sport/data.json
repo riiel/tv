@@ -1070,71 +1070,86 @@
    ],
    "panels": [
     {
-     "type": "table",
-     "title": "MM-valiksari · L-alagrupp",
+     "type": "stack",
      "width": 6,
-     "columns": [
-      "#",
-      "Koondis",
-      "M",
-      "V",
-      "K",
-      "P"
-     ],
-     "rows": [
-      [
-       1,
-       "Prantsusmaa",
-       8,
-       7,
-       1,
-       15
-      ],
-      [
-       2,
-       "Soome",
-       8,
-       5,
-       3,
-       13
-      ],
-      [
-       3,
-       "Sloveenia",
-       8,
-       4,
-       4,
-       12
-      ],
-      [
-       4,
-       "Rootsi",
-       8,
-       4,
-       4,
-       12
-      ],
-      [
-       5,
-       "Ungari",
-       8,
-       4,
-       4,
-       12
-      ],
-      [
-       6,
-       "Eesti",
-       8,
-       3,
-       5,
-       11
-      ]
-     ],
-     "highlight": "Eesti",
-     "note": "Kolm paremat pääsevad 2027. aasta MM-ile Katari. Igal koondisel on jäänud 4 mängu.",
-     "key": "ekk-table",
-     "cutAfter": 3
+     "panels": [
+      {
+       "type": "table",
+       "title": "MM-valiksari · L-alagrupp",
+       "width": 6,
+       "columns": [
+        "#",
+        "Koondis",
+        "M",
+        "V",
+        "K",
+        "P"
+       ],
+       "rows": [
+        [
+         1,
+         "Prantsusmaa",
+         8,
+         7,
+         1,
+         15
+        ],
+        [
+         2,
+         "Soome",
+         8,
+         5,
+         3,
+         13
+        ],
+        [
+         3,
+         "Sloveenia",
+         8,
+         4,
+         4,
+         12
+        ],
+        [
+         4,
+         "Rootsi",
+         8,
+         4,
+         4,
+         12
+        ],
+        [
+         5,
+         "Ungari",
+         8,
+         4,
+         4,
+         12
+        ],
+        [
+         6,
+         "Eesti",
+         8,
+         3,
+         5,
+         11
+        ]
+       ],
+       "highlight": "Eesti",
+       "note": "Kolm paremat pääsevad 2027. aasta MM-ile Katari. Igal koondisel on jäänud 4 mängu.",
+       "key": "ekk-table",
+       "cutAfter": 3
+      },
+      {
+       "key": "ekk-odds",
+       "type": "odds",
+       "title": "Eesti pääsemise võimalus",
+       "teams": [],
+       "games": [],
+       "est": "",
+       "note": "Arvutatakse valiksarja tulemustest."
+      }
+     ]
     },
     {
      "type": "list",

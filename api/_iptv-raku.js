@@ -9,6 +9,17 @@ async function j(url, opt) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const out = {};
+  if (req.query.all) {   // kõik kanalid (nimi + žanr), kõik lehed
+    const cls = +req.query.c || 288, m2 = String(req.query.m || 'ee').replace(/[^a-z]/g, '').slice(0, 2), all = [];
+    for (let p = 1; p <= 8; p++) {
+      const l = await j(`${G}/live_channels?classification_id=${cls}&device_identifier=web&locale=en&market_code=${m2}&page=${p}&per_page=50`);
+      const d = (l.d && l.d.data) || [];
+      for (const x of d) all.push([x.title, ((x.genres || x.categories || [])[0] || {}).name || (x.live_channel_category && x.live_channel_category.name) || '', x.channel_number || '']);
+      if (d.length < 50) break;
+    }
+    res.setHeader('Cache-Control', 'public, s-maxage=3600');
+    return res.status(200).json({ n: all.length, ch: all });
+  }
   const m = String(req.query.m || 'ee').replace(/[^a-z]/g, '').slice(0, 2);
   try {
     const s = await j(`${G}/me/start?device_identifier=web&locale=en&market_code=${m}`);

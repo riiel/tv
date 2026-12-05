@@ -1083,11 +1083,12 @@ setInterval(()=>load(false),3*60*1000);
 /* ===== Uus paigutus: meeskonnad ühel real, all kaks veergu (meie mängud | liigade kava) ===== */
 .strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .card.mini{padding:10px 12px 10px 16px;gap:4px;border-radius:12px;min-width:0}
-/* Taustalogod ühtlaselt: kõik samas kohas (paremal keskel), sama suurusega ja selgelt näha */
-.card.mini .card-bg{right:12px;top:58%;height:68%;width:auto;aspect-ratio:1;opacity:.3;filter:none;-webkit-mask-image:none;mask-image:none;border-radius:0}
-.card.mini .card-bg.flagbg{aspect-ratio:3/2;height:48%;object-fit:cover;border-radius:5px;opacity:.42;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
-.card.mini .card-bg.flagwrap{opacity:.5;overflow:hidden}
+/* Taustalogod ühtlaselt ja läbipaistvalt: kõik samas kohas (paremal keskel), sama kõrgusega */
+.card.mini .card-bg{right:10px;height:78%;width:auto;aspect-ratio:1;opacity:.2;filter:none;-webkit-mask-image:none;mask-image:none;border-radius:0}
+.card.mini .card-bg.flagbg{aspect-ratio:3/2;height:62%;object-fit:cover;border-radius:6px;opacity:.22;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 45%);mask-image:linear-gradient(90deg,transparent,#000 45%)}
 .card.mini .card-bg.flagwrap img{height:100%;width:100%;object-fit:cover}
+.card.mini .card-bg.flagwrap{opacity:.32}
 .card.mini .mh{display:flex;align-items:center;gap:7px;font-size:15px;min-width:0}
 .card.mini .mh b{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .card.mini .mh .tico{flex:none}

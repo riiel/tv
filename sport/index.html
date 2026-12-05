@@ -402,14 +402,14 @@ footer{padding:14px 0 24px;font-size:12px}
       </div>
       <div class="cd" id="countdown" aria-label="Aega mängu alguseni"></div>
     </div>
-    <section class="fixtures" id="fixtures" aria-label="Teiste klubide mängud"></section>
   </div>
 </header>
 
 <main class="wrap" id="main">
-  <div class="topgrid">
-    <section aria-labelledby="h-teams"><h2 id="h-teams">Meeskonnad</h2><div class="cards" id="cards" role="tablist"></div></section>
-    <section aria-labelledby="h-cal"><h2 id="h-cal">Tulevad mängud</h2><div class="panel" id="upcoming"></div></section>
+  <section aria-label="Meeskonnad"><div class="strip" id="cards" role="tablist"></div></section>
+  <div class="twocol">
+    <section aria-labelledby="h-cal"><h2 id="h-cal">Meie järgmised mängud</h2><div class="panel" id="upcoming"></div></section>
+    <section aria-labelledby="h-fx"><h2 id="h-fx">Liigade kava</h2><div class="fixtures" id="fixtures"></div></section>
   </div>
 
   <section aria-labelledby="h-det" id="detail">
@@ -668,6 +668,8 @@ footer{padding:14px 0 24px;font-size:12px}
 })();
 
 const COLORS={bcp:"var(--t-bcp)",vap:"var(--t-vap)",ejk:"var(--t-ejk)",ekk:"var(--t-ekk)",wrc:"var(--t-wrc)"};
+// Lühike nimi meeskonnareal (koondistel on lipp ikooni kõrval, nii et "Eesti" pole vaja)
+const MINI={ejk:"Jalgpall",ekk:"Korvpall",wrc:"Tänak · WRC"};
 const SHORT={bcp:"BC Pärnu",vap:"Vaprus",ejk:"Jalgpallikoondis",ekk:"Korvpallikoondis",wrc:"Tänak · WRC"};
 const OWN={bcp:["BC Pärnu"],vap:["Vaprus","Pärnu JK Vaprus"],ejk:["Eesti"],ekk:["Eesti"],wrc:["Ott Tänak"]};
 const DUR={bcp:135,ekk:135,vap:120,ejk:120}; // mängu ligikaudne kestus minutites
@@ -777,15 +779,17 @@ function renderCards(){
   document.getElementById("cards").innerHTML=keys.map(k=>[k,DATA.teams[k]]).map(([k,t])=>{
     const s=t.summary||{};
     const n=DATA.events.filter(e=>e.team===k&&isUp(e,now)).sort((a,b)=>startOf(a)-startOf(b))[0];
-    const l=played(k)[0];
-    const rel=n?relDay(n):"";
-    const nextV=n?`<b>${teamsTitle(n.title)}</b><small>${isLive(n,now)?"käib praegu · ":""}${rel?rel+", ":""}${dateTxt(n,true)}${n.time?" kell "+n.time:""}</small>`:`<small>${esc(s.nextText||"Uut mängu pole veel kalendris")}</small>`;
-    const lastV=l?(k==="wrc"?`<span class="pill ${l.result}">${pillTxt(l)}</span> ${teamsTitle(l.title)}${l.note?` <small>${esc(l.note)}</small>`:""}`:`<span class="pill ${l.result}">${RL[l.result]}</span><b class="tn">${esc(l.score)}</b> ${teamsTitle(l.title)}`):"–";
-    return `<button class="card" role="tab" aria-selected="${k===sel}" data-k="${k}" style="--c:${COLORS[k]}">${cardBg(k,t)}
-      <h3>${tIco(k)}${esc(t.name)}${formHtml(k)}</h3>
-      <div class="status">${esc(s.headline)}${s.sub?" · "+esc(s.sub):""}<small>${esc(s.competition)}</small></div>
-      <div class="row"><span class="k">Järgmine</span><span class="v">${nextV}</span></div>
-      <div class="row"><span class="k">Viimane</span><span class="v">${lastV}</span></div>
+    let nextV;
+    if(n){
+      const sd=sides(n.title), rel=relDay(n), when=`${isLive(n,now)?"Käib":rel?rel[0].toUpperCase()+rel.slice(1):dateTxt(n,false)}${n.time&&!isLive(n,now)?" "+n.time:""}`;
+      // Ainult vastane (kodus "vs", võõrsil "@"); rallil etapi nimi
+      const opp=sd.length===2?(OWN_T.has(regName(sd[0]))?["vs",sd[1]]:["@",sd[0]]):null;
+      nextV=`<span class="mw">${esc(when)}</span> <span class="mo">${opp?`<i>${opp[0]}</i> ${team(opp[1])}`:teamsTitle(n.title)}</span>`;
+    } else nextV=`<span class="mo dim">${esc(s.nextText||"Uut mängu pole veel")}</span>`;
+    return `<button class="card mini" role="tab" aria-selected="${k===sel}" data-k="${k}" style="--c:${COLORS[k]}">${cardBg(k,t)}
+      <div class="mh">${tIco(k)}<b>${esc(MINI[k]||SHORT[k]||t.name)}</b>${formHtml(k)}</div>
+      <div class="ms">${esc(s.headline)}${s.sub?` <small>· ${esc(s.sub)}</small>`:""}</div>
+      <div class="mn">${nextV}</div>
     </button>`;}).join("");
   document.querySelectorAll(".card").forEach(b=>b.addEventListener("click",()=>{select(b.dataset.k);document.getElementById("detail").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});}));
 }
@@ -848,8 +852,8 @@ function select(k){
   if(!DATA.teams[k]) k=Object.keys(DATA.teams)[0];
   sel=k; try{localStorage.setItem("sk-team",k)}catch(_){}
   const t=DATA.teams[k];
-  document.getElementById("tabs").innerHTML=Object.keys(DATA.teams).map(x=>`<button class="tab" role="tab" aria-selected="${x===k}" data-k="${x}" style="--c:${COLORS[x]}">${tIco(x)}${esc(DATA.teams[x].name)}</button>`).join("")+
-    `<span class="keyhint">← → vahetab meeskonda</span><button class="tab auto" id="autoBtn" aria-pressed="${auto}">${auto?"Vahetub ise · peata":"Vaheta ise"}</button>`;
+  document.getElementById("h-det").innerHTML=`${tIco(k)}${esc(t.name)}`;
+  document.getElementById("tabs").innerHTML=`<span class="keyhint">← → vahetab meeskonda</span><button class="tab auto" id="autoBtn" aria-pressed="${auto}">${auto?"Vahetub ise · peata":"Vaheta ise"}</button>`;
   document.querySelectorAll(".tab[data-k]").forEach(b=>b.addEventListener("click",()=>select(b.dataset.k)));
   document.getElementById("autoBtn").addEventListener("click",()=>setAuto(!auto));
   document.querySelectorAll(".card").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.k===k)));
@@ -1061,6 +1065,39 @@ setInterval(()=>load(false),3*60*1000);
 .on-hist[hidden],.on-hbar label[hidden]{display:none}
 .on-hist{max-height:45vh}
 #online-modal .on-list:has(~ .on-hist:not([hidden])){max-height:22vh}
+
+/* ===== Uus paigutus: meeskonnad ühel real, all kaks veergu (meie mängud | liigade kava) ===== */
+.strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.card.mini{padding:10px 12px 10px 16px;gap:4px;border-radius:12px;min-width:0}
+.card.mini .card-bg{opacity:.07}
+.card.mini .card-bg.flagwrap{opacity:.18}
+.card.mini .mh{display:flex;align-items:center;gap:7px;font-size:15px;min-width:0}
+.card.mini .mh b{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.card.mini .mh .tico{flex:none}
+.card.mini .mh .form{margin-left:auto;flex:none}
+.card.mini .form i{width:17px;height:17px;font-size:10px;border-radius:4px}
+.card.mini .ms{font-size:clamp(16px,1.25vw,20px);font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.mini .ms small{font-size:.72em;font-weight:600;color:var(--muted);letter-spacing:0}
+.card.mini .mn{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.mini .mn .mw{color:var(--ink);font-weight:700}
+.card.mini .mn i{font-style:normal;opacity:.7}
+.card.mini .mn .lg{width:15px;height:15px}
+.card.mini .mn .dim{font-style:italic}
+.twocol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.twocol .fixtures{grid-template-columns:1fr;margin-top:0}
+.twocol #upcoming .ev{flex:none}
+#h-det{display:flex;align-items:center;gap:8px}
+
+@media (max-width:1250px){.card.mini .mh .form{display:none}.strip{gap:8px}.card.mini{padding:9px 10px 9px 14px}}
+@media (max-width:900px){.twocol{grid-template-columns:1fr}}
+@media (max-width:899px){.card.mini .mh .form{display:inline-flex}.strip{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:min(72%,300px);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;scrollbar-width:none}
+  .strip::-webkit-scrollbar{display:none}.strip .card{scroll-snap-align:start}}
+.twocol section:has(.fixtures:empty){display:none}
+.twocol:has(.fixtures:empty){grid-template-columns:1fr}
+#detail{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px}
+#detail>#teamDetail{grid-column:1/-1}
+#detail>#tabs{margin:0 0 8px}
+@media (max-width:700px){#upcoming .tag{display:none}#upcoming .ev{grid-template-columns:72px 1fr}}
 </style>
 <script>
 // Külastuste ajalugu „Hetkel lehel” aknas (viimased 7 / 30 päeva)

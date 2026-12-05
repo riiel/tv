@@ -135,9 +135,10 @@ async function league(t) {
 function rival(played) {
   const est = n => EST_CLUBS.includes(n);
   let ew = 0, lw = 0, ep = 0, lp = 0;
-  const by = {};
+  const by = {}, games = [];
   for (const g of played) {
     if (est(g.home) === est(g.away)) continue;
+    games.push({ date: g.date, time: g.time, home: g.home, away: g.away, score: g.score, place: g.place, comp: 'Eesti-Läti liiga' });
     const [x, y] = g.score.split(':').map(Number);
     const e = est(g.home) ? g.home : g.away, ePts = est(g.home) ? x : y, lPts = est(g.home) ? y : x;
     ep += ePts; lp += lPts;
@@ -149,7 +150,7 @@ function rival(played) {
     .map(([name, v], i) => [i + 1, name, v.w + v.l, v.w, v.l]);
   return {
     title: 'Eesti vs Läti', columns: ['#', 'Eesti klubi', 'M', 'V', 'K'], rows, highlight: ME,
-    score: { est: ew, lat: lw, n, diff: ep - lp },
+    score: { est: ew, lat: lw, n, diff: ep - lp }, games,
     note: n ? `Eesti klubid ${ew}, Läti klubid ${lw} võitu (${n} mängu). Punktid ${ep}:${lp}.` : 'Eesti ja Läti klubide vahel pole veel mänge.',
   };
 }

@@ -810,7 +810,7 @@ function panelHtml(p,k){
     b+=`<div class="tbl"><table><thead><tr>${p.columns.map((c,i)=>`<th class="${i>=2?"n":""}">${esc(c)}</th>`).join("")}</tr></thead><tbody>`+
       p.rows.map(r=>`<tr class="${r[1]===p.highlight?"me":""} ${p.cutAfter&&r[0]===p.cutAfter?"cut":""}"${teamAttr(p,r[1])}>${r.map((v,i)=>`<td class="${i>=2?"n":""}">${i===1?team(v):esc(v)}</td>`).join("")}</tr>`).join("")+`</tbody></table></div>`;
   }else if(p.type==="list"){
-    const li=i=>`<li${oppAttr(i.title)}><span class="dt">${esc(i.date)}</span><span>${teamsTitle(i.title)}<span class="note">${esc(i.note)}</span></span><span class="sc ${i.result||""}">${esc(i.score)}</span></li>`;
+    const li=i=>`<li${p.noOpp?"":oppAttr(i.title)}><span class="dt">${esc(i.date)}</span><span>${teamsTitle(i.title)}<span class="note">${esc(i.note)}</span></span><span class="sc ${i.result||""}">${esc(i.score)}</span></li>`;
     if((p.width===12||p.width===8)&&p.items.length>3){const h=Math.ceil(p.items.length/2);
       b+=`<div class="cols2"><ul class="list">${p.items.slice(0,h).map(li).join("")}</ul><ul class="list">${p.items.slice(h).map(li).join("")}</ul></div>`;}
     else if(!p.items.length) b+=`<p class="note2" style="margin-top:0">${p.title==="Tulevad mängud"?"Tulevaid mänge pole veel teada.":"Mänge pole veel."}</p>`;
@@ -835,7 +835,7 @@ function panelHtml(p,k){
 function teamCalendar(k){
   const WD=["P","E","T","K","N","R","L"];
   const up=upcoming(new Date()).filter(e=>e.team===k).slice(0,12);
-  return {type:"list",width:12,title:"Tulevad mängud",items:up.map(e=>{const [y,m,d]=e.date.split("-").map(Number);
+  return {type:"list",width:12,title:"Tulevad mängud",noOpp:true,items:up.map(e=>{const [y,m,d]=e.date.split("-").map(Number);
     return {date:WD[new Date(Date.UTC(y,m-1,d)).getUTCDay()]+" "+d+"."+String(m).padStart(2,"0"),title:e.title,
       note:[e.comp,e.place,e.tv?"Ülekanne: "+e.tv:""].filter(Boolean).join(" · "),score:e.time||"",result:""};})};
 }

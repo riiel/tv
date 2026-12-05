@@ -1661,6 +1661,9 @@
       { name: 'Helsinki',  lat: 60.1699, lon: 24.9384 },
       { name: 'Turku',     lat: 60.4518, lon: 22.2666 },
       { name: 'Tampere',   lat: 61.4978, lon: 23.7610 },
+      { name: 'Lahti',     lat: 60.9827, lon: 25.6612 },
+      { name: 'Asikkala',  lat: 61.1720, lon: 25.5510 },
+      { name: 'Sysmä',     lat: 61.5020, lon: 25.6830 },
       { name: 'Oulu',      lat: 65.0121, lon: 25.4651 },
       { name: 'Rovaniemi', lat: 66.5039, lon: 25.7294 }
     ];
@@ -1738,9 +1741,15 @@
       });
       let source = 'gps';
 
-      // GPS puudub (nt telekas). Kui koht on varem GPS-iga leitud, jääb see kehtima;
-      // IP-põhist (ebatäpset) asukohta kasutame ainult siis, kui paremat pole.
-      if (!coords && (forceGps || weatherPlace.source !== 'gps')) {
+      // GPS puudub (nt telekas, või arvutis asukohaluba keelatud). Kui koht on varem GPS-iga leitud,
+      // jääb see kehtima ka "Uuenda" vajutamisel: IP-asukoht võib olla vale (nt Eesti mobiilikaart
+      // Soomes rändlusel näitab Tallinna, sest internet käib läbi Eesti võrgu).
+      if (!coords && weatherPlace.source === 'gps' && forceGps) {
+        btn.innerHTML = ico('pin') + 'Asukohaluba puudub';
+        setTimeout(() => { btn.innerHTML = ico('pin') + 'Uuenda'; }, 4000);
+        return;
+      }
+      if (!coords && weatherPlace.source !== 'gps') {
         source = 'ip';
         for (const api of ['https://ipwho.is/', 'https://ipapi.co/json/']) {
           try {

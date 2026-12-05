@@ -870,7 +870,7 @@ const SUB={};
 try{Object.assign(SUB,JSON.parse(localStorage.getItem("sk-sub")||"{}"))}catch(_){}
 // BC Pärnu: kastid sarja kaupa ja kindlas paigutuses [võti, laius] või ["stack", laius, [võtmed]]
 const LAYOUT={bcp:[
-  ["Eesti-Läti liiga",[["lg-table",8],["stack",4,["lg-stats","lg-kml","lg-rival"]],["lg-results",12]]],
+  ["Eesti-Läti liiga",[["lg-stats",12],["lg-table",8],["stack",4,["lg-kml","lg-rival"]],["lg-results",12]]],
   ["Europe Cup",[["ec-table",4],["ec-results",8],["ec-leaders",12]]]
 ]};
 const MERGE_UP={ekk:"ekk-results",ejk:"ejk-results"};
@@ -1121,6 +1121,14 @@ setInterval(()=>load(false),3*60*1000);
 /* Tulevad mängud tulemuste kasti ülaosas */
 .list li.upc{background:rgba(88,166,255,.07);border-radius:8px}
 .list li.upc .sc{color:var(--accent)}
+
+/* Liiga numbrid ühe reana tabeli kohal; paremal veerus tihedamad tabelid, et see ei läheks liigatabelist pikemaks */
+.box.w12 .stats{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media (max-width:700px){.box.w12 .stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.stack td{padding:3px 6px}.stack th{padding:4px 6px}
+.stack .box{padding-top:12px;padding-bottom:12px}
+.stack .box h3{margin-bottom:6px}
+.stack .note2,.stack .box>p{font-size:12px;margin-top:6px}
 </style>
 <script>
 // Külastuste ajalugu „Hetkel lehel” aknas (viimased 7 / 30 päeva)

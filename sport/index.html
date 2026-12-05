@@ -1003,7 +1003,7 @@ setInterval(()=>load(false),3*60*1000);
       </div>`;
     }
     const li=(g,score)=>`<li><span class="dt">${fmtD(g.date)} ${wd(g.date)}${g.time?" "+g.time.slice(0,5):""}</span><span>${teamsTitle(g.home+" – "+g.away)}<span class="note">${esc([isMe(g)?"kodus":"võõrsil",g.place,(g.comp&&g.comp!=="Premium liiga"&&g.comp!=="Eesti-Läti liiga")?g.comp:""].filter(Boolean).join(" · "))}${g.tv?`<span class="tm-tv">📺 ${esc(g.tv)}</span>`:""}</span></span><span class="sc ${score?res(g):""}">${score?esc(g.score):""}</span></li>`;
-    h+=`<div class="tm-h">Järgmised mängud</div>`+(next.length?`<ul class="list">${next.slice(0,8).map(g=>li(g,false)).join("")}</ul>`:'<p class="note2">Tulevaid mänge pole veel teada.</p>');
+    if(next.length||!allComps) h+=`<div class="tm-h">Järgmised mängud</div>`+(next.length?`<ul class="list">${next.slice(0,8).map(g=>li(g,false)).join("")}</ul>`:'<p class="note2">Tulevaid mänge pole veel teada.</p>');
     h+=`<div class="tm-h">Tulemused</div>`+(done.length?`<ul class="list">${done.slice().reverse().map(g=>li(g,true)).join("")}</ul>`:'<p class="note2">Mänge pole veel.</p>');
     return h;
   }

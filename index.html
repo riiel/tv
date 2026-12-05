@@ -290,9 +290,14 @@
     .wx-legend span { display: inline-flex; align-items: center; gap: 6px; }
     .wx-legend i { width: 18px; height: 4px; border-radius: 3px; display: inline-block; }
     @media (max-aspect-ratio: 1/1) {
-      .globe-modal-card.wx-card { width: 100%; height: calc(100dvh - 20px); }
-      .wx-day { min-width: 78px; padding: 6px 8px; }
-      .wx-inner { grid-template-rows: minmax(150px, 1fr) auto; }
+      /* Telefon: aken nii kõrge kui sisu (mitte tühja graafikut täis), sulgemisnupp pealkirja kõrval */
+      .globe-modal-card.wx-card { width: 100%; height: auto; max-height: calc(100dvh - 20px); }
+      .wx-card .globe-modal-head { flex-wrap: nowrap; align-items: flex-start; }
+      .wx-card .globe-controls { width: auto; flex: none; }
+      .wx-card .globe-controls .globe-btn { flex: none; padding: 8px 12px; }
+      .wx-card .globe-title-box h3 { font-size: 14px; }
+      .wx-day { min-width: 74px; padding: 6px 8px; }
+      .wx-inner { grid-template-rows: clamp(200px, 34vh, 300px) auto; }
     }
 
     /* --- VAATAJAD (infokast) --- */
@@ -1985,41 +1990,101 @@
       if (nowCol) sc.scrollLeft = Math.max(0, nowCol.offsetLeft - 8);
     }
     const fmt1 = v => (Math.round(v * 10) / 10).toLocaleString('et-EE', { minimumFractionDigits: v > 0 && v < 10 ? 1 : 0, maximumFractionDigits: 1 });
+    // Päikese kõrgus (kraadides) antud ajal ja kohas – graafiku taeva värvi jaoks (päev / hämarik / öö)
+    function sunAltitude(t, lat, lon) {
+      const rad = Math.PI / 180, n = t / 864e5 - 10957.5;
+      const L = (280.46 + 0.9856474 * n) % 360, gm = ((357.528 + 0.9856003 * n) % 360) * rad;
+      const lam = (L + 1.915 * Math.sin(gm) + 0.02 * Math.sin(2 * gm)) * rad, eps = 23.439 * rad;
+      const dec = Math.asin(Math.sin(eps) * Math.sin(lam)), ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam));
+      const H = ((280.46061837 + 360.98564736629 * n + lon) % 360) * rad - ra;
+      return Math.asin(Math.sin(lat * rad) * Math.sin(dec) + Math.cos(lat * rad) * Math.cos(dec) * Math.cos(H)) / rad;
+    }
     function drawWxChart(rows) {
       const c = $('wx-canvas'), r = c.getBoundingClientRect(), dpr = devicePixelRatio || 1;
       if (!r.width || !r.height || !rows.length) return;
       c.width = r.width * dpr; c.height = r.height * dpr;
       const g = c.getContext('2d'); g.scale(dpr, dpr);
-      const w = r.width, h = r.height, n = rows.length, col = w / n, top = 22, bot = 8;
-      const temps = rows.map(x => x.temp), lo = Math.floor(Math.min(...temps) - 1), hi = Math.ceil(Math.max(...temps) + 1);
-      const y = t => top + (hi - t) / Math.max(1, hi - lo) * (h - top - bot);
-      // Sademete tulbad (skaala: 5 mm = pool kõrgust; 6-tunnistel jagatud tunniks)
+      const w = r.width, h = r.height, n = rows.length, col = w / n, top = 26, bot = 6;
+      const temps = rows.map(x => x.temp), tMin = Math.min(...temps), tMax = Math.max(...temps), mid = (tMin + tMax) / 2;
+      // Vähemalt 8-kraadine vahemik, et paar kraadi kõikumist ei näeks välja nagu mägi (ega sirge joon)
+      const lo = Math.floor(Math.min(tMin - 1, mid - 4)), hi = Math.ceil(Math.max(tMax + 1, mid + 4));
+      const y = t => top + (hi - t) / (hi - lo) * (h - top - bot);
+
+      // 1) Taevas: päeval helesinine, hämarikus lilla, öösel tume (päikese tegeliku kõrguse järgi)
+      rows.forEach((x, i) => {
+        const span = x.six ? 6 : 1;
+        const alt = sunAltitude(x.time + span * 1800000, weatherPlace.lat, weatherPlace.lon);
+        const day = Math.max(0, Math.min(1, (alt + 2) / 10)), dusk = Math.max(0, 1 - Math.abs(alt + 3) / 6) * (1 - day);
+        const sky = g.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, `rgba(${Math.round(30 + 60 * day + 80 * dusk)}, ${Math.round(40 + 120 * day + 40 * dusk)}, ${Math.round(80 + 150 * day + 60 * dusk)}, ${0.10 + 0.22 * day + 0.16 * dusk})`);
+        sky.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = sky;
+        g.fillRect(Math.floor(i * col), 0, Math.ceil(col) + 1, h);
+      });
+
+      // 2) Kraadijooned taustal
+      const span = hi - lo, step = span <= 8 ? 2 : span <= 16 ? 4 : 5;
+      g.font = '600 10px system-ui'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) {
+        const yy = Math.round(y(t)) + 0.5;
+        g.strokeStyle = t === 0 ? 'rgba(148,163,184,.45)' : 'rgba(148,163,184,.10)';
+        g.setLineDash(t === 0 ? [5, 4] : []); g.lineWidth = 1;
+        g.beginPath(); g.moveTo(0, yy); g.lineTo(w, yy); g.stroke();
+        g.fillStyle = 'rgba(148,163,184,.65)'; g.fillText(`${t}°`, 4, yy - 7);
+      }
+      g.setLineDash([]);
+
+      // 3) Sademed: tulbad alt üles, mm-arv peal
       const maxP = Math.max(2, ...rows.map(x => x.six ? x.precip / 6 : x.precip));
+      g.textAlign = 'center'; g.textBaseline = 'alphabetic';
       rows.forEach((x, i) => {
         const v = x.six ? x.precip / 6 : x.precip;
         if (v <= 0) return;
-        const bh = Math.max(2, v / maxP * (h - top - bot) * 0.55);
-        g.fillStyle = 'rgba(34, 211, 238, 0.55)';
-        g.fillRect(i * col + col * 0.2, h - bot - bh, col * 0.6, bh);
+        const bh = Math.max(3, v / maxP * (h - top - bot) * 0.45), bx = i * col + col * 0.18, bw = col * 0.64;
+        const pg = g.createLinearGradient(0, h - bot - bh, 0, h - bot);
+        pg.addColorStop(0, 'rgba(56, 189, 248, 0.85)'); pg.addColorStop(1, 'rgba(56, 189, 248, 0.25)');
+        g.fillStyle = pg;
+        g.beginPath(); g.roundRect ? g.roundRect(bx, h - bot - bh, bw, bh, [4, 4, 0, 0]) : g.rect(bx, h - bot - bh, bw, bh); g.fill();
       });
-      // 0° joon
-      if (lo < 0 && hi > 0) {
-        g.strokeStyle = 'rgba(148,163,184,.35)'; g.setLineDash([4, 4]); g.lineWidth = 1;
-        g.beginPath(); g.moveTo(0, y(0)); g.lineTo(w, y(0)); g.stroke(); g.setLineDash([]);
-        g.fillStyle = 'rgba(148,163,184,.7)'; g.font = '600 10px system-ui'; g.fillText('0°', 4, y(0) - 3);
-      }
-      // Temperatuurijoon: punane üle 0°, sinine alla 0°
+
+      // 4) Temperatuur: sujuv kõver, täidetud ala ja helendus (punane üle 0°, sinine alla 0°)
       const pts = rows.map((x, i) => [i * col + col / 2, y(x.temp)]);
-      const grad = g.createLinearGradient(0, top, 0, h - bot);
       const z = Math.min(1, Math.max(0, (y(0) - top) / (h - top - bot)));
-      grad.addColorStop(0, '#f87171'); grad.addColorStop(z, '#f87171'); grad.addColorStop(z, '#60a5fa'); grad.addColorStop(1, '#60a5fa');
-      g.strokeStyle = grad; g.lineWidth = 3; g.lineJoin = 'round';
-      g.beginPath(); pts.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke();
-      g.fillStyle = '#fff'; g.font = '800 11px system-ui'; g.textAlign = 'center';
+      // Sujuv kõver (Catmull-Rom → Bezier), ilma "trepiastmeteta"
+      const curve = (move = true) => {
+        if (move) g.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) {
+          const p0 = pts[i - 2] || pts[i - 1], p1 = pts[i - 1], p2 = pts[i], p3 = pts[i + 1] || p2;
+          g.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]);
+        }
+      };
+      const area = g.createLinearGradient(0, top, 0, h);
+      area.addColorStop(0, 'rgba(248,113,113,0.42)'); area.addColorStop(z, 'rgba(248,113,113,0.08)');
+      area.addColorStop(Math.min(1, z + 0.001), 'rgba(96,165,250,0.08)'); area.addColorStop(1, 'rgba(96,165,250,0.42)');
+      // Ala täidetakse joone ja 0° vahel (soe pool punakas, külm pool sinakas), nagu yr.no-s
+      const yb = Math.min(h, Math.max(top, y(0)));
+      g.beginPath(); g.moveTo(pts[0][0] - col / 2, yb); g.lineTo(pts[0][0] - col / 2, pts[0][1]); g.lineTo(pts[0][0], pts[0][1]);
+      curve(false); g.lineTo(pts[pts.length - 1][0] + col / 2, pts[pts.length - 1][1]); g.lineTo(pts[pts.length - 1][0] + col / 2, yb); g.closePath();
+      g.fillStyle = area; g.fill();
+      const line = g.createLinearGradient(0, top, 0, h - bot);
+      line.addColorStop(0, '#fb7185'); line.addColorStop(z, '#f87171'); line.addColorStop(Math.min(1, z + 0.001), '#60a5fa'); line.addColorStop(1, '#38bdf8');
+      g.save(); g.shadowColor = 'rgba(248,113,113,0.55)'; g.shadowBlur = 12;
+      g.strokeStyle = line; g.lineWidth = 3.5; g.lineJoin = 'round'; g.lineCap = 'round';
+      g.beginPath(); curve(); g.stroke(); g.restore();
+
+      // 5) Punktid ja kraadid; päeva soojim ja külmim tund rõhutatud
       const every = Math.max(1, Math.ceil(30 / col));
+      const iMax = temps.indexOf(tMax), iMin = temps.indexOf(tMin);
       pts.forEach(([px, py], i) => {
-        g.beginPath(); g.arc(px, py, 2.5, 0, Math.PI * 2); g.fillStyle = rows[i].temp < 0 ? '#60a5fa' : '#f87171'; g.fill();
-        if (i % every === 0) { g.fillStyle = '#e2e8f0'; g.fillText(`${Math.round(rows[i].temp)}°`, px, py - 8); }
+        const key = i === iMax || i === iMin;
+        g.beginPath(); g.arc(px, py, key ? 4.5 : 3, 0, Math.PI * 2);
+        g.fillStyle = rows[i].temp < 0 ? '#60a5fa' : '#f87171'; g.fill();
+        g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.85)'; g.stroke();
+        if (i % every === 0 || key) {
+          g.font = key ? '850 13px system-ui' : '750 11px system-ui';
+          g.fillStyle = key ? '#fff' : '#e2e8f0';
+          g.fillText(`${Math.round(rows[i].temp)}°`, px, py - (key ? 11 : 9));
+        }
       });
     }
     function openWx(day = 0, push = true) {

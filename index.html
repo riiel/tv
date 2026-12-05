@@ -1731,11 +1731,16 @@
       const btn = $('location-button');
       btn.innerHTML = ico('pin') + 'Tuvastan…';
 
+      // Miks seadme asukoht ei tulnud (näidatakse "Uuenda" vajutamisel nupul ja hiirega peale minnes)
+      let geoWhy = '';
       let coords = await new Promise(resolve => {
-        if (!navigator.geolocation) return resolve(null);
+        if (!navigator.geolocation) { geoWhy = 'brauser ei toeta asukohta'; return resolve(null); }
         navigator.geolocation.getCurrentPosition(
           pos => resolve({ lat: Number(pos.coords.latitude.toFixed(4)), lon: Number(pos.coords.longitude.toFixed(4)) }),
-          () => resolve(null),
+          err => {
+            geoWhy = err && err.code === 1 ? 'asukohaluba keelatud' : err && err.code === 2 ? 'arvuti ei leia asukohta (Windowsi asukoht väljas?)' : err && err.code === 3 ? 'asukoha leidmine võttis liiga kaua' : 'asukoht pole saadaval';
+            resolve(null);
+          },
           { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 }   // Windowsi WiFi-asukoht võib võtta mitu sekundit
         );
       });
@@ -1745,7 +1750,8 @@
       // jääb see kehtima ka "Uuenda" vajutamisel: IP-asukoht võib olla vale (nt Eesti mobiilikaart
       // Soomes rändlusel näitab Tallinna, sest internet käib läbi Eesti võrgu).
       if (!coords && weatherPlace.source === 'gps' && forceGps) {
-        btn.innerHTML = ico('pin') + 'Asukohaluba puudub';
+        btn.innerHTML = ico('pin') + 'Seadme asukoht ei tööta';
+        btn.title = geoWhy;
         setTimeout(() => { btn.innerHTML = ico('pin') + 'Uuenda'; }, 4000);
         return;
       }
@@ -1765,6 +1771,12 @@
       }
 
       btn.innerHTML = ico('pin') + 'Uuenda';
+      btn.title = geoWhy ? `Täpne asukoht ei tööta: ${geoWhy}. Kasutan interneti (IP) asukohta.` : 'Uuenda asukohta';
+      if (forceGps && geoWhy && coords) {
+        // Ütle välja, miks koht tuli IP järgi (nt Eesti mobiilikaart Soomes → Tallinn)
+        btn.innerHTML = ico('pin') + 'IP järgi: ' + geoWhy;
+        setTimeout(() => { btn.innerHTML = ico('pin') + 'Uuenda'; }, 7000);
+      }
       if (!coords) { syncPlaceSelect(); return; }
 
       const moved = distanceKm(weatherPlace.lat, weatherPlace.lon, coords.lat, coords.lon) > 2;

@@ -153,9 +153,10 @@ async function leblProgram(hint = '', exclude = '') {
   const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const h = norm(hint);
   const words = h.split(/[^a-z]+/).filter(w => w.length >= 4);
-  const mine = (g) => words.some(w => norm(g.home_team).includes(w) || norm(g.venue).includes(w));
+  // Kanal käib meeskonna järgi (kodus või võõrsil): ESTLAT 2 näitas Liepāja kodumängu 2.12 ja Kalev–Liepāja 5.12
+  const mine = (g) => words.some(w => norm(g.home_team).includes(w) || norm(g.away_team).includes(w) || norm(g.venue).includes(w));
   const ex = norm(exclude).split(/[^a-z]+/).filter(w => w.length >= 4);
-  const theirs = (g) => ex.some(w => norm(g.home_team).includes(w) || norm(g.venue).includes(w));
+  const theirs = (g) => ex.some(w => norm(g.home_team).includes(w) || norm(g.away_team).includes(w) || norm(g.venue).includes(w));
   const all = leblCache.g.filter(g => (!words.length || mine(g)) && !theirs(g));
   const games = all.map(g => {
     if (!g.game_date || !g.game_time) return null;

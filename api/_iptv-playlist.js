@@ -178,7 +178,8 @@ async function leblProgram(hint = '', exclude = '') {
     const t = String(v.title || '').replace(/\s+(pret|vs\.?)\s+/i, ' – ').trim();
     return { s, e, t, venue: v.venue || '', d: [v.league_name, SPORT[v.sport_category] || v.sport_category, v.venue].filter(Boolean).join(' · '), v: '' };
   }).filter(Boolean);
-  const today = (g) => day(g.s) === day(now) || (g.s <= now && now < g.e);
+  // käimasolevad + järgmise 7 päeva ülekanded (telekava jaoks)
+  const today = (g) => g.e > now - 6 * 36e5 && g.s < now + 7 * 864e5;
   const pool = lg.concat(vids).filter(today);
   const mine = (g) => words.length && words.some(w => hay(g).includes(w));
   const theirs = (g) => ex.some(w => hay(g).includes(w));

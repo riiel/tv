@@ -825,7 +825,7 @@ function panelHtml(p,k){
     b+=`<div class="tbl"><table><thead><tr>${p.columns.map((c,i)=>`<th class="${i>=2?"n":""}">${esc(c)}</th>`).join("")}</tr></thead><tbody>`+
       p.rows.map(r=>`<tr class="${r[1]===p.highlight?"me":""} ${p.cutAfter&&r[0]===p.cutAfter?"cut":""}"${teamAttr(p,r[1])}>${r.map((v,i)=>`<td class="${i>=2?"n":""}">${i===1?team(v):esc(v)}</td>`).join("")}</tr>`).join("")+`</tbody></table></div>`;
   }else if(p.type==="list"){
-    const li=i=>`<li${p.noOpp?"":oppAttr(i.title)}><span class="dt">${esc(i.date)}</span><span>${teamsTitle(i.title)}<span class="note">${esc(i.note)}</span></span><span class="sc ${i.result||""}">${esc(i.score)}</span></li>`;
+    const li=i=>`<li${p.noOpp?"":oppAttr(i.title)}${i.up?' class="upc"':""}><span class="dt">${esc(i.date)}</span><span>${teamsTitle(i.title)}<span class="note">${esc(i.note)}</span></span><span class="sc ${i.result||""}">${esc(i.score)}</span></li>`;
     if((p.width===12||p.width===8)&&p.items.length>3){const h=Math.ceil(p.items.length/2);
       b+=`<div class="cols2"><ul class="list">${p.items.slice(0,h).map(li).join("")}</ul><ul class="list">${p.items.slice(h).map(li).join("")}</ul></div>`;}
     else if(!p.items.length) b+=`<p class="note2" style="margin-top:0">${p.title==="Tulevad mängud"?"Tulevaid mänge pole veel teada.":"Mänge pole veel."}</p>`;
@@ -873,6 +873,7 @@ const LAYOUT={bcp:[
   ["Eesti-Läti liiga",[["lg-table",8],["stack",4,["lg-stats","lg-kml","lg-rival"]],["lg-results",12]]],
   ["Europe Cup",[["ec-table",4],["ec-results",8],["ec-leaders",12]]]
 ]};
+const MERGE_UP={ekk:"ekk-results",ejk:"ejk-results"};
 function flatPanels(t){const m={};const go=ps=>{for(const p of ps||[]){if(p.type==="stack")go(p.panels);else if(p.key)m[p.key]=p;}};go(t.panels);return m;}
 function groupsOf(k){
   const t=DATA.teams[k], g=[];
@@ -885,6 +886,13 @@ function groupsOf(k){
       }).join("");
       if(html) g.push([name,html]);
     }
+  } else if(MERGE_UP[k]){
+    // Koondised: tulevad mängud tulemuste kasti ülaossa, tulemused uuemad eespool; eraldi "Kava" sakki pole vaja
+    const up=upcoming(new Date()).filter(e=>e.team===k).map(e=>{const [y,m,d]=e.date.split("-").map(Number);
+      return {up:true,date:`${WD[wdOf(e)]} ${d}.${String(m).padStart(2,"0")}`,title:e.title,note:[e.comp,e.place,e.tv?"Ülekanne: "+e.tv:""].filter(Boolean).join(" · "),score:e.time||"",result:""};});
+    const fix=ps=>(ps||[]).map(p=>p.type==="stack"?Object.assign({},p,{panels:fix(p.panels)}):p.key===MERGE_UP[k]?Object.assign({},p,{title:up.length?"Tulevad mängud ja tulemused":p.title,items:up.concat((p.items||[]).slice().reverse())}):p);
+    g.push(["",fix(t.panels).map(p=>panelHtml(p,k)).join("")]);
+    return g;
   } else g.push([t.summary&&t.summary.competition?String(t.summary.competition).split(" · ")[0]:"Tabelid ja tulemused",(t.panels||[]).map(p=>panelHtml(p,k)).join("")]);
   if(k!=="wrc") g.push(["Kava",panelHtml(teamCalendar(k),k)]);
   return g;
@@ -1104,6 +1112,10 @@ setInterval(()=>load(false),3*60*1000);
 #detail>#teamDetail{grid-column:1/-1}
 #detail>#tabs{margin:0 0 8px}
 @media (max-width:700px){#upcoming .tag{display:none}#upcoming .ev{grid-template-columns:72px 1fr}}
+
+/* Tulevad mängud tulemuste kasti ülaosas */
+.list li.upc{background:rgba(88,166,255,.07);border-radius:8px}
+.list li.upc .sc{color:var(--accent)}
 </style>
 <script>
 // Külastuste ajalugu „Hetkel lehel” aknas (viimased 7 / 30 päeva)

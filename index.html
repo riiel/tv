@@ -1736,7 +1736,7 @@
         navigator.geolocation.getCurrentPosition(
           pos => resolve({ lat: Number(pos.coords.latitude.toFixed(4)), lon: Number(pos.coords.longitude.toFixed(4)) }),
           () => resolve(null),
-          { enableHighAccuracy: false, timeout: forceGps ? 8000 : 3500, maximumAge: 600000 }
+          { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 }   // Windowsi WiFi-asukoht võib võtta mitu sekundit
         );
       });
       let source = 'gps';

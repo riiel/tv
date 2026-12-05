@@ -72,9 +72,9 @@ async function league(t) {
     getBasket(`${BASKET}?action=schedule&chid=g23&team=${encodeURIComponent('Pärnu')}&start_date=${today}&end_date=30.06.${seasonYear + 1}`),
     getBasket(`${BASKET}?action=schedule&chid=g23&start_date=${today}&end_date=${end14}`).catch(() => ''),
   ]);
-  // Teiste klubide mängud (liiga kava järgmiseks kaheks nädalaks, ilma BC Pärnuta)
-  const others = parseBasket(allHtml).filter(g => !/^\d+:\d+$/.test(g.score) && g.home !== ME && g.away !== ME).sort(bySort)
-    .map(g => ({ date: g.date, time: g.time, home: g.home, away: g.away, place: g.place, tv: g.tv }));
+  // Liiga kava järgmiseks kaheks nädalaks (ka BC Pärnu mängud, märgitud mine: true)
+  const others = parseBasket(allHtml).filter(g => !/^\d+:\d+$/.test(g.score)).sort(bySort)
+    .map(g => ({ date: g.date, time: g.time, home: g.home, away: g.away, place: g.place, tv: g.tv, mine: g.home === ME || g.away === ME }));
   const played = parseBasket(resHtml).filter(g => /^\d+:\d+$/.test(g.score));
   if (!played.length) throw new Error('basket.ee: tulemusi ei leitud');
   const upcoming = parseBasket(schHtml).filter(g => !/^\d+:\d+$/.test(g.score) && (g.home === ME || g.away === ME)).sort(bySort);

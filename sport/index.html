@@ -187,6 +187,8 @@ h2{color:var(--label);font-weight:700;font-size:clamp(12px,1vw,16px);text-transf
 .fx .g{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fx .g .lg{width:16px;height:16px}
 .fx .e{color:var(--muted);font-size:13px}
+.fx li.mine{background:color-mix(in srgb,var(--c) 14%,transparent);border-radius:8px;margin:0 -8px;padding:4px 8px;border-top-color:transparent}
+.fx li.mine .g{font-weight:700}
 /* Eesti vs Läti võitude riba */
 .rival{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:13px;color:var(--muted);margin:2px 0 8px}
 .rival b{color:var(--ink);font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
@@ -900,9 +902,9 @@ function renderFixtures(){
   const row=g=>{const [y,m,d]=g.date.split("-").map(Number);const dt=new Date(Date.UTC(y,m-1,d));
     const today=new Date(new Date().toLocaleString("en-US",{timeZone:"Europe/Tallinn"}));const days=Math.round((dt-Date.UTC(today.getFullYear(),today.getMonth(),today.getDate()))/864e5);
     const day=days===0?"Täna":days===1?"Homme":`${WD[dt.getUTCDay()]} ${d}.${String(m).padStart(2,"0")}`;
-    return `<li><span class="w"><b>${day}</b>${g.time?" "+g.time:""}</span><span class="g">${teamsTitle(g.home+" – "+g.away)}</span></li>`;};
-  const up=a=>(a||[]).filter(g=>Date.parse(`${g.date}T${g.time||"23:59"}:00${tzOff(g.date)}`)>now-2*3600e3).slice(0,6);
-  const b=up(F.basket), f=up(F.football);
+    return `<li${g.mine?' class="mine"':""}><span class="w"><b>${day}</b>${g.time?" "+g.time:""}</span><span class="g">${teamsTitle(g.home+" – "+g.away)}</span></li>`;};
+  const up=(a,n=6)=>(a||[]).filter(g=>Date.parse(`${g.date}T${g.time||"23:59"}:00${tzOff(g.date)}`)>now-2*3600e3).slice(0,n);
+  const b=up(F.basket,8), f=up(F.football);
   const box=(k,title,list,empty)=>`<div class="fx" style="--c:${COLORS[k]}"><h3>${tIco(k)}${title}</h3>${list.length?`<ul>${list.map(row).join("")}</ul>`:`<p class="e">${empty}</p>`}</div>`;
   const R=F.rival, rv=R&&R.n?`<div class="rival" title="Eesti ja Läti klubide omavahelised mängud: ${R.n}">
       <span class="rv-e">🇪🇪 Eesti <b>${R.est}</b></span><span class="rv-bar"><i style="width:${Math.round(100*R.est/R.n)}%"></i></span><span class="rv-l"><b>${R.lat}</b> Läti 🇱🇻</span></div>`:"";

@@ -803,7 +803,13 @@ function tvLink(e){
 function loadTv(){ if(window.TVMatch) TVMatch.load().then(x=>{TVE=x; if(DATA){renderUpcoming(); document.getElementById("nextTeams").dataset.k=""; tick();}}); }
 setTimeout(loadTv,1500); setInterval(loadTv,10*60*1000);
 function renderUpcoming(){
-  const now=new Date(), up=upcoming(now).slice(0,7);
+  // Iga meeskonna järgmine mäng on alati sees (ka koondised, kui nende mäng on kuude pärast);
+  // ülejäänud kohad täidetakse lähimate mängudega, kuid ühelt meeskonnalt kuni 4.
+  const now=new Date(), all=upcoming(now), up=[], per={};
+  const add=e=>{if(up.includes(e)||(per[e.team]||0)>=4)return; up.push(e); per[e.team]=(per[e.team]||0)+1;};
+  for(const k of Object.keys(DATA.teams)){const e=all.find(x=>x.team===k); if(e) add(e);}
+  for(const e of all){if(up.length>=8)break; add(e);}
+  up.sort((a,b)=>startOf(a)-startOf(b));
   document.getElementById("upcoming").innerHTML=up.length?up.map(e=>{const rel=relDay(e), live=isLive(e,now);
     return `<div class="ev${live?" live":""}" style="--c:${COLORS[e.team]}">
       <div class="when">${live?"Käib":rel?rel[0].toUpperCase()+rel.slice(1):dateTxt(e,false)}<small>${e.time?"kell "+e.time:(rel?dateTxt(e,false):"")}</small></div>

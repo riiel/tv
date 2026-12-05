@@ -72,7 +72,7 @@ export default async function handler(req, res) {
       const hintOf = (x) => ((x.name || '').match(/\(([^)]+)\)/) || [])[1] || '';
       const taken = est.map(({ x }) => hintOf(x)).filter(Boolean).join(' ');
       for (const { i, x } of est) {
-        const { pl, links } = await leblProgram(hintOf(x), hintOf(x) ? '' : taken);
+        const { pl, links } = await leblProgram(hintOf(x), taken);
         if (!pl.length) continue;
         xepg['x:' + i] = pl;
         if (links.length) xlinks['x:' + i] = links;
@@ -137,7 +137,7 @@ async function pageInfo(u, depth = 0) {
 }
 
 // 24sport.app avalik mängukava (Läti-Eesti korvpalliliiga). Aeg on Eesti/Läti kohalik.
-let leblCache = { t: 0, g: [], stats: {} };
+let leblCache = { t: 0, g: [], v: [], stats: {} };
 const tzOff = (d) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Tallinn', timeZoneName: 'longOffset' }).formatToParts(d).find(x => x.type === 'timeZoneName'); const m = (p && p.value.match(/([+-])(\d\d):(\d\d)/)) || [0, '+', '02', '00']; return (m[1] === '-' ? -1 : 1) * (+m[2] * 60 + +m[3]); };
 async function leblProgram(hint = '', exclude = '') {
   const now = Date.now();
@@ -146,25 +146,46 @@ async function leblProgram(hint = '', exclude = '') {
       const r = await fetch('https://24sport.app/api/v1/league-games?league_name=' + encodeURIComponent('Latvian Estonian Basketball League'),
         { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0' }, signal: AbortSignal.timeout(8000) });
       const j = r.ok ? await r.json() : null;
-      if (j && Array.isArray(j.games)) leblCache = { t: now, g: j.games, stats: leblCache.stats };
+      if (j && Array.isArray(j.games)) leblCache = { ...leblCache, t: now, g: j.games };
+    } catch {}
+    // Kõik 24sporti ülekanded (ka võrkpall jm) – ESTLAT kanalid näitavad ka neid (5.12: ESTLAT 1 peal Ezerzeme–RSU võrkpall)
+    try {
+      const r = await fetch('https://24sport.app/api/v1/videos?limit=100',
+        { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0' }, signal: AbortSignal.timeout(8000) });
+      const j = r.ok ? await r.json() : null;
+      if (j && Array.isArray(j.data)) leblCache.v = j.data.filter(v => v && v.is_live !== undefined && v.start_date && v.end_date && v.video_type !== 'vod');
     } catch {}
   }
   const day = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Tallinn' });
   const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const h = norm(hint);
-  const words = h.split(/[^a-z]+/).filter(w => w.length >= 4);
-  // Kanal käib meeskonna järgi (kodus või võõrsil): ESTLAT 2 näitas Liepāja kodumängu 2.12 ja Kalev–Liepāja 5.12
-  const mine = (g) => words.some(w => norm(g.home_team).includes(w) || norm(g.away_team).includes(w) || norm(g.venue).includes(w));
-  const ex = norm(exclude).split(/[^a-z]+/).filter(w => w.length >= 4);
-  const theirs = (g) => ex.some(w => norm(g.home_team).includes(w) || norm(g.away_team).includes(w) || norm(g.venue).includes(w));
-  const all = leblCache.g.filter(g => (!words.length || mine(g)) && !theirs(g));
-  const games = all.map(g => {
+  const wordsOf = (t) => norm(t).split(/[^a-z]+/).filter(w => w.length >= 4);
+  const words = wordsOf(hint);
+  // teiste kanalite meeskonnad (oma vihje sõnad välja)
+  const ex = wordsOf(exclude).filter(w => !words.includes(w));
+  const hay = (g) => norm(g.t + ' ' + (g.venue || ''));
+  const SPORT = { basketball: 'korvpall', volleyball: 'võrkpall', football: 'jalgpall', hockey: 'hoki', handball: 'käsipall', floorball: 'saalihoki' };
+  const lg = leblCache.g.map(g => {
     if (!g.game_date || !g.game_time) return null;
     const naive = Date.parse(g.game_date + 'T' + g.game_time + 'Z'); if (!isFinite(naive)) return null;
     const s = naive - tzOff(new Date(naive)) * 60e3;
     const sc = g.home_score != null && g.away_score != null ? ` (${g.home_score}:${g.away_score})` : '';
-    return { s, e: s + 2.25 * 36e5, t: `${g.home_team} – ${g.away_team}${sc}`, d: ['Läti-Eesti korvpalliliiga', g.venue].filter(Boolean).join(' · '), v: g.video_id || '' };
-  }).filter(g => g && (day(g.s) === day(now) || (g.s <= now && now < g.e))).sort((a, b) => a.s - b.s);
+    return { s, e: s + 2.25 * 36e5, t: `${g.home_team} – ${g.away_team}${sc}`, venue: g.venue, d: ['Läti-Eesti korvpalliliiga', g.venue].filter(Boolean).join(' · '), v: g.video_id || '' };
+  }).filter(Boolean);
+  const lgIds = new Set(lg.map(g => g.v).filter(Boolean));
+  const vids = (leblCache.v || []).filter(v => !lgIds.has(v.id) && !/Latvian Estonian Basketball/i.test(v.league_name || '')).map(v => {
+    const s = Date.parse(v.start_date), e = Date.parse(v.end_date);
+    if (!isFinite(s) || !isFinite(e) || e <= s) return null;
+    const t = String(v.title || '').replace(/\s+(pret|vs\.?)\s+/i, ' – ').trim();
+    return { s, e, t, venue: v.venue || '', d: [v.league_name, SPORT[v.sport_category] || v.sport_category, v.venue].filter(Boolean).join(' · '), v: '' };
+  }).filter(Boolean);
+  const today = (g) => day(g.s) === day(now) || (g.s <= now && now < g.e);
+  const pool = lg.concat(vids).filter(today);
+  const mine = (g) => words.length && words.some(w => hay(g).includes(w));
+  const theirs = (g) => ex.some(w => hay(g).includes(w));
+  // oma meeskonna mängud + muul ajal 24sporti ülejäänud ülekanded (mis pole teise kanali meeskonna omad)
+  const own = pool.filter(mine);
+  const rest = pool.filter(g => !mine(g) && !theirs(g) && !own.some(o => o.s < g.e && o.e > g.s));
+  const games = own.concat(rest.map(g => ({ ...g, d: '24sport · ' + g.d }))).sort((a, b) => a.s - b.s);
   if (!games.length) return { pl: [], links: [] };
   // FIBA LiveStatsi (otseskoor + statistika) link iga mängu 24sporti video juurest
   await Promise.all(games.filter(g => g.v && !(g.v in leblCache.stats)).slice(0, 10).map(async (g) => {

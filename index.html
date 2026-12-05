@@ -3389,8 +3389,14 @@
       try {
         const doc = sportFrame && sportFrame.contentDocument;
         if (!doc || !doc.body) return;
-        doc.body.style.transition = 'transform 40s ease-in-out';
-        doc.body.style.transform = screenShift;
+        // Nihuta lehe sisu, mitte body't: body transform paneks spordilehe hüpikaknad (position:fixed)
+        // lehe ülaossa, mitte ekraani keskele.
+        doc.body.style.transform = '';
+        for (const el of doc.body.children) {
+          if (el.matches('.dimback, #dim-layer, script, style')) continue;
+          el.style.transition = 'transform 40s ease-in-out';
+          el.style.transform = screenShift;
+        }
       } catch (e) {}
     }
     setInterval(shiftScreen, 3 * 60 * 1000);

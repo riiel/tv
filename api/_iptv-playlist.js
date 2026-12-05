@@ -51,7 +51,10 @@ export default async function handler(req, res) {
         const web = !STREAM.test(u), id = 'x:' + i;
         extraSt[i] = { n: 1, ch: 1, web, err: '', note: why };
         if (web) xinfo.push(pageInfo(u).then(p => { if (p) { xepg[id] = [[p.s, p.e, p.name, p.desc, p.img]]; extraSt[i].title = p.name; } }));
-        return [[name || nameOf(u, i), '', '', (web ? 'web:' : '') + u, id]];
+        // ESTLAT 1–5: oma logo (number ja värv eristavad)
+        const en = (name || '').match(/\b(?:estlat|lebl)\s*(\d)\b/i);
+        const logo = en && +en[1] >= 1 && +en[1] <= 5 ? `https://${req.headers.host || 'tv-riiel.vercel.app'}/iptv/logos/estlat-${en[1]}.svg` : '';
+        return [[name || nameOf(u, i), logo, '', (web ? 'web:' : '') + u, id]];
       };
       if (name || STREAM.test(u)) return asCh('kanal');
       try {

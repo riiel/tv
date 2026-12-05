@@ -1083,12 +1083,13 @@ setInterval(()=>load(false),3*60*1000);
 /* ===== Uus paigutus: meeskonnad ühel real, all kaks veergu (meie mängud | liigade kava) ===== */
 .strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .card.mini{padding:10px 12px 10px 16px;gap:4px;border-radius:12px;min-width:0}
-/* Taustalogod ühtlaselt ja läbipaistvalt: kõik samas kohas (paremal keskel), sama kõrgusega */
-.card.mini .card-bg{right:10px;height:78%;width:auto;aspect-ratio:1;opacity:.2;filter:none;-webkit-mask-image:none;mask-image:none;border-radius:0}
-.card.mini .card-bg.flagbg{aspect-ratio:3/2;height:62%;object-fit:cover;border-radius:6px;opacity:.22;
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 45%);mask-image:linear-gradient(90deg,transparent,#000 45%)}
-.card.mini .card-bg.flagwrap img{height:100%;width:100%;object-fit:cover}
-.card.mini .card-bg.flagwrap{opacity:.32}
+/* Taust ulatub kaardi servani: klubilogo suurelt paremas servas, lipp üle terve kaardi ja hajub vasakule */
+.card.mini .card-bg{right:-4%;top:50%;height:135%;width:auto;aspect-ratio:1;opacity:.13;filter:saturate(.8);-webkit-mask-image:none;mask-image:none;border-radius:0}
+.card.mini .card-bg.flagbg{inset:0;top:0;right:0;transform:none;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;border-radius:0;opacity:.2;
+  -webkit-mask-image:linear-gradient(90deg,transparent 15%,#000 75%);mask-image:linear-gradient(90deg,transparent 15%,#000 75%)}
+.card.mini .card-bg.flagwrap img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card.mini .card-bg.flagwrap img.flagbrand{inset:auto;left:auto;right:10%;top:50%;transform:translateY(-50%);width:auto;height:62%;object-fit:contain}
+.card.mini .card-bg.flagwrap{opacity:.3}
 .card.mini .mh{display:flex;align-items:center;gap:7px;font-size:15px;min-width:0}
 .card.mini .mh b{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .card.mini .mh .tico{flex:none}

@@ -1733,12 +1733,15 @@
 
       // Miks seadme asukoht ei tulnud (näidatakse "Uuenda" vajutamisel nupul ja hiirega peale minnes)
       let geoWhy = '';
+      // Kui lehel on luba olemas, aga tuleb ikkagi "keelatud", keelab selle operatsioonisüsteem (Windows/macOS)
+      let siteGeoGranted = false;
+      try { siteGeoGranted = (await navigator.permissions.query({ name: 'geolocation' })).state === 'granted'; } catch (e) {}
       let coords = await new Promise(resolve => {
         if (!navigator.geolocation) { geoWhy = 'brauser ei toeta asukohta'; return resolve(null); }
         navigator.geolocation.getCurrentPosition(
           pos => resolve({ lat: Number(pos.coords.latitude.toFixed(4)), lon: Number(pos.coords.longitude.toFixed(4)) }),
           err => {
-            geoWhy = err && err.code === 1 ? 'asukohaluba keelatud' : err && err.code === 2 ? 'arvuti ei leia asukohta (Windowsi asukoht väljas?)' : err && err.code === 3 ? 'asukoha leidmine võttis liiga kaua' : 'asukoht pole saadaval';
+            geoWhy = err && err.code === 1 ? (siteGeoGranted ? 'Windows ei luba Chrome\'il asukohta' : 'asukohaluba keelatud') : err && err.code === 2 ? 'arvuti ei leia asukohta (Windowsi asukoht väljas?)' : err && err.code === 3 ? 'asukoha leidmine võttis liiga kaua' : 'asukoht pole saadaval';
             resolve(null);
           },
           { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 }   // Windowsi WiFi-asukoht võib võtta mitu sekundit

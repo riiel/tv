@@ -48,6 +48,8 @@
 .fpill{display:inline-flex;align-items:center;gap:8px;padding:5px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer}
 button.fpill:hover,button.fpill:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .fpill .dot{width:8px;height:8px;border-radius:50%;flex:none}
+/* Telefonis kõik kolm nuppu ühel real: sildid "Heledus:" ja "Teema:" peidus, nupud kitsamad */
+@media (max-width:560px){.fpills{flex-wrap:nowrap;gap:6px}.fpill{padding:5px 10px;gap:6px;white-space:nowrap;min-width:0}.fpill .fl{display:none}.fpill strong{overflow:hidden;text-overflow:ellipsis}}
 .fpill svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .on-list { display: grid; gap: 8px; max-height: 60vh; overflow-y: auto; }
 .on-row { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-soft); background: rgba(255,255,255,.03); }
@@ -417,8 +419,8 @@ footer{padding:14px 0 24px;font-size:12px}
     <div><span class="stamp" id="stamp">Laen andmeid…</span> <span id="srcNote"></span></div>
     <div class="fpills">
       <button class="fpill" id="online-button" type="button" title="Kes hetkel lehel on"><span class="dot" style="background:#10b981;box-shadow:0 0 10px #10b981"></span><span id="online-count">1 lehel</span></button>
-      <button class="fpill" id="dim-button" type="button" title="Ekraani heledus päeval ja öösel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span>Heledus: <strong id="dim-name">100%</strong></span></button>
-      <button class="fpill" id="theme-button" type="button"><span class="dot" style="background:var(--accent)"></span><span>Teema: <strong id="theme-name">Grafiit Pro</strong></span></button>
+      <button class="fpill" id="dim-button" type="button" title="Ekraani heledus päeval ja öösel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span><span class="fl">Heledus: </span><strong id="dim-name">100%</strong></span></button>
+      <button class="fpill" id="theme-button" type="button"><span class="dot" style="background:var(--accent)"></span><span><span class="fl">Teema: </span><strong id="theme-name">Grafiit Pro</strong></span></button>
     </div>
   </div>
   <div id="sources"></div>

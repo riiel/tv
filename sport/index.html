@@ -246,6 +246,11 @@ h2{color:var(--label);font-weight:700;font-size:clamp(12px,1vw,16px);text-transf
 .tab{cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:8px 16px;font-weight:700;display:inline-flex;gap:8px;align-items:center}
 .tab .dot{width:8px;height:8px;border-radius:50%;background:var(--c)}
 .tab:hover{color:var(--ink)}
+/* Meeskonna alamsakid (sarjad + kava) */
+.subtabs{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.subtab{cursor:pointer;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font:inherit;font-weight:700;font-size:15px;padding:8px 14px;margin-bottom:-1px}
+.subtab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--c,var(--accent))}
+.subtab:hover,.subtab:focus-visible{color:var(--ink);outline:none;background:rgba(240,246,252,.05);border-radius:8px 8px 0 0}
 .tab[aria-selected="true"]{background:var(--accent-strong);border-color:var(--accent-strong);color:#fff}
 .facts{color:var(--muted);font-size:15px;margin:0 0 14px;display:flex;flex-wrap:wrap;gap:6px 20px}
 .facts b{color:var(--ink);font-weight:600}
@@ -848,9 +853,41 @@ function select(k){
   document.querySelectorAll(".tab[data-k]").forEach(b=>b.addEventListener("click",()=>select(b.dataset.k)));
   document.getElementById("autoBtn").addEventListener("click",()=>setAuto(!auto));
   document.querySelectorAll(".card").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.k===k)));
+  renderDetail(k);
+}
+// Meeskonna sisu alamsakkidena: iga sari eraldi + "Kava". Nii on korraga näha 2–3 kasti, mitte kõik.
+const SUB={};
+try{Object.assign(SUB,JSON.parse(localStorage.getItem("sk-sub")||"{}"))}catch(_){}
+// BC Pärnu: kastid sarja kaupa ja kindlas paigutuses [võti, laius] või ["stack", laius, [võtmed]]
+const LAYOUT={bcp:[
+  ["Eesti-Läti liiga",[["lg-table",8],["stack",4,["lg-stats","lg-kml","lg-rival"]],["lg-results",12]]],
+  ["Europe Cup",[["ec-table",4],["ec-results",8],["ec-leaders",12]]]
+]};
+function flatPanels(t){const m={};const go=ps=>{for(const p of ps||[]){if(p.type==="stack")go(p.panels);else if(p.key)m[p.key]=p;}};go(t.panels);return m;}
+function groupsOf(k){
+  const t=DATA.teams[k], g=[];
+  if(LAYOUT[k]){
+    const P=flatPanels(t);
+    for(const [name,items] of LAYOUT[k]){
+      const html=items.map(([key,w,keys])=>{
+        if(key==="stack"){const ps=keys.map(x=>P[x]).filter(Boolean);return ps.length?panelHtml({type:"stack",width:w,panels:ps},k):"";}
+        return P[key]?panelHtml(Object.assign({},P[key],{width:w}),k):"";
+      }).join("");
+      if(html) g.push([name,html]);
+    }
+  } else g.push([t.summary&&t.summary.competition?String(t.summary.competition).split(" · ")[0]:"Tabelid ja tulemused",(t.panels||[]).map(p=>panelHtml(p,k)).join("")]);
+  if(k!=="wrc") g.push(["Kava",panelHtml(teamCalendar(k),k)]);
+  return g;
+}
+function renderDetail(k){
+  const t=DATA.teams[k], g=groupsOf(k);
+  let cur=SUB[k]; if(!g.some(x=>x[0]===cur)) cur=g[0][0];
   document.getElementById("teamDetail").innerHTML=`<div style="--c:${COLORS[k]}">
     <p class="facts">${(t.facts||[]).map(([a,v])=>`<span>${esc(a)}: <b>${esc(v)}</b></span>`).join("")}</p>
-    <div class="grid">${k==="wrc"?"":panelHtml(teamCalendar(k),k)}${(t.panels||[]).map(p=>panelHtml(p,k)).join("")}</div></div>`;
+    ${g.length>1?`<div class="subtabs" role="tablist">${g.map(([n])=>`<button class="subtab" role="tab" aria-selected="${n===cur}" data-sub="${esc(n)}">${esc(n)}</button>`).join("")}</div>`:""}
+    <div class="grid">${(g.find(x=>x[0]===cur)||g[0])[1]}</div></div>`;
+  document.querySelectorAll(".subtab").forEach(b=>b.addEventListener("click",()=>{SUB[k]=b.dataset.sub;try{localStorage.setItem("sk-sub",JSON.stringify(SUB))}catch(_){}
+    renderDetail(k); const nb=document.querySelector(`.subtab[data-sub="${CSS.escape(b.dataset.sub)}"]`); if(nb) nb.focus({preventScroll:true});}));
 }
 function step(dir){const ks=Object.keys(DATA.teams);select(ks[(ks.indexOf(sel)+dir+ks.length)%ks.length]);}
 function setAuto(on){

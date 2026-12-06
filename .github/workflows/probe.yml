@@ -1,26 +1,28 @@
 name: probe
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   p:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - run: |
-          mkdir -p out
           UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36"
-          for q in "Sky Plus" "sunshine live" "sunshine live hardstyle" "sunshine live hardcore" "sunshine live drum" "SLAM! WKNDMX" "Q-dance Radio"; do
-            echo "== RB $q"; curl -s -m 20 -A "$UA" "https://de1.api.radio-browser.info/json/stations/search?name=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))" "$q")&limit=6&order=votes&reverse=true" | jq -r '.[] | "\(.name) | \(.favicon) | \(.homepage)"'
+          D=radio/logos/_cand; mkdir -p $D
+          get() { curl -sfL -m 25 -A "$UA" "$2" -o "/tmp/$1" && convert "/tmp/$1[0]" -resize 256x256 "$D/$1.png" && echo "OK $1 <- $2" || echo "FAIL $1 <- $2"; }
+          get skyplus "https://sky.ee/storage/radio-stations/2026/03/Station-Icon-1024x1024.png"
+          get wkndmx "https://api.radioveronica.nl/media/kyopzbwj/slam-wkndmx-1_1.png"
+          get slam "https://api.mediahuisradio.nl/media/uk3f4det/slam_logo.png"
+          get ssl_hardstyle "https://images.sunshine-live.de/files/2023-05/hardstyle.jpg?width=360&height=360"
+          get ssl_fallback "https://images.sunshine-live.de/files/2022-01/ssl-fallback-webseite.png?width=600"
+          get ssl_icon "https://upload.sunshine-live.de/production/static/1795182495282/icons/icon_64.fmRwc30M41g.png"
+          get qd_touch "https://www.q-dance.com/static/images/favicon/apple-touch-icon.png"
+          for u in https://www.sunshine-live.de/channel https://www.sunshine-live.de/channels https://www.sunshine-live.de/webradio https://www.sunshine-live.de/channel/hardcore https://www.sunshine-live.de/channel/drum-and-bass https://www.sunshine-live.de/channel/dnb; do
+            echo "== $u"; curl -sL -m 20 -A "$UA" "$u" | grep -oE 'https://images\.sunshine-live\.de/files/[^"'"'"' ?]+\.(jpg|png|webp)' | sort -u | head -40
           done
-          for u in https://www.skyplus.ee/ https://www.sunshine-live.de/ https://www.slam.nl/ https://www.q-dance.com/radio https://www.sunshine-live.de/channel/hardstyle; do
-            echo "== OG $u"; curl -sL -m 20 -A "$UA" "$u" | grep -oiE '<(meta[^>]+(og:image|twitter:image)[^>]+|link[^>]+(apple-touch-icon|icon)[^>]+)>' | head -6
+          for u in https://radio.q-dance.com/ https://www.q-dance.com/en/radio https://www.q-dance.com/; do
+            echo "== $u"; curl -sL -m 20 -A "$UA" "$u" | grep -oiE '(og:image|twitter:image|apple-touch-icon)[^>]*' | head -4
           done
-          # Lae kõik leitud pildid alla (kontrolliks)
-          i=0
-          for q in "Sky Plus" "sunshine live" "sunshine live hardstyle" "sunshine live hardcore" "sunshine live drum" "SLAM! WKNDMX" "Q-dance Radio"; do
-            curl -s -m 20 -A "$UA" "https://de1.api.radio-browser.info/json/stations/search?name=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))" "$q")&limit=4&order=votes&reverse=true" | jq -r '.[].favicon' | grep -E '^https?://' | sort -u | while read f; do i=$((i+1)); n=$(echo "$q" | tr ' !' '__')_$(echo "$f" | md5sum | cut -c1-6); curl -sL -m 20 -A "$UA" "$f" -o "out/$n" && echo "$n <- $f" >> out/index.txt; done
-          done
-          for u in https://www.skyplus.ee/ https://www.sunshine-live.de/ https://www.slam.nl/ https://www.q-dance.com/radio; do
-            curl -sL -m 20 -A "$UA" "$u" | grep -oiE '(og:image|apple-touch-icon)[^>]*' | grep -oE 'https?://[^"'"'"' ]+\.(png|jpg|jpeg|svg|webp)[^"'"'"' ]*' | head -3 | while read f; do n=og_$(echo "$f" | md5sum | cut -c1-6); curl -sL -m 20 -A "$UA" "$f" -o "out/$n" && echo "$n <- $f" >> out/index.txt; done
-          done
-          cd out && for f in *; do echo "$f: $(file -b "$f" | cut -c1-60)"; done
-      - uses: actions/upload-artifact@v4
-        with: { name: logos, path: out }
+          git config user.name "probe"; git config user.email "probe@users.noreply.github.com"
+          git add $D && git commit -m "Ajutine: logode kandidaadid" && git push || true

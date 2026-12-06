@@ -13,7 +13,7 @@ const REDIRECT = 'https://tv-riiel.vercel.app/api/radio';
 const SCOPES = 'streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state user-read-currently-playing user-library-read user-library-modify playlist-read-private playlist-read-collaborative';
 const API = 'https://api.spotify.com/v1';
 
-let mem = { cid: null, auth: null, uid: null, liked: {} };
+let mem = { cid: null, auth: null, uid: null, liked: {}, queue: { uri: '', next: null } };
 
 const b64url = buf => buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
@@ -117,6 +117,16 @@ async function state(withDevices) {
       duration: it.duration_ms || 0
     };
     out.track.liked = await isLiked(it.uri);
+    // Järgmine lugu järjekorrast (küsime ainult siis, kui lugu vahetus)
+    if (mem.queue.uri !== it.uri) {
+      mem.queue = { uri: it.uri, next: null };
+      try {
+        const qj = await sp('GET', '/me/player/queue');
+        const n = qj && qj.queue && qj.queue[0];
+        if (n) mem.queue.next = { name: n.name, artists: (n.artists || []).map(a => a.name).join(', ') || (n.show && n.show.name) || '' };
+      } catch {}
+    }
+    out.next = mem.queue.next;
     out.context = p.context ? { uri: p.context.uri, type: p.context.type } : null;
   }
   if (p && p.device) out.device = { id: p.device.id, name: p.device.name, type: p.device.type, volume: p.device.volume_percent };
@@ -193,6 +203,25 @@ export async function spotifyHandler(req, res) {
     // Arvuti brauseris mängimiseks (Spotify Web Playback SDK) on vaja lühiajalist tokenit
     if (a === 'token') { const t = await accessToken(); const au = await getAuth(); return send(200, { token: t, exp: au && au.exp }); }
     if (a === 'devices') return send(200, { devices: await devices() });
+    // Lugude nimekiri: meeldivad lood või esitusloend (50 kaupa) + järjekord
+    if (a === 'tracks') {
+      const ctx = String(q.ctx || ''), off = Math.max(0, Number(q.off) || 0);
+      const map = t => t && t.uri ? { uri: t.uri, name: t.name, artists: (t.artists || []).map(x => x.name).join(', '), image: img(t.album && t.album.images, 64), duration: t.duration_ms || 0 } : null;
+      let j, items = [];
+      if (!ctx || /:collection$/.test(ctx)) {
+        j = await sp('GET', `/me/tracks?limit=50&offset=${off}`);
+        items = (j && j.items || []).map(x => map(x.track || x.item));
+      } else {
+        const id = (ctx.match(/^spotify:playlist:([A-Za-z0-9]+)$/) || [])[1];
+        if (!id) return send(400, { error: 'ctx' });
+        try { j = await sp('GET', `/playlists/${id}/items?limit=50&offset=${off}`); }
+        catch (e) { j = await sp('GET', `/playlists/${id}/tracks?limit=50&offset=${off}`); }
+        items = (j && j.items || []).map(x => map(x.item || x.track));
+      }
+      let queue = [];
+      if (!off) { try { const qj = await sp('GET', '/me/player/queue'); queue = (qj && qj.queue || []).slice(0, 5).map(map).filter(Boolean); } catch {} }
+      return send(200, { items: items.filter(Boolean), total: j && j.total || 0, offset: off, queue });
+    }
     if (a === 'playlists') {
       const j = await sp('GET', '/me/playlists?limit=30');
       return send(200, { playlists: (j && j.items || []).filter(Boolean).map(p => ({ name: p.name, uri: p.uri, image: img(p.images, 120), count: (p.items || p.tracks || {}).total })) });
@@ -200,7 +229,7 @@ export async function spotifyHandler(req, res) {
 
     // Juhtimine
     let dev = q.dev ? String(q.dev) : '';
-    const needDevice = ['play', 'liked', 'ctx'].includes(a);
+    const needDevice = ['play', 'liked', 'ctx', 'playat'].includes(a);
     if (needDevice && !dev) {
       const st = await sp('GET', '/me/player').catch(() => null);
       if (!st || !st.device) {
@@ -228,6 +257,19 @@ export async function spotifyHandler(req, res) {
         break;
       }
       case 'liked': await playLiked(dev); break;
+      case 'playat': {   // mängi kindel lugu nimekirjast (sama esitusloendi sees)
+        const uri = String(q.uri || ''), ctx = String(q.ctx || '');
+        if (!/^spotify:track:[A-Za-z0-9]+$/.test(uri)) return send(400, { error: 'uri' });
+        const path = `/me/player/play${dq ? '?' + dq : ''}`;
+        let ctxUri = ctx;
+        if (!ctx || /:collection$/.test(ctx)) {
+          if (!mem.uid) { const me = await sp('GET', '/me'); mem.uid = me && me.id; }
+          ctxUri = `spotify:user:${mem.uid}:collection`;
+        }
+        try { await sp('PUT', path, { context_uri: ctxUri, offset: { uri } }); }
+        catch (e) { await sp('PUT', path, { uris: [uri] }); }
+        break;
+      }
       case 'ctx': {
         const uri = String(q.uri || '');
         if (!/^spotify:(playlist|album|artist|show):[A-Za-z0-9]+$/.test(uri)) return send(400, { error: 'uri' });

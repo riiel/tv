@@ -671,11 +671,31 @@
     .sp-cover.on + .sp-cover-ph { display: none; }
     .sp-cover-ph { position: absolute; inset: 28%; width: 44%; height: 44%; fill: none; stroke: var(--muted); stroke-width: 1.6; }
     .sp-info { min-width: 0; }
-    .sp-title { font-size: clamp(18px, 1.9vw, 32px); font-weight: 850; letter-spacing: -0.02em; color: #fff; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 3px 16px rgba(0,0,0,.6); }
+    /* Pikk loo nimi mahub kahele reale (mitte "Afterglow (VI…") */
+    .sp-title { font-size: clamp(17px, 1.7vw, 30px); font-weight: 850; letter-spacing: -0.02em; color: #fff; line-height: 1.12; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; text-shadow: 0 3px 16px rgba(0,0,0,.6); }
     .sp-artist { margin-top: 4px; color: #e2e8f0; font-weight: 650; font-size: clamp(12px, 1vw, 16px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sp-prog { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--muted); font-size: clamp(10px, 0.75vw, 12px); font-variant-numeric: tabular-nums; }
     .sp-bar { flex: 1; height: 4px; border-radius: 3px; background: rgba(255,255,255,.14); overflow: hidden; }
     .sp-bar i { display: block; height: 100%; width: 0; background: #1db954; border-radius: 3px; transition: width 1s linear; }
+    .sp-bar { cursor: pointer; position: relative; height: 6px; overflow: visible; }
+    .sp-bar::before { content: ''; position: absolute; inset: -8px 0; }
+    .sp-bar:focus { outline: 2px solid #fff; outline-offset: 4px; }
+    .sp-next { margin-top: 6px; color: var(--muted); font-size: clamp(10px, 0.78vw, 12.5px); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.2em; }
+    .sp-next b { color: #cbd5e1; font-weight: 750; }
+    .globe-modal-card.sp-tr-card { width: min(900px, 96vw); }
+    .sp-tr-tabs .wx-day { min-width: 0; flex: 0 0 auto; flex-direction: row; gap: 6px; padding: 7px 14px; border-radius: 999px; font-weight: 750; font-size: 13px; }
+    .sp-tr-tabs .wx-day.active { background: #1db954; color: #04120a; box-shadow: none; }
+    .sp-tr-list { overflow-y: auto; display: grid; align-content: start; gap: 4px; padding-right: 4px; }
+    .sp-tr-sec { color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; margin: 8px 0 2px; }
+    .sp-tr { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 6px 10px; border-radius: 10px; border: 1px solid transparent; background: rgba(255,255,255,.03); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .sp-tr:hover, .sp-tr:focus { border-color: #1db954; outline: none; background: rgba(29,185,84,.1); }
+    .sp-tr.cur { border-color: rgba(29,185,84,.6); background: rgba(29,185,84,.14); }
+    .sp-tr img, .sp-tr .ph { width: 40px; height: 40px; border-radius: 6px; object-fit: cover; background: rgba(255,255,255,.06); }
+    .sp-tr b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 750; }
+    .sp-tr.cur b { color: #1db954; }
+    .sp-tr small { display: block; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sp-tr .d { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .sp-more { justify-self: center; margin: 8px 0; }
     .sp-ctrls { display: flex; align-items: center; gap: clamp(4px, 0.5vw, 10px); }
     .sp-btn { width: clamp(26px, 2.6vw, 44px); height: clamp(26px, 2.6vw, 44px); border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-soft); background: rgba(13,17,38,.55); color: #e2e8f0; backdrop-filter: blur(6px); transition: all .16s; }
     .sp-btn svg { width: 46%; height: 46%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -1236,13 +1256,15 @@
               <div class="sp-info">
                 <div class="sp-title" id="sp-title">Spotify</div>
                 <div class="sp-artist" id="sp-artist">Laen…</div>
-                <div class="sp-prog"><span id="sp-t0">0:00</span><div class="sp-bar"><i id="sp-bar"></i></div><span id="sp-t1">0:00</span></div>
+                <div class="sp-prog"><span id="sp-t0">0:00</span><div class="sp-bar" id="sp-seek" role="slider" tabindex="0" aria-label="Keri lugu (nooled ±15 s)" title="Vajuta, et kerida"><i id="sp-bar"></i></div><span id="sp-t1">0:00</span></div>
+                <div class="sp-next" id="sp-next-line"></div>
               </div>
               <div class="sp-ctrls">
                 <button class="sp-btn" id="sp-like" title="Meeldib"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg></button>
                 <button class="sp-btn" id="sp-prev" title="Eelmine"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
                 <button class="play sp-play" id="sp-play" aria-label="Mängi / paus"><svg viewBox="0 0 24 24" id="sp-play-icon"><path d="M8 5.14v14l11-7-11-7z"/></svg></button>
                 <button class="sp-btn" id="sp-next" title="Järgmine"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></svg></button>
+                <button class="sp-btn" id="sp-list" title="Lood ja järjekord"><svg viewBox="0 0 24 24"><path d="M4 6h12M4 12h12M4 18h8M18 15v6M21 18l-3 3-3-3"/></svg></button>
                 <button class="sp-btn" id="sp-shuffle" title="Juhuslik järjekord"><svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
               </div>
             </div>
@@ -1320,6 +1342,19 @@
       </div>
       <div class="on-list" id="sp-dev-list"></div>
       <div class="globe-modal-foot"><span>Spotify konto on ühendatud</span><button class="globe-btn" id="sp-logout">Logi Spotifyst välja</button></div>
+    </div>
+  </div>
+
+  <div class="globe-modal-backdrop" id="sp-tr-modal" role="dialog" aria-modal="true" aria-label="Lood">
+    <div class="globe-modal-card wx-card sp-tr-card">
+      <div class="globe-modal-head">
+        <div class="globe-title-box"><h3 class="btn-ico" data-icon="music" id="sp-tr-title">Lood</h3><p id="sp-tr-sub">Vali lugu, mida mängida</p></div>
+        <div class="globe-controls"><button class="globe-btn btn-ico" id="sp-tr-close" data-icon="x" style="border-color:rgba(244,63,94,0.5);color:#fda4af;">Sulge</button></div>
+      </div>
+      <div style="display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;gap:10px">
+        <div class="wx-days sp-tr-tabs" id="sp-tr-tabs"></div>
+        <div class="sp-tr-list" id="sp-tr-list"></div>
+      </div>
     </div>
   </div>
 
@@ -3763,6 +3798,7 @@
       $('sp-play-icon').innerHTML = st.playing ? '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>' : '<path d="M8 5.14v14l11-7-11-7z"/>';
       $('sp-like').classList.toggle('on', !!(t && t.liked));
       $('sp-shuffle').classList.toggle('on', !!st.shuffle);
+      $('sp-next-line').innerHTML = st.next ? `Järgmisena: <b>${spEsc(st.next.name)}</b>${st.next.artists ? ' · ' + spEsc(st.next.artists) : ''}` : '';
       $('sp-live').classList.toggle('on', !!st.playing);
       $('sp-live-text').textContent = st.playing ? `MÄNGIB${st.device ? ' · ' + st.device.name.toUpperCase() : ''}` : (st.device ? 'PAUSIL' : 'OOTEL');
       $('sp-dev').textContent = `Seade: ${st.device ? st.device.name : (st.devices && st.devices.length ? 'vali' : 'pole')}`;
@@ -3810,13 +3846,13 @@
     }
     async function spCmd(cmd, extra = '') {
       // Arvutis: kui ükski seade parasjagu ei mängi, mängi selles arvutis (mitte telekas)
-      if (['play', 'liked', 'ctx'].includes(cmd) && spLocalId && !/&dev=/.test(extra) && !(spState && spState.playing)) {
+      if (['play', 'liked', 'ctx', 'playat'].includes(cmd) && spLocalId && !/&dev=/.test(extra) && !(spState && spState.playing)) {
         extra += '&dev=' + encodeURIComponent(spLocalId);
         // Paus oli teises seadmes (nt Shield): too sama lugu samast kohast siia
         if (cmd === 'play') cmd = spState && spState.track ? (spState.device && spState.device.id !== spLocalId ? 'transfer' : 'play') : 'liked';
       }
       // Spotify ja raadio korraga ei mängi
-      if (['play', 'liked', 'ctx', 'transfer'].includes(cmd) && !radio.paused) radio.pause();
+      if (['play', 'liked', 'ctx', 'transfer', 'playat'].includes(cmd) && !radio.paused) radio.pause();
       if (spState) {   // kohe nähtav vastus nupule, päris olek tuleb serverist järele
         if (cmd === 'play') spState.playing = true;
         if (cmd === 'pause') spState.playing = false;
@@ -3831,7 +3867,7 @@
         return;
       }
       if (j.error) $('sp-artist').textContent = 'Spotify: ' + j.error;
-      setTimeout(spRefresh, ['next', 'prev', 'liked', 'ctx', 'transfer'].includes(cmd) ? 700 : 400);
+      setTimeout(spRefresh, ['next', 'prev', 'liked', 'ctx', 'transfer', 'playat'].includes(cmd) ? 700 : 400);
     }
     $('sp-play').addEventListener('click', () => spCmd(spState && spState.playing ? 'pause' : 'play'));
     $('sp-next').addEventListener('click', () => spCmd('next'));
@@ -3840,6 +3876,68 @@
     $('sp-like').addEventListener('click', () => { const t = spState && spState.track; if (t) spCmd(t.liked ? 'unlike' : 'like', '&uri=' + encodeURIComponent(t.uri)); });
     $('sp-liked').addEventListener('click', () => spCmd('liked'));
     $('sp-lists').addEventListener('click', e => { const b = e.target.closest('[data-uri]'); if (b) spCmd('ctx', '&uri=' + encodeURIComponent(b.dataset.uri)); });
+
+    // Kerimine: vajuta ribal või (puldiga) nooled vasakule/paremale ±15 s
+    function spSeekTo(ms) {
+      const t = spState && spState.track; if (!t) return;
+      ms = Math.max(0, Math.min(t.duration - 1000, ms));
+      spState.progress = ms; spState.at = Date.now(); spProgress();
+      spApi('seek&ms=' + Math.round(ms)).then(() => setTimeout(spRefresh, 600));
+    }
+    const spPos = () => { const st = spState, t = st && st.track; return t ? Math.min(t.duration, st.progress + (st.playing ? Date.now() - st.at : 0)) : 0; };
+    $('sp-seek').addEventListener('click', e => {
+      const t = spState && spState.track; if (!t) return;
+      const r = $('sp-seek').getBoundingClientRect();
+      spSeekTo((e.clientX - r.left) / r.width * t.duration);
+    });
+    window.addEventListener('keydown', e => {
+      if (document.activeElement !== $('sp-seek') || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+      e.preventDefault(); e.stopPropagation();
+      spSeekTo(spPos() + (e.key === 'ArrowRight' ? 15000 : -15000));
+    }, true);
+
+    // Lugude nimekiri: meeldivad lood ja esitusloendid, vajutades mängib see lugu
+    let spTrCtx = '', spTrOff = 0;
+    async function spLoadTracks(ctx, more) {
+      spTrCtx = ctx; if (!more) spTrOff = 0;
+      const lists = [{ name: '♥ Meeldivad lood', uri: '' }, ...(spLists || [])];
+      $('sp-tr-tabs').innerHTML = lists.map(l => `<button class="wx-day${(l.uri || '') === ctx ? ' active' : ''}" data-ctx="${spEsc(l.uri)}">${spEsc(l.name)}</button>`).join('');
+      const cur = lists.find(l => (l.uri || '') === ctx);
+      $('sp-tr-title').textContent = cur ? cur.name.replace('♥ ', '') : 'Lood';
+      if (!more) $('sp-tr-list').innerHTML = '<div class="on-empty">Laen…</div>';
+      const j = await spApi(`tracks&ctx=${encodeURIComponent(ctx)}&off=${spTrOff}`);
+      if (j.error) { $('sp-tr-list').innerHTML = `<div class="on-empty">Ei saanud nimekirja: ${spEsc(j.error)}</div>`; return; }
+      const curUri = spState && spState.track && spState.track.uri;
+      const row = t => `<button class="sp-tr${t.uri === curUri ? ' cur' : ''}" data-uri="${spEsc(t.uri)}">${t.image ? `<img src="${spEsc(t.image)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<span style="min-width:0"><b>${spEsc(t.name)}</b><small>${spEsc(t.artists)}</small></span><span class="d">${spFmt(t.duration)}</span></button>`;
+      let html = '';
+      if (!more && j.queue && j.queue.length) html += `<div class="sp-tr-sec">Järgmisena järjekorras</div>` + j.queue.map(row).join('') + `<div class="sp-tr-sec">${spEsc($('sp-tr-title').textContent)} · ${j.total || ''} lugu</div>`;
+      html += (j.items || []).map(row).join('');
+      spTrOff = (j.offset || 0) + (j.items || []).length;
+      const moreBtn = spTrOff < (j.total || 0) ? `<button class="globe-btn sp-more" id="sp-tr-more">Näita veel (${spTrOff}/${j.total})</button>` : '';
+      if (more) { const m = $('sp-tr-more'); if (m) m.remove(); $('sp-tr-list').insertAdjacentHTML('beforeend', html + moreBtn); }
+      else $('sp-tr-list').innerHTML = (html || '<div class="on-empty">Nimekiri on tühi</div>') + moreBtn;
+      $('sp-tr-sub').textContent = `${j.total || 0} lugu · vajuta lool, et seda mängida`;
+      if (!more) setTimeout(() => { const f = $('sp-tr-list').querySelector('.sp-tr.cur') || $('sp-tr-list').querySelector('.sp-tr'); if (f) { f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'center' }); } }, 40);
+    }
+    function openSpTracks() {
+      const c = spState && spState.context && spState.context.uri || '';
+      $('sp-tr-modal').classList.add('open');
+      spLoadTracks(/^spotify:playlist:/.test(c) ? c : '');
+    }
+    const closeSpTracks = () => { $('sp-tr-modal').classList.remove('open'); if (document.documentElement.classList.contains('kbd-nav')) $('sp-list').focus({ preventScroll: true }); };
+    $('sp-list').addEventListener('click', openSpTracks);
+    $('sp-tr-close').addEventListener('click', closeSpTracks);
+    $('sp-tr-modal').addEventListener('click', e => {
+      if (e.target === $('sp-tr-modal')) return closeSpTracks();
+      const tab = e.target.closest('[data-ctx]'); if (tab) return spLoadTracks(tab.dataset.ctx);
+      if (e.target.closest('#sp-tr-more')) return spLoadTracks(spTrCtx, true);
+      const tr = e.target.closest('.sp-tr');
+      if (tr) {
+        $('sp-tr-list').querySelectorAll('.sp-tr.cur').forEach(x => x.classList.remove('cur')); tr.classList.add('cur');
+        spCmd('playat', `&uri=${encodeURIComponent(tr.dataset.uri)}&ctx=${encodeURIComponent(spTrCtx)}`);
+      }
+    });
+    document.addEventListener('keydown', e => { if ($('sp-tr-modal').classList.contains('open') && (e.key === 'Escape' || e.key === 'Backspace')) { e.preventDefault(); closeSpTracks(); } });
 
     // --- See arvuti kui Spotify mängija (Spotify Web Playback SDK, ainult arvuti brauseris) ---
     // Telekas (Androidi äpp) ja telefonis see ei tööta: seal mängib Spotify äpp.

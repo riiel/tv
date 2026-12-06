@@ -3047,6 +3047,15 @@
         <circle cx="24" cy="24" r="20.5" fill="none" stroke="url(#${id})" stroke-width="4.5"/>
         <g transform="translate(11.5 11.5) scale(1.04)" fill="none" stroke="url(#${id})" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${RD_ICONS[icon]}</g></svg>`;
     }
+    // Jaama nimi mahub alati ära: kui pikk (nt SUNSHINE HARDSTYLE), tehakse kiri väiksemaks (kuni 55%)
+    function fitStationName() {
+      const el = $('current-station-name');
+      el.style.fontSize = '';
+      const base = parseFloat(getComputedStyle(el).fontSize);
+      let size = base;
+      while (el.scrollWidth > el.clientWidth + 1 && size > base * 0.55) { size -= 1; el.style.fontSize = size + 'px'; }
+    }
+    addEventListener('resize', () => fitStationName());
     function setStationLogo(name) {
       const [, c1] = STATION_LOGO[name] || [, '#a78bfa'];
       $('rd-logo').innerHTML = stationSvg(name);
@@ -3063,6 +3072,8 @@
       $('rd-art').src = url;
     }
     setStationLogo(currentStationName);
+    requestAnimationFrame(fitStationName);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitStationName);
 
     async function updateNowPlaying() {
       if (radio.paused) { setRadioArt(''); return; }
@@ -3089,6 +3100,7 @@
       currentStreamUrl = url;
       $('current-station-name').textContent = name;
       setStationLogo(name);
+      fitStationName();
       const wasPlaying = !radio.paused;
       radio.src = url;
       radio.load();

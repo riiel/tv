@@ -118,7 +118,7 @@ header{padding:0 0 8px}
   .now{font-size:15px;white-space:nowrap}
   .now .sep,.now #date,#date{display:none}
   .miniradio{order:3;flex:1 0 100%;margin:0}
-  .miniradio .mr-txt{max-width:none;white-space:normal;overflow:visible}
+  .miniradio{max-width:none}
   .card-bg{opacity:.07}
 }
 .brand{display:flex;align-items:center;gap:12px;line-height:normal;font-size:clamp(16px,1.55vw,24px);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
@@ -137,10 +137,22 @@ header{padding:0 0 8px}
 .miniradio.sp.playing #mr-btn{border-color:#1db954;color:#1db954}
 .miniradio .mr-step{width:1.8em;height:1.8em;border-color:transparent;background:rgba(240,246,252,.06);color:var(--muted)}
 .miniradio .mr-step:hover,.miniradio .mr-step:focus-visible{color:var(--ink);border-color:rgba(240,246,252,.28)}
-.miniradio{gap:8px}
-.miniradio .mr-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto;max-width:42vw}
-/* Kell ja kuupäev jäävad alati ühele reale; pikk loo nimi lüheneb (…) */
-.miniradio b{color:var(--ink);font-weight:700;margin-right:.4em}
+/* Praegu mängib: kaanepilt/ikoon · kaks rida (lugu suurelt, all allikas + esitaja) · nupud paremal.
+   Liiga pikk nimi kerib aeglaselt edasi-tagasi, nii et kogu nimi tuleb näha. Kell jääb alati paigale. */
+.miniradio{gap:10px;flex:1 1 auto;max-width:52vw}
+.miniradio .mr-art{order:0;flex:none;width:2.6em;height:2.6em;border-radius:8px;background:rgba(240,246,252,.06) center/cover no-repeat;display:grid;place-items:center;overflow:hidden}
+.miniradio .mr-art svg{width:100%;height:100%}
+.miniradio .mr-art:empty{display:none}
+.miniradio .mr-txt{order:1;display:flex;flex-direction:column;min-width:0;flex:1 1 auto;line-height:1.2}
+.miniradio .mr-l1,.miniradio .mr-l2{display:block;overflow:hidden;white-space:nowrap}
+.miniradio .mr-l1{color:var(--ink);font-weight:750;font-size:1.05em}
+.miniradio .mr-l2{font-size:.82em;color:var(--muted)}
+.miniradio .mr-run{display:inline-block;will-change:transform}
+.miniradio .mr-run.scroll{animation:mrScroll var(--mr-dur,10s) ease-in-out infinite alternate}
+@keyframes mrScroll{0%,18%{transform:translateX(0)}82%,100%{transform:translateX(var(--mr-shift,0))}}
+.miniradio b{color:var(--accent);font-weight:800;margin-right:.45em;letter-spacing:.03em}
+.miniradio #mr-prev{order:2}.miniradio #mr-btn{order:3}.miniradio #mr-next{order:4}
+@media (max-aspect-ratio:1/1){.miniradio{flex:1 0 100%;max-width:none;margin:0}}
 /* Puldiga juhtimine: valitud nupp on selgelt näha */
 .kbd-nav :focus { outline: 3px solid #58a6ff !important; outline-offset: 3px !important; box-shadow: 0 0 0 7px rgba(88, 166, 255, 0.28) !important; border-radius: 999px; }
 .kbd-nav .card:focus, .kbd-nav .play:focus { border-radius: inherit; }
@@ -390,7 +402,7 @@ footer{padding:14px 0 24px;font-size:12px}
 <header>
   <div class="topbar">
     <div class="brand"><span class="brand-mark"></span><nav class="pagesw" aria-label="Lehed"><a href="/">Koduvaade</a><a href="/sport/" aria-current="page">Sport</a><a href="/iptv/" target="_top">IPTV</a></nav></div>
-    <div class="miniradio" id="miniradio" aria-label="Raadio"><button id="mr-prev" class="mr-step" type="button" aria-label="Eelmine jaam"><svg viewBox="0 0 24 24"><path d="M15.4 6 9.4 12l6 6-1.4 1.4L6.6 12 14 4.6z"/></svg></button><button id="mr-btn" type="button" aria-label="Raadio mängi või paus"><svg viewBox="0 0 24 24" id="mr-icon"><path d="M8 5.14v14l11-7-11-7z"/></svg></button><button id="mr-next" class="mr-step" type="button" aria-label="Järgmine jaam"><svg viewBox="0 0 24 24"><path d="M8.6 6 14.6 12l-6 6L10 19.4 17.4 12 10 4.6z"/></svg></button><span class="mr-txt"><b id="mr-station"></b><span id="mr-title"></span></span></div>
+    <div class="miniradio" id="miniradio" aria-label="Raadio"><button id="mr-prev" class="mr-step" type="button" aria-label="Eelmine jaam"><svg viewBox="0 0 24 24"><path d="M15.4 6 9.4 12l6 6-1.4 1.4L6.6 12 14 4.6z"/></svg></button><button id="mr-btn" type="button" aria-label="Raadio mängi või paus"><svg viewBox="0 0 24 24" id="mr-icon"><path d="M8 5.14v14l11-7-11-7z"/></svg></button><button id="mr-next" class="mr-step" type="button" aria-label="Järgmine jaam"><svg viewBox="0 0 24 24"><path d="M8.6 6 14.6 12l-6 6L10 19.4 17.4 12 10 4.6z"/></svg></button><span class="mr-art" id="mr-art" aria-hidden="true"></span><span class="mr-txt"><span class="mr-l1"><span class="mr-run" id="mr-l1"></span></span><span class="mr-l2"><span class="mr-run" id="mr-l2"><b id="mr-station"></b><span id="mr-title"></span></span></span></span></div>
     <div class="now"><span id="clock">--:--</span><span class="sep">•</span><span id="date"></span></div>
   </div>
   <div class="wrap">
@@ -664,9 +676,37 @@ footer{padding:14px 0 24px;font-size:12px}
     document.getElementById('mr-prev').setAttribute('aria-label', st.mode === 'spotify' ? 'Eelmine lugu' : 'Eelmine jaam');
     document.getElementById('mr-next').setAttribute('aria-label', st.mode === 'spotify' ? 'Järgmine lugu' : 'Järgmine jaam');
     icon.innerHTML = st.playing ? PAUSE : PLAY;
-    document.getElementById('mr-station').textContent = st.station;
-    document.getElementById('mr-title').textContent = st.playing ? st.title : 'pausil';
+    // Rida 1: loo nimi (pausil: jaam). Rida 2: allikas + esitaja / seade
+    const l1 = st.playing ? (st.track || st.title || st.station) : (st.mode === 'spotify' && st.track ? st.track : st.station);
+    const sub = st.playing ? (st.artist || (st.track ? '' : '')) : 'pausil';
+    document.getElementById('mr-l1').textContent = l1;
+    document.getElementById('mr-station').textContent = st.mode === 'spotify' ? 'SPOTIFY' + (st.device ? ' · ' + st.device : '') : (st.playing ? st.station : '');
+    document.getElementById('mr-title').textContent = st.mode === 'spotify' ? (st.playing ? st.artist : 'pausil') : sub;
+    const art = document.getElementById('mr-art');
+    const key = st.image || st.icon || '';
+    if (art.dataset.key !== key) {
+      art.dataset.key = key;
+      if (st.image) { art.innerHTML = ''; art.style.backgroundImage = `url("${st.image}")`; art.textContent = ''; art.insertAdjacentHTML('beforeend', '<i></i>'); }
+      else { art.style.backgroundImage = ''; art.innerHTML = st.icon || ''; }
+    }
+    requestAnimationFrame(marquee);
   }
+  // Pikk tekst kerib aeglaselt (ainult siis, kui ei mahu)
+  function marquee(){
+    document.querySelectorAll('#miniradio .mr-run').forEach(run => {
+      const box = run.parentElement, diff = run.scrollWidth - box.clientWidth;
+      const key = run.textContent + '|' + box.clientWidth;
+      if (run.dataset.k === key) return;
+      run.dataset.k = key;
+      run.classList.remove('scroll');
+      if (diff > 4) {
+        run.style.setProperty('--mr-shift', -diff + 'px');
+        run.style.setProperty('--mr-dur', Math.max(6, diff / 28 + 4) + 's');
+        void run.offsetWidth; run.classList.add('scroll');
+      }
+    });
+  }
+  addEventListener('resize', () => requestAnimationFrame(marquee));
   document.getElementById('mr-btn').addEventListener('click', () => { try { host.koduRadio.toggle(); } catch (e) {} setTimeout(sync, 400); setTimeout(sync, 2500); });
   const step = d => { try { host.koduRadio.step(d); } catch (e) {} setTimeout(sync, 300); setTimeout(sync, 2500); };
   document.getElementById('mr-prev').addEventListener('click', () => step(-1));

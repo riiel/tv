@@ -4145,9 +4145,14 @@
         if (spMode()) {
           const t = spState && spState.track;
           return { mode: 'spotify', playing: !!(spState && spState.playing), station: 'SPOTIFY',
-            title: t ? `${t.artists ? t.artists + ' – ' : ''}${t.name}` : 'ei mängi', image: t && t.image || '' };
+            title: t ? `${t.artists ? t.artists + ' – ' : ''}${t.name}` : 'ei mängi', track: t ? t.name : '', artist: t ? t.artists : '',
+            image: t && t.image || '', device: spState && spState.device ? spState.device.name : '' };
         }
-        return { mode: 'radio', playing: !radio.paused, station: currentStationName, title: $('radio-status').textContent };
+        // Raadio: "Esitaja - Lugu" kaheks
+        const ttl = $('radio-status').textContent || '', m = ttl.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+        const art = $('rd-tile').classList.contains('has-art') ? $('rd-art').src : '';
+        return { mode: 'radio', playing: !radio.paused, station: currentStationName, title: ttl,
+          track: m ? m[2] : ttl, artist: m ? m[1] : '', image: art, icon: $('rd-logo').innerHTML };
       },
       toggle: () => spMode() ? spCmd(spState && spState.playing ? 'pause' : 'play') : play.click(),
       // Raadio: järgmine (+1) või eelmine (−1) jaam. Spotify: järgmine/eelmine lugu.

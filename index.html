@@ -711,6 +711,10 @@
       -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
     .sp-scroll::-webkit-scrollbar { display: none; }
     .sp-row .station-btn { flex: 0 0 auto; overflow: visible; }
+    /* Arvutis: nooled rea otstes ja hiire rullik kerib rida külili */
+    .sp-arrow { display: none; flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line-soft); background: rgba(13,17,38,.7); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; padding: 0; }
+    .sp-arrow:hover { border-color: #1db954; color: #1db954; }
+    @media (hover: hover) and (pointer: fine) { .sp-row.ovf .sp-arrow { display: grid; place-items: center; } .sp-row.ovf .sp-arrow[disabled] { opacity: .25; cursor: default; } }
     .sp-lists { display: contents; }
     .station-btn.sp-liked { border-color: rgba(29,185,84,.6); color: #86efac; }
     .station-btn.sp-dev { flex: none; color: var(--muted); max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
@@ -1269,10 +1273,12 @@
               </div>
             </div>
             <div class="sp-row" id="sp-row">
-              <div class="sp-scroll">
+              <button class="sp-arrow" id="sp-left" aria-label="Keri vasakule" tabindex="-1">‹</button>
+              <div class="sp-scroll" id="sp-scroll">
                 <button class="station-btn sp-liked" id="sp-liked">♥ Meeldivad lood</button>
                 <span id="sp-lists" class="sp-lists"></span>
               </div>
+              <button class="sp-arrow" id="sp-right" aria-label="Keri paremale" tabindex="-1">›</button>
               <button class="station-btn sp-dev" id="sp-dev" title="Vali, millises seadmes Spotify mängib">Seade: –</button>
             </div>
           </div>
@@ -3782,7 +3788,9 @@
     function spRender() {
       const st = spState;
       if (!st || st.loggedIn === false) return;
+      const wasHidden = $('sp-main').hidden;
       $('sp-setup').hidden = true; $('sp-main').hidden = false;
+      if (wasHidden) setTimeout(window.spRowUpdate, 50);
       const t = st.track;
       $('sp-title').textContent = t ? t.name : 'Spotify ei mängi praegu';
       $('sp-artist').textContent = t ? [t.artists, t.album].filter(Boolean).join(' · ') : 'Vajuta ▶ või vali allpool „Meeldivad lood"';
@@ -3815,12 +3823,40 @@
       // Lugu sai läbi: küsi kohe uus
       if (st.playing && t.duration && pos >= t.duration - 300 && !spBusy) { spBusy = true; setTimeout(() => { spBusy = false; spRefresh(); }, 1200); }
     }
+    // Alumise rea kerimine arvutis: hiire rullik, nooled ja lohistamine
+    (() => {
+      const sc = $('sp-scroll'), row = $('sp-row');
+      const upd = () => {
+        const ovf = sc.scrollWidth > sc.clientWidth + 2;
+        row.classList.toggle('ovf', ovf);
+        $('sp-left').disabled = sc.scrollLeft < 4;
+        $('sp-right').disabled = sc.scrollLeft + sc.clientWidth >= sc.scrollWidth - 4;
+      };
+      sc.addEventListener('wheel', e => {
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && sc.scrollWidth > sc.clientWidth) { e.preventDefault(); sc.scrollBy({ left: e.deltaY, behavior: 'auto' }); }
+      }, { passive: false });
+      sc.addEventListener('scroll', upd, { passive: true });
+      $('sp-left').addEventListener('click', () => sc.scrollBy({ left: -sc.clientWidth * 0.7, behavior: 'smooth' }));
+      $('sp-right').addEventListener('click', () => sc.scrollBy({ left: sc.clientWidth * 0.7, behavior: 'smooth' }));
+      let drag = null;
+      sc.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') drag = { x: e.clientX, l: sc.scrollLeft, moved: false }; });
+      addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 5) drag.moved = true; if (drag.moved) sc.scrollLeft = drag.l - dx; });
+      addEventListener('pointerup', () => { if (drag && drag.moved) { const block = ev => { ev.stopPropagation(); ev.preventDefault(); }; sc.addEventListener('click', block, { capture: true, once: true }); setTimeout(() => sc.removeEventListener('click', block, true), 50); } drag = null; });
+      addEventListener('resize', upd);
+      window.spRowUpdate = upd;
+    })();
+    // Sama hiire rulliku kerimine ka loendite reas (lugude aknas) ja ilmaakna päevade reas
+    ['sp-tr-tabs', 'wx-days'].forEach(id => $(id).addEventListener('wheel', e => {
+      const el = e.currentTarget;
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth) { e.preventDefault(); el.scrollBy({ left: e.deltaY }); }
+    }, { passive: false }));
     async function spLoadLists() {
       if (spLists) return;
       try {
         const j = await spApi('playlists');
         spLists = (j.playlists || []).slice(0, 12);
         $('sp-lists').innerHTML = spLists.map(p => `<button class="station-btn" data-uri="${spEsc(p.uri)}" title="${spEsc(p.name)}">${spEsc(p.name)}</button>`).join('');
+        setTimeout(window.spRowUpdate, 50);
       } catch (e) {}
     }
     async function spRefresh() {

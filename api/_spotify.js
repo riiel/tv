@@ -140,14 +140,17 @@ async function playLiked(deviceId) {
   try {
     await sp('PUT', '/me/player/play' + q, { context_uri: `spotify:user:${mem.uid}:collection` });
   } catch (e) {
-    // Varuvariant: 50 viimati meeldivaks märgitud lugu
+    // Varuvariant: 50 viimati meeldivaks märgitud lugu, järjest
     const j = await sp('GET', '/me/tracks?limit=50');
     const uris = (j && j.items || []).map(x => x.track && x.track.uri).filter(Boolean);
     if (!uris.length) throw e;
-    for (let i = uris.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [uris[i], uris[k]] = [uris[k], uris[i]]; }
     await sp('PUT', '/me/player/play' + q, { uris });
   }
-  try { await sp('PUT', `/me/player/shuffle?state=true${deviceId ? '&device_id=' + encodeURIComponent(deviceId) : ''}`); } catch {}
+  await sequential(deviceId);
+}
+// Kasutaja eelistab järjest mängimist: uue loendi alustamisel lülita juhuslik järjekord välja
+async function sequential(deviceId) {
+  try { await sp('PUT', `/me/player/shuffle?state=false${deviceId ? '&device_id=' + encodeURIComponent(deviceId) : ''}`); } catch {}
 }
 
 export async function spotifyHandler(req, res) {
@@ -274,6 +277,7 @@ export async function spotifyHandler(req, res) {
         const uri = String(q.uri || '');
         if (!/^spotify:(playlist|album|artist|show):[A-Za-z0-9]+$/.test(uri)) return send(400, { error: 'uri' });
         await sp('PUT', `/me/player/play${dq ? '?' + dq : ''}`, { context_uri: uri });
+        await sequential(dev);
         break;
       }
       default: return send(400, { error: 'tundmatu käsk' });

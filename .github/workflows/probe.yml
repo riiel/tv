@@ -1,0 +1,10 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "== status"; curl -s -m 20 "https://tv-riiel.vercel.app/api/radio?sp=status"; echo
+          echo "== state"; curl -s -m 20 "https://tv-riiel.vercel.app/api/radio?sp=state"; echo
+          echo "== radio ok"; curl -s -m 20 "https://tv-riiel.vercel.app/api/radio?url=https%3A%2F%2Fstream.sunshine-live.de%2Fdnb%2Fmp3-192%2Fstream.sunshine-live.de%2F"; echo

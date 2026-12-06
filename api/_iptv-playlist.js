@@ -75,7 +75,8 @@ export default async function handler(req, res) {
       const hintOf = (x) => ((x.name || '').match(/\(([^)]+)\)/) || [])[1] || '';
       const taken = est.map(({ x }) => hintOf(x)).filter(Boolean).join(' ');
       for (const { i, x } of est) {
-        const { pl, links } = await leblProgram(hintOf(x), taken);
+        // 6.12: Liepāja mäng oli ESTLAT 1 peal (5.12 ESTLAT 2) → kanal ei käi meeskonna järgi; kõigil kanalitel kõik 24sporti ülekanded
+        const { pl, links } = await leblProgram('', '');
         if (!pl.length) continue;
         xepg['x:' + i] = pl;
         if (links.length) xlinks['x:' + i] = links;
@@ -189,7 +190,7 @@ async function leblProgram(hint = '', exclude = '') {
   // oma meeskonna mängud + muul ajal 24sporti ülejäänud ülekanded (mis pole teise kanali meeskonna omad)
   const own = pool.filter(mine);
   const rest = pool.filter(g => !mine(g) && !theirs(g) && !own.some(o => o.s < g.e && o.e > g.s));
-  const games = own.concat(rest.map(g => ({ ...g, d: '24sport · ' + g.d }))).sort((a, b) => a.s - b.s);
+  const games = own.concat(rest).sort((a, b) => a.s - b.s);
   if (!games.length) return { pl: [], links: [] };
   // FIBA LiveStatsi (otseskoor + statistika) link iga mängu 24sporti video juurest
   await Promise.all(games.filter(g => g.v && !(g.v in leblCache.stats)).slice(0, 10).map(async (g) => {

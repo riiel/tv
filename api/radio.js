@@ -177,6 +177,30 @@ async function icyTitle(streamUrl, signal) {
   }
 }
 
+// --- Loo kaanepilt iTunes'i otsingust (vahemälu funktsiooni mälus) ---
+const artCache = new Map();
+const normA = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+async function coverArt(title, signal) {
+  if (artCache.has(title)) return artCache.get(title);
+  const m = title.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+  let art = '';
+  if (m) {
+    const artist = m[1].replace(/\s*(feat\.?|ft\.?|&|x|vs\.?)\s.*$/i, '');
+    const song = m[2].replace(/\s*[\(\[].*?[\)\]]\s*/g, ' ').trim();
+    const r = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(artist + ' ' + song)}&entity=song&limit=5`, { signal });
+    if (r.ok) {
+      const j = await r.json();
+      const a0 = normA(artist).split(' ')[0];
+      // Ainult siis, kui esitaja klapib (vale kaanepilt on hullem kui logo)
+      const hit = (j.results || []).find(x => a0 && normA(x.artistName).includes(a0));
+      if (hit && hit.artworkUrl100) art = hit.artworkUrl100.replace(/100x100bb/, '300x300bb');
+    }
+  }
+  if (artCache.size > 300) artCache.delete(artCache.keys().next().value);
+  artCache.set(title, art);
+  return art;
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Cache-Control', 'no-store');
@@ -237,7 +261,10 @@ export default async function handler(req, res) {
     if (!title) {
       try { title = await icyTitle(streamUrl, controller.signal); } catch (e) {}
     }
-    return res.status(200).json({ title: title || '' });
+    // Loo kaanepilt (iTunes otsing), kui küsiti ja nimi on kujul "Esitaja - Lugu"
+    let art = '';
+    if (req.query.art && title) { try { art = await coverArt(title, controller.signal); } catch (e) {} }
+    return res.status(200).json({ title: title || '', art });
   } finally {
     clearTimeout(timeout);
   }

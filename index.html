@@ -623,6 +623,17 @@
 
     .radio-body { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 1.5vw; margin: auto 0; padding: 1vh 0; }
     .radio-title-wrap { min-width: 0; flex: 1; }
+    /* Jaama logo (nagu Spotify kaanepilt); kui loo kaanepilt on teada, näidatakse seda ja logo jääb nurka */
+    .rd-tile { position: relative; flex: none; width: clamp(64px, 8.2vw, 150px); aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.12), rgba(255,255,255,.03)); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+    .rd-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .5s; }
+    .rd-tile .rd-logo.pad { inset: 14%; width: 72%; height: 72%; object-fit: contain; }
+    .rd-tile .rd-art { opacity: 0; }
+    .rd-tile.has-art .rd-art { opacity: 1; }
+    .rd-tile.has-art .rd-logo, .rd-tile.has-art .rd-badge { opacity: 0; }
+    .rd-tile .rd-mini { inset: auto 6px 6px auto; width: 26%; height: 26%; border-radius: 6px; object-fit: contain; background: rgba(0,0,0,.55); padding: 2px; opacity: 0; }
+    .rd-tile.has-art .rd-mini { opacity: 1; }
+    .rd-badge { position: absolute; left: 0; right: 0; bottom: 8%; text-align: center; font-weight: 850; letter-spacing: .08em; font-size: clamp(8px, 0.8vw, 13px); color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.8); transition: opacity .5s; }
+    .rd-badge:empty { display: none; }
     .radio-name { font-size: clamp(26px, 2.8vw, 44px); font-weight: 850; letter-spacing: -0.04em; margin: 0; color: #fff; line-height: 1.05; text-shadow: 0 4px 20px rgba(0, 0, 0, 0.65); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .now-playing-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; min-width: 0; }
     .music-note { color: var(--cyan); font-size: clamp(13px, 1.05vw, 17px); flex-shrink: 0; }
@@ -1285,6 +1296,12 @@
         </div>
 
         <div class="radio-body">
+          <div class="rd-tile" id="rd-tile">
+            <img class="rd-logo" id="rd-logo" alt="">
+            <img class="rd-art" id="rd-art" alt="">
+            <img class="rd-mini" id="rd-mini" alt="">
+            <span class="rd-badge" id="rd-badge"></span>
+          </div>
           <div class="radio-title-wrap">
             <h2 id="current-station-name" class="radio-name">SKY PLUS</h2>
             <div class="now-playing-row">
@@ -3001,20 +3018,48 @@
       return /^sunshinelive/.test(t) || /^slamwkndm[i]?x/.test(t) || t === norm(currentStationName);
     }
 
+    // Jaamade logod (failid radio/logos/; logod jaamade endi kodulehtedelt)
+    const STATION_LOGO = {
+      'SKY PLUS': ['skyplus.png'], 'SUNSHINE LIVE': ['sunshine.png', '', true], 'SLAM! WKNDMX': ['wkndmx.png'],
+      'Q-DANCE RADIO': ['qdance.png', '', true], 'SUNSHINE HARDSTYLE': ['sunshine-hardstyle.png'],
+      'SUNSHINE HARDCORE': ['sunshine.png', 'HARDCORE', true], 'SUNSHINE LIVE DNB': ['sunshine.png', 'DRUM & BASS', true]
+    };
+    function setStationLogo(name) {
+      const [file, badge, pad] = STATION_LOGO[name] || ['', '', false];
+      const tile = $('rd-tile');
+      tile.style.display = file ? '' : 'none';
+      if (!file) return;
+      $('rd-logo').src = $('rd-mini').src = '/radio/logos/' + file;
+      $('rd-logo').classList.toggle('pad', !!pad);
+      $('rd-badge').textContent = badge || '';
+      setRadioArt('');
+    }
+    function setRadioArt(url) {
+      const tile = $('rd-tile');
+      if (!url) { tile.classList.remove('has-art'); return; }
+      if ($('rd-art').src === url && tile.classList.contains('has-art')) return;
+      $('rd-art').onload = () => tile.classList.add('has-art');
+      $('rd-art').onerror = () => tile.classList.remove('has-art');
+      $('rd-art').src = url;
+    }
+    setStationLogo(currentStationName);
+
     async function updateNowPlaying() {
-      if (radio.paused) return;
+      if (radio.paused) { setRadioArt(''); return; }
       try {
-        const r = await fetch(`/api/radio?url=${encodeURIComponent(currentStreamUrl)}`);
+        const r = await fetch(`/api/radio?art=1&url=${encodeURIComponent(currentStreamUrl)}`);
         if (r.ok) {
           const data = await r.json();
           const title = (data.title || '').trim();
           if (title && !isStationNameOnly(title)) {
             $('radio-status').textContent = title;
+            setRadioArt(data.art || '');
             return;
           }
         }
       } catch(e) {}
       $('radio-status').textContent = 'Otse-eetris';
+      setRadioArt('');
     }
 
     function setStation(btn, name, url) {
@@ -3023,6 +3068,7 @@
       currentStationName = name;
       currentStreamUrl = url;
       $('current-station-name').textContent = name;
+      setStationLogo(name);
       const wasPlaying = !radio.paused;
       radio.src = url;
       radio.load();

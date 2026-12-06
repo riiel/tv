@@ -1,3 +1,4 @@
+import { spotifyHandler } from './_spotify.js';
 // Tagastab hetkel mängiva loo: { title: "Artist - Lugu" }
 // 1) StreamTheWorld/Triton jaamad (WKNDMX, Q-Dance): Triton "now playing" API
 // 2) kõik muu: ICY-metaandmed otse striimist (loeb mitu metaplokki, sest esimene on sageli tühi)
@@ -179,6 +180,8 @@ async function icyTitle(streamUrl, signal) {
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Cache-Control', 'no-store');
+  // Spotify (koduvaate raadioploki vahekaart): /api/radio?sp=... ja Spotify sisselogimise tagasisuunamine
+  if (req.query.sp || (req.query.state && String(req.query.state).startsWith('sp_'))) return spotifyHandler(req, res);
   // Abi: /api/radio?sunshine=list näitab kõigi Sunshine Live kanalite praegust lugu (station number: lugu)
   if (req.query.sunshine === 'list') {
     const ids = Array.from({ length: 150 }, (_, i) => i + 1);

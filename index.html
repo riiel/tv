@@ -645,6 +645,69 @@
     .play:hover, .play:focus { outline: 2px solid #fff; outline-offset: 4px; transform: scale(1.06); box-shadow: 0 0 38px rgba(236, 72, 153, 0.9), inset 0 0 18px rgba(236, 72, 153, 0.5); }
     .play svg { width: 42%; height: 42%; fill: currentColor; filter: drop-shadow(0 0 6px var(--pink)); }
 
+    /* --- SPOTIFY VAHEKAART --- */
+    .radio-head-right { display: flex; align-items: center; gap: 8px; }
+    .src-tab { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line-soft); background: rgba(15, 20, 41, 0.55); color: var(--muted); font-size: clamp(9px, 0.76vw, 12px); font-weight: 750; transition: all 0.16s ease; backdrop-filter: blur(6px); }
+    .src-tab.active { background: var(--accent-grad); border-color: transparent; color: #fff; box-shadow: 0 0 14px var(--accent-shadow); }
+    .src-tab[data-src="spotify"].active { background: #1db954; color: #04120a; box-shadow: 0 0 14px rgba(29,185,84,.45); }
+    .src-tab:hover, .src-tab:focus { outline: 2px solid #fff; }
+    .sp-logo { width: 1.25em; height: 1.25em; }
+    [data-theme="pro"] .src-tab.active { box-shadow: none; }
+    .sp-pane, .sp-live { display: none; }
+    .radio.src-spotify .sp-pane { display: flex; }
+    .radio.src-spotify .sp-live { display: inline-flex; }
+    .radio.src-spotify .radio-live, .radio.src-spotify .radio-body, .radio.src-spotify > .radio-stations, .radio.src-spotify .radio-bg-canvas { display: none; }
+    .sp-pane { position: relative; z-index: 2; flex: 1; flex-direction: column; justify-content: space-between; min-height: 0; gap: 1vh; }
+    .sp-bg { position: absolute; inset: -40px; z-index: -1; background-size: cover; background-position: center; filter: blur(38px) saturate(1.3); opacity: 0; transition: opacity 1s ease, background-image .6s; pointer-events: none; }
+    .sp-bg.on { opacity: .32; }
+    .sp-live.on { color: #fff; border-color: rgba(29,185,84,.6); background: rgba(29,185,84,.2); }
+    .sp-live.on .live-dot { background: #1db954; box-shadow: 0 0 10px #1db954; animation: pulseDot 1.2s infinite ease-in-out; }
+    .sp-main { display: flex; flex-direction: column; justify-content: space-between; flex: 1; min-height: 0; gap: 1vh; }
+    .sp-main[hidden], .sp-setup[hidden] { display: none; }
+    .sp-player { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: clamp(10px, 1.2vw, 22px); margin: auto 0; }
+    .sp-cover-wrap { position: relative; width: clamp(64px, 8.2vw, 150px); aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: rgba(255,255,255,.06); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+    .sp-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .5s; }
+    .sp-cover.on { opacity: 1; }
+    .sp-cover.on + .sp-cover-ph { display: none; }
+    .sp-cover-ph { position: absolute; inset: 28%; width: 44%; height: 44%; fill: none; stroke: var(--muted); stroke-width: 1.6; }
+    .sp-info { min-width: 0; }
+    .sp-title { font-size: clamp(18px, 1.9vw, 32px); font-weight: 850; letter-spacing: -0.02em; color: #fff; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 3px 16px rgba(0,0,0,.6); }
+    .sp-artist { margin-top: 4px; color: #e2e8f0; font-weight: 650; font-size: clamp(12px, 1vw, 16px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sp-prog { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--muted); font-size: clamp(10px, 0.75vw, 12px); font-variant-numeric: tabular-nums; }
+    .sp-bar { flex: 1; height: 4px; border-radius: 3px; background: rgba(255,255,255,.14); overflow: hidden; }
+    .sp-bar i { display: block; height: 100%; width: 0; background: #1db954; border-radius: 3px; transition: width 1s linear; }
+    .sp-ctrls { display: flex; align-items: center; gap: clamp(4px, 0.5vw, 10px); }
+    .sp-btn { width: clamp(26px, 2.6vw, 44px); height: clamp(26px, 2.6vw, 44px); border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-soft); background: rgba(13,17,38,.55); color: #e2e8f0; backdrop-filter: blur(6px); transition: all .16s; }
+    .sp-btn svg { width: 46%; height: 46%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .sp-btn:hover, .sp-btn:focus { outline: 2px solid #fff; color: #fff; }
+    .sp-btn.on { color: #1db954; border-color: rgba(29,185,84,.6); }
+    #sp-like.on svg { fill: #1db954; }
+    .play.sp-play { width: clamp(42px, 4.6vw, 72px); height: clamp(42px, 4.6vw, 72px); border-color: #1db954; color: #1db954; background: radial-gradient(circle at 30% 30%, rgba(29,185,84,.4), rgba(15,20,41,.85)); box-shadow: 0 0 24px rgba(29,185,84,.5), inset 0 0 14px rgba(29,185,84,.3); }
+    .play.sp-play svg { filter: drop-shadow(0 0 6px #1db954); }
+    .play.sp-play:hover, .play.sp-play:focus { box-shadow: 0 0 34px rgba(29,185,84,.85); }
+    .sp-row { overflow-x: auto; scrollbar-width: none; padding: 3px 2px; margin: -3px -2px; }
+    .sp-row::-webkit-scrollbar { display: none; }
+    .sp-row .station-btn { flex: 0 0 auto; overflow: visible; }
+    .sp-lists { display: contents; }
+    .station-btn.sp-liked { border-color: rgba(29,185,84,.6); color: #86efac; }
+    .station-btn.sp-dev { margin-left: auto; color: var(--muted); }
+    .station-btn.sp-on { background: #1db954; color: #04120a; border-color: #1db954; box-shadow: 0 0 14px rgba(29,185,84,.4); }
+    .sp-msg { color: #fbbf24; font-size: clamp(11px, 0.85vw, 13px); font-weight: 650; min-height: 1.2em; }
+    .sp-setup { display: flex; flex-direction: column; gap: 10px; margin: auto 0; font-size: clamp(12px, 0.95vw, 15px); color: #e2e8f0; }
+    .sp-setup h3 { margin: 0; font-size: clamp(16px, 1.4vw, 22px); }
+    .sp-setup ol { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; color: #cbd5e1; }
+    .sp-setup code { background: rgba(255,255,255,.08); padding: 1px 6px; border-radius: 6px; color: #86efac; user-select: all; }
+    .sp-setup .sp-form { display: flex; gap: 8px; flex-wrap: wrap; }
+    .sp-setup input { flex: 1; min-width: 200px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(0,0,0,.35); color: #fff; font: inherit; }
+    .sp-big { padding: 10px 20px; border-radius: 999px; border: none; background: #1db954; color: #04120a; font-weight: 800; font-size: clamp(13px, 1vw, 16px); cursor: pointer; }
+    .sp-big:focus, .sp-big:hover { outline: 2px solid #fff; outline-offset: 2px; }
+    @media (min-aspect-ratio: 1/1) and (max-width: 1200px) { #sp-shuffle { display: none; } }
+    @media (max-aspect-ratio: 1/1) {
+      .sp-player { grid-template-columns: auto minmax(0, 1fr); }
+      .sp-ctrls { grid-column: 1 / -1; justify-content: center; }
+      .radio-head-right { gap: 5px; }
+    }
+
     /* Kõik jaamad ühel real: nupud jagavad rea laiuse, kitsamal ekraanil väiksem vahe ja polsterdus */
     .radio-stations { position: relative; z-index: 2; display: flex; align-items: center; gap: clamp(3px, 0.35vw, 8px); flex-wrap: nowrap; }
     .station-btn { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
@@ -1143,10 +1206,48 @@
         <canvas id="radio-visualizer" class="radio-bg-canvas" aria-hidden="true"></canvas>
 
         <div class="card-head">
-          <span class="label">Raadio & Striimid</span>
-          <div class="live-indicator">
-            <span class="live-dot"></span>
-            <span id="live-badge-text">OOTEL</span>
+          <span class="label" id="radio-card-label">Raadio & Striimid</span>
+          <div class="radio-head-right">
+            <div class="mode-tabs">
+              <button class="src-tab active" data-src="radio" id="tab-src-radio">Raadio</button>
+              <button class="src-tab" data-src="spotify" id="tab-src-spotify"><svg class="sp-logo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor" opacity=".18"/><path d="M6.5 9.3c3.8-1.1 8-.8 11.3 1M7.2 12.3c3-.8 6.4-.5 9.1.9M7.9 15.2c2.4-.6 4.9-.4 7 .7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Spotify</button>
+            </div>
+            <div class="live-indicator radio-live">
+              <span class="live-dot"></span>
+              <span id="live-badge-text">OOTEL</span>
+            </div>
+            <div class="live-indicator sp-live" id="sp-live">
+              <span class="live-dot"></span>
+              <span id="sp-live-text">OOTEL</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Spotify vahekaart: juhib kasutaja Spotify äppi (Shield / telefon / arvuti) -->
+        <div class="sp-pane" id="sp-pane">
+          <div class="sp-bg" id="sp-bg"></div>
+          <div class="sp-setup" id="sp-setup" hidden></div>
+          <div class="sp-main" id="sp-main" hidden>
+            <div class="sp-player">
+              <div class="sp-cover-wrap"><img class="sp-cover" id="sp-cover" alt=""><svg class="sp-cover-ph" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+              <div class="sp-info">
+                <div class="sp-title" id="sp-title">Spotify</div>
+                <div class="sp-artist" id="sp-artist">Laen…</div>
+                <div class="sp-prog"><span id="sp-t0">0:00</span><div class="sp-bar"><i id="sp-bar"></i></div><span id="sp-t1">0:00</span></div>
+              </div>
+              <div class="sp-ctrls">
+                <button class="sp-btn" id="sp-like" title="Meeldib"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg></button>
+                <button class="sp-btn" id="sp-prev" title="Eelmine"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
+                <button class="play sp-play" id="sp-play" aria-label="Mängi / paus"><svg viewBox="0 0 24 24" id="sp-play-icon"><path d="M8 5.14v14l11-7-11-7z"/></svg></button>
+                <button class="sp-btn" id="sp-next" title="Järgmine"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></svg></button>
+                <button class="sp-btn" id="sp-shuffle" title="Juhuslik järjekord"><svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+              </div>
+            </div>
+            <div class="radio-stations sp-row" id="sp-row">
+              <button class="station-btn sp-liked" id="sp-liked">♥ Meeldivad lood</button>
+              <span id="sp-lists" class="sp-lists"></span>
+              <button class="station-btn sp-dev" id="sp-dev" title="Vali, millises seadmes Spotify mängib">Seade: –</button>
+            </div>
           </div>
         </div>
 
@@ -1203,6 +1304,17 @@
         <div class="globe-controls"><button class="globe-btn btn-ico" id="online-close" data-icon="x" style="border-color:rgba(244,63,94,0.5);color:#fda4af;">Sulge</button></div>
       </div>
       <div class="on-list" id="online-list"></div>
+    </div>
+  </div>
+
+  <div class="globe-modal-backdrop" id="sp-dev-modal" role="dialog" aria-modal="true" aria-label="Spotify seade">
+    <div class="globe-modal-card dim-card">
+      <div class="globe-modal-head">
+        <div class="globe-title-box"><h3 class="btn-ico" data-icon="music">Kus Spotify mängib?</h3><p>Seade ilmub siia, kui selles on Spotify äpp lahti (Shieldis, telefonis või arvutis).</p></div>
+        <div class="globe-controls"><button class="globe-btn btn-ico" id="sp-dev-close" data-icon="x" style="border-color:rgba(244,63,94,0.5);color:#fda4af;">Sulge</button></div>
+      </div>
+      <div class="on-list" id="sp-dev-list"></div>
+      <div class="globe-modal-foot"><span>Spotify konto on ühendatud</span><button class="globe-btn" id="sp-logout">Logi Spotifyst välja</button></div>
     </div>
   </div>
 
@@ -3575,6 +3687,183 @@
       if (history.state && history.state.page === 'sport') history.back();
       else hideSport(true);
     };
+
+
+    // --- SPOTIFY VAHEKAART (raadioplokis) ---
+    // Muusika mängib kasutaja Spotify äpis (Shield/telefon/arvuti); siin on näidik ja pult.
+    // Server: /api/radio?sp=... (api/_spotify.js). Sisselogimine ühe korra, kehtib kõigis seadmetes.
+    let spSrc = 'radio', spState = null, spStatus = null, spTimer = null, spTick = null, spLists = null, spLastUri = '', spBusy = false;
+    try { spSrc = localStorage.getItem('koduvaade_src') === 'spotify' ? 'spotify' : 'radio'; } catch (e) {}
+    const spFmt = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+    const spEsc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    async function spApi(q) {
+      const r = await fetch(`/api/radio?sp=${q}`, { cache: 'no-store' });
+      return r.json().catch(() => ({}));
+    }
+    function setSrc(src, save = true) {
+      spSrc = src;
+      document.querySelectorAll('.src-tab').forEach(b => b.classList.toggle('active', b.dataset.src === src));
+      radioCard.classList.toggle('src-spotify', src === 'spotify');
+      $('radio-card-label').textContent = src === 'spotify' ? 'Spotify' : 'Raadio & Striimid';
+      if (save) try { localStorage.setItem('koduvaade_src', src); } catch (e) {}
+      spSchedule(true);
+    }
+    document.querySelectorAll('.src-tab').forEach(b => b.addEventListener('click', () => setSrc(b.dataset.src)));
+
+    function spShowSetup(html) {
+      $('sp-main').hidden = true; $('sp-setup').hidden = false; $('sp-setup').innerHTML = html;
+      $('sp-bg').classList.remove('on'); $('sp-live').classList.remove('on'); $('sp-live-text').textContent = 'ÜHENDAMATA';
+    }
+    function spRenderSetup() {
+      if (!spStatus) return;
+      if (!spStatus.configured) {
+        spShowSetup(`<h3>Ühenda oma Spotify (ühekordne, ~5 min)</h3>
+          <ol>
+            <li>Ava arvutis <code>developer.spotify.com/dashboard</code>, logi sisse ja vajuta <b>Create app</b>.</li>
+            <li>Nimi: <code>Koduvaade</code> · Redirect URI: <code>${spEsc(spStatus.redirect || 'https://tv-riiel.vercel.app/api/radio')}</code> · märgi <b>Web API</b> · Save.</li>
+            <li>Kopeeri äpi lehelt <b>Client ID</b> ja kleebi siia:</li>
+          </ol>
+          <div class="sp-form"><input id="sp-cid" placeholder="Client ID (32 märki)" autocomplete="off" spellcheck="false"><button class="sp-big" id="sp-cid-save">Salvesta</button></div>
+          <div class="sp-msg" id="sp-msg">${spStatus.kv === false ? 'Serveri mälu (Upstash) pole seadistatud' : ''}</div>`);
+        $('sp-cid-save').addEventListener('click', async () => {
+          const v = $('sp-cid').value.trim();
+          const j = await spApi('setup&cid=' + encodeURIComponent(v));
+          if (j.ok) { spStatus = null; spRefresh(); } else $('sp-msg').textContent = j.error || 'Ei õnnestunud';
+        });
+      } else {
+        spShowSetup(`<h3>Logi Spotifysse</h3>
+          <div>Sisselogimine on ühekordne ja kehtib kõigis seadmetes (teler, telefon, arvuti). Teleris on mugavam seda teha arvutist või telefonist.</div>
+          <div class="sp-form"><button class="sp-big" id="sp-login">Logi Spotifysse</button></div>
+          <div class="sp-msg" id="sp-msg"></div>`);
+        $('sp-login').addEventListener('click', () => { location.href = '/api/radio?sp=login'; });
+      }
+    }
+
+    function spRender() {
+      const st = spState;
+      if (!st || st.loggedIn === false) return;
+      $('sp-setup').hidden = true; $('sp-main').hidden = false;
+      const t = st.track;
+      $('sp-title').textContent = t ? t.name : 'Spotify ei mängi praegu';
+      $('sp-artist').textContent = t ? [t.artists, t.album].filter(Boolean).join(' · ') : 'Vajuta ▶ või vali allpool „Meeldivad lood"';
+      if (t && t.image && t.uri !== spLastUri) {
+        $('sp-cover').classList.remove('on');
+        $('sp-cover').onload = () => $('sp-cover').classList.add('on');
+        $('sp-cover').src = t.image;
+        $('sp-bg').style.backgroundImage = `url("${t.image}")`;
+      }
+      if (!t) { $('sp-cover').classList.remove('on'); $('sp-cover').removeAttribute('src'); }
+      $('sp-bg').classList.toggle('on', !!(t && t.image));
+      spLastUri = t ? t.uri : '';
+      $('sp-play-icon').innerHTML = st.playing ? '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>' : '<path d="M8 5.14v14l11-7-11-7z"/>';
+      $('sp-like').classList.toggle('on', !!(t && t.liked));
+      $('sp-shuffle').classList.toggle('on', !!st.shuffle);
+      $('sp-live').classList.toggle('on', !!st.playing);
+      $('sp-live-text').textContent = st.playing ? `MÄNGIB${st.device ? ' · ' + st.device.name.toUpperCase() : ''}` : (st.device ? 'PAUSIL' : 'OOTEL');
+      $('sp-dev').textContent = `Seade: ${st.device ? st.device.name : (st.devices && st.devices.length ? 'vali' : 'pole')}`;
+      $('sp-liked').classList.toggle('sp-on', !!(st.context && /:collection$/.test(st.context.uri)));
+      document.querySelectorAll('#sp-lists .station-btn').forEach(b => b.classList.toggle('sp-on', !!(st.context && st.context.uri === b.dataset.uri)));
+      spProgress();
+    }
+    function spProgress() {
+      const st = spState, t = st && st.track;
+      if (!t) { $('sp-bar').style.width = '0'; $('sp-t0').textContent = '0:00'; $('sp-t1').textContent = '0:00'; return; }
+      const pos = Math.min(t.duration, st.progress + (st.playing ? Date.now() - st.at : 0));
+      $('sp-bar').style.width = (t.duration ? pos / t.duration * 100 : 0) + '%';
+      $('sp-t0').textContent = spFmt(pos); $('sp-t1').textContent = spFmt(t.duration);
+      // Lugu sai läbi: küsi kohe uus
+      if (st.playing && t.duration && pos >= t.duration - 300 && !spBusy) { spBusy = true; setTimeout(() => { spBusy = false; spRefresh(); }, 1200); }
+    }
+    async function spLoadLists() {
+      if (spLists) return;
+      try {
+        const j = await spApi('playlists');
+        spLists = (j.playlists || []).slice(0, 12);
+        $('sp-lists').innerHTML = spLists.map(p => `<button class="station-btn" data-uri="${spEsc(p.uri)}" title="${spEsc(p.name)}">${spEsc(p.name)}</button>`).join('');
+      } catch (e) {}
+    }
+    async function spRefresh() {
+      try {
+        if (!spStatus) spStatus = await spApi('status');
+        if (!spStatus.loggedIn) { spRenderSetup(); return; }
+        const j = await spApi('state');
+        if (j.loggedIn === false) { spStatus = null; spState = null; spStatus = await spApi('status'); spRenderSetup(); return; }
+        if (j.error) { $('sp-artist').textContent = 'Spotify ei vasta: ' + j.error; return; }
+        j.at = Date.now();
+        spState = j;
+        spRender();
+        spLoadLists();
+      } catch (e) {}
+    }
+    function spSchedule(now) {
+      clearTimeout(spTimer);
+      if (spSrc !== 'spotify') { clearInterval(spTick); spTick = null; return; }
+      if (now) spRefresh();
+      if (!spTick) spTick = setInterval(() => { if (spState && spState.playing) spProgress(); }, 1000);
+      spTimer = setTimeout(() => spSchedule(true), document.hidden ? 60000 : 5000);
+    }
+    async function spCmd(cmd, extra = '') {
+      // Spotify ja raadio korraga ei mängi
+      if (['play', 'liked', 'ctx', 'transfer'].includes(cmd) && !radio.paused) radio.pause();
+      if (spState) {   // kohe nähtav vastus nupule, päris olek tuleb serverist järele
+        if (cmd === 'play') spState.playing = true;
+        if (cmd === 'pause') spState.playing = false;
+        if ((cmd === 'like' || cmd === 'unlike') && spState.track) spState.track.liked = cmd === 'like';
+        if (cmd === 'shuffle') spState.shuffle = !spState.shuffle;
+        spRender();
+      }
+      const j = await spApi(cmd + extra);
+      if (j.error === 'no_device') {
+        $('sp-artist').textContent = 'Ühtegi seadet ei leitud: ava Spotify äpp telekas, telefonis või arvutis';
+        openSpDevices();
+        return;
+      }
+      if (j.error) $('sp-artist').textContent = 'Spotify: ' + j.error;
+      setTimeout(spRefresh, ['next', 'prev', 'liked', 'ctx', 'transfer'].includes(cmd) ? 700 : 400);
+    }
+    $('sp-play').addEventListener('click', () => spCmd(spState && spState.playing ? 'pause' : 'play'));
+    $('sp-next').addEventListener('click', () => spCmd('next'));
+    $('sp-prev').addEventListener('click', () => spCmd('prev'));
+    $('sp-shuffle').addEventListener('click', () => spCmd('shuffle', '&on=' + (spState && spState.shuffle ? '0' : '1')));
+    $('sp-like').addEventListener('click', () => { const t = spState && spState.track; if (t) spCmd(t.liked ? 'unlike' : 'like', '&uri=' + encodeURIComponent(t.uri)); });
+    $('sp-liked').addEventListener('click', () => spCmd('liked'));
+    $('sp-lists').addEventListener('click', e => { const b = e.target.closest('[data-uri]'); if (b) spCmd('ctx', '&uri=' + encodeURIComponent(b.dataset.uri)); });
+
+    // Seadme valik
+    async function openSpDevices() {
+      $('sp-dev-modal').classList.add('open');
+      $('sp-dev-list').innerHTML = '<div class="on-empty">Otsin seadmeid…</div>';
+      const j = await spApi('devices');
+      const list = j.devices || [];
+      const ICON = { TV: '📺', Smartphone: '📱', Computer: '💻', Speaker: '🔊', CastVideo: '📺', CastAudio: '🔊', Tablet: '📱' };
+      $('sp-dev-list').innerHTML = list.length ? list.map(d => `<button class="on-row${d.active ? ' me' : ''}" data-dev="${spEsc(d.id)}" style="text-align:left;color:inherit;font:inherit;cursor:pointer"><span style="font-size:22px">${ICON[d.type] || '🎵'}</span><div class="on-main"><div><b>${spEsc(d.name)}</b>${d.active ? ' <span class="on-me" style="background:#1db954;color:#04120a">Mängib siin</span>' : ''}</div><small>${spEsc(d.type)}${d.volume != null ? ' · helitugevus ' + d.volume + '%' : ''}</small></div><span class="on-time">${d.active ? '' : 'Vali'}</span></button>`).join('')
+        : '<div class="on-empty">Ühtegi seadet ei leitud. Ava Spotify äpp Shieldis, telefonis või arvutis (samas kontos) ja vajuta uuesti „Seade".</div>';
+      setTimeout(() => { const b = $('sp-dev-list').querySelector('button') || $('sp-dev-close'); b.focus({ preventScroll: true }); }, 30);
+    }
+    const closeSpDevices = () => { $('sp-dev-modal').classList.remove('open'); if (document.documentElement.classList.contains('kbd-nav')) $('sp-dev').focus({ preventScroll: true }); };
+    $('sp-dev').addEventListener('click', openSpDevices);
+    $('sp-dev-close').addEventListener('click', closeSpDevices);
+    $('sp-dev-modal').addEventListener('click', e => {
+      if (e.target === $('sp-dev-modal')) return closeSpDevices();
+      const b = e.target.closest('[data-dev]');
+      if (b) { closeSpDevices(); spCmd('transfer', '&dev=' + encodeURIComponent(b.dataset.dev)); }
+    });
+    $('sp-logout').addEventListener('click', async () => { await spApi('logout'); closeSpDevices(); spStatus = null; spState = null; spLists = null; spRefresh(); });
+    document.addEventListener('keydown', e => { if ($('sp-dev-modal').classList.contains('open') && (e.key === 'Escape' || e.key === 'Backspace')) { e.preventDefault(); closeSpDevices(); } });
+    // Raadio käivitamisel pane Spotify pausile
+    radio.addEventListener('play', () => { if (spState && spState.playing) spCmd('pause'); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && spSrc === 'spotify') spSchedule(true); });
+
+    // Tagasi Spotify sisselogimiselt (?spotify=ok)
+    (() => {
+      const m = location.search.match(/[?&]spotify=([^&]+)/);
+      if (m) {
+        history.replaceState(history.state, '', location.pathname);
+        spSrc = 'spotify';
+        if (decodeURIComponent(m[1]) !== 'ok') setTimeout(() => { const el = $('sp-msg'); if (el) el.textContent = 'Sisselogimine ei õnnestunud: ' + decodeURIComponent(m[1]); }, 1500);
+      }
+    })();
+    setSrc(spSrc, false);
 
     // Androidi rakendus (Shield/telefon): anna teada, kas raadio mängib, et see jätkuks korralikult taustal
     // (rakendus hoiab siis lehe ärkvel ja näitab teatist/meediapaneeli koos jaama ja looga)

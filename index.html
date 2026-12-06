@@ -623,17 +623,19 @@
 
     .radio-body { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 1.5vw; margin: auto 0; padding: 1vh 0; }
     .radio-title-wrap { min-width: 0; flex: 1; }
-    /* Jaama logo (nagu Spotify kaanepilt); kui loo kaanepilt on teada, näidatakse seda ja logo jääb nurka */
-    .rd-tile { position: relative; flex: none; width: clamp(64px, 8.2vw, 150px); aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.12), rgba(255,255,255,.03)); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
-    .rd-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .5s; }
-    .rd-tile .rd-logo.pad { inset: 14%; width: 72%; height: 72%; object-fit: contain; }
-    .rd-tile .rd-art { opacity: 0; }
+    /* Jaamade ikoonid: oma kujundus, kõik ühes stiilis (läbipaistev taust, värviline rõngas + joonikoon).
+       Kui loo kaanepilt on teada, näidatakse seda ja jaama ikoon jääb väikeselt nurka. */
+    .rd-tile { position: relative; flex: none; width: clamp(64px, 8.2vw, 150px); aspect-ratio: 1; border-radius: 12px; }
+    .rd-tile .rd-logo { position: absolute; inset: 4%; transition: opacity .5s, transform .5s; }
+    .rd-tile svg { width: 100%; height: 100%; display: block; overflow: visible; }
+    .rd-tile .rd-logo svg { filter: drop-shadow(0 0 10px var(--rd-glow, rgba(255,255,255,.25))); }
+    .playing .rd-tile .rd-logo { animation: rdPulse 2.4s ease-in-out infinite; }
+    @keyframes rdPulse { 50% { transform: scale(1.04); } }
+    .rd-tile .rd-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 12px; opacity: 0; transition: opacity .5s; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
     .rd-tile.has-art .rd-art { opacity: 1; }
-    .rd-tile.has-art .rd-logo, .rd-tile.has-art .rd-badge { opacity: 0; }
-    .rd-tile .rd-mini { inset: auto 6px 6px auto; width: 26%; height: 26%; border-radius: 6px; object-fit: contain; background: rgba(0,0,0,.55); padding: 2px; opacity: 0; }
+    .rd-tile.has-art .rd-logo { opacity: 0; }
+    .rd-tile .rd-mini { position: absolute; right: 6px; bottom: 6px; width: 28%; height: 28%; border-radius: 50%; background: rgba(0,0,0,.6); padding: 3%; opacity: 0; transition: opacity .5s; }
     .rd-tile.has-art .rd-mini { opacity: 1; }
-    .rd-badge { position: absolute; left: 0; right: 0; bottom: 8%; text-align: center; font-weight: 850; letter-spacing: .08em; font-size: clamp(8px, 0.8vw, 13px); color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.8); transition: opacity .5s; }
-    .rd-badge:empty { display: none; }
     .radio-name { font-size: clamp(26px, 2.8vw, 44px); font-weight: 850; letter-spacing: -0.04em; margin: 0; color: #fff; line-height: 1.05; text-shadow: 0 4px 20px rgba(0, 0, 0, 0.65); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .now-playing-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; min-width: 0; }
     .music-note { color: var(--cyan); font-size: clamp(13px, 1.05vw, 17px); flex-shrink: 0; }
@@ -1297,10 +1299,9 @@
 
         <div class="radio-body">
           <div class="rd-tile" id="rd-tile">
-            <img class="rd-logo" id="rd-logo" alt="">
+            <div class="rd-logo" id="rd-logo" aria-hidden="true"></div>
             <img class="rd-art" id="rd-art" alt="">
-            <img class="rd-mini" id="rd-mini" alt="">
-            <span class="rd-badge" id="rd-badge"></span>
+            <div class="rd-mini" id="rd-mini" aria-hidden="true"></div>
           </div>
           <div class="radio-title-wrap">
             <h2 id="current-station-name" class="radio-name">SKY PLUS</h2>
@@ -3018,20 +3019,39 @@
       return /^sunshinelive/.test(t) || /^slamwkndm[i]?x/.test(t) || t === norm(currentStationName);
     }
 
-    // Jaamade logod (failid radio/logos/; logod jaamade endi kodulehtedelt)
-    const STATION_LOGO = {
-      'SKY PLUS': ['skyplus.png'], 'SUNSHINE LIVE': ['sunshine.png', '', true], 'SLAM! WKNDMX': ['wkndmx.png'],
-      'Q-DANCE RADIO': ['qdance.png', '', true], 'SUNSHINE HARDSTYLE': ['sunshine-hardstyle.png'],
-      'SUNSHINE HARDCORE': ['sunshine.png', 'HARDCORE', true], 'SUNSHINE LIVE DNB': ['sunshine.png', 'DRUM & BASS', true]
+    // Jaamade ikoonid: meie oma kujundus (mitte jaamade kaubamärgid), kõik ühes stiilis:
+    // värviline gradientrõngas + sees joonikoon nagu muudel koduvaate ikoonidel.
+    const RD_ICONS = {
+      sky: '<path d="M7 18h9.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 5.6 9.6 4.3 4.3 0 0 0 7 18z"/><path d="M18.5 2.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/>',
+      sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/>',
+      vinyl: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M7.2 8.2a6.3 6.3 0 0 1 3.3-2.1M16.8 15.8a6.3 6.3 0 0 1-3.3 2.1"/>',
+      speaker: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><circle cx="12" cy="14.5" r="3.6"/><circle cx="12" cy="7.2" r="1.3"/>',
+      bolt: '<path d="M13.5 2 4.5 13.5h6.5l-1 8.5 9-11.5h-6.5z"/>',
+      flame: '<path d="M12 22c4.1 0 7-2.8 7-7 0-3.3-2-5.9-3.6-7.4.1 2.1-1 3.6-2.5 3.9C13.1 8.6 12 5 9.4 2.5 9.8 6.1 5 8.7 5 15c0 4.2 2.9 7 7 7z"/><path d="M12 22c-1.7 0-3-1.3-3-3.2 0-2.1 1.6-3.1 3-4.9 1.4 1.8 3 2.8 3 4.9 0 1.9-1.3 3.2-3 3.2z"/>',
+      wave: '<path d="M3 12h1.5M7 8.5v7M10.5 5v14M14 8v8M17.5 6v12M21 10.5v3"/>'
     };
+    const STATION_LOGO = {   // ikoon, gradient (algus, lõpp)
+      'SKY PLUS': ['sky', '#22d3ee', '#3b82f6'],
+      'SUNSHINE LIVE': ['sun', '#fde047', '#f97316'],
+      'SLAM! WKNDMX': ['vinyl', '#ec4899', '#38bdf8'],
+      'Q-DANCE RADIO': ['speaker', '#fbbf24', '#ea580c'],
+      'SUNSHINE HARDSTYLE': ['bolt', '#f43f5e', '#a855f7'],
+      'SUNSHINE HARDCORE': ['flame', '#fb923c', '#dc2626'],
+      'SUNSHINE LIVE DNB': ['wave', '#34d399', '#06b6d4']
+    };
+    let rdSvgN = 0;
+    function stationSvg(name) {
+      const [icon, c1, c2] = STATION_LOGO[name] || ['wave', '#a78bfa', '#ec4899'];
+      const id = 'rdg' + (++rdSvgN);
+      return `<svg viewBox="0 0 48 48"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
+        <circle cx="24" cy="24" r="20.5" fill="none" stroke="url(#${id})" stroke-width="4.5"/>
+        <g transform="translate(11.5 11.5) scale(1.04)" fill="none" stroke="url(#${id})" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${RD_ICONS[icon]}</g></svg>`;
+    }
     function setStationLogo(name) {
-      const [file, badge, pad] = STATION_LOGO[name] || ['', '', false];
-      const tile = $('rd-tile');
-      tile.style.display = file ? '' : 'none';
-      if (!file) return;
-      $('rd-logo').src = $('rd-mini').src = '/radio/logos/' + file;
-      $('rd-logo').classList.toggle('pad', !!pad);
-      $('rd-badge').textContent = badge || '';
+      const [, c1] = STATION_LOGO[name] || [, '#a78bfa'];
+      $('rd-logo').innerHTML = stationSvg(name);
+      $('rd-mini').innerHTML = stationSvg(name);
+      $('rd-tile').style.setProperty('--rd-glow', c1 + '66');
       setRadioArt('');
     }
     function setRadioArt(url) {

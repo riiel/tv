@@ -3684,7 +3684,9 @@
   // ESTLAT kanalid: „Mis siin käib?” – märgitud mäng jääb ainult sellele kanalile (kõigis seadmetes, serveris)
   function pickHtml(c, p) {
     const x = c && xPick[c.id]; if (!x || !x.n || !p) return '';
-    const gs = x.g.filter(g => g[0] < p[1] && g[1] > p[0]);
+    // praegune saade: ka mängud, mis algavad kuni 75 min pärast (soojendus on juba pildil); muidu selle saate ajal käivad
+    const now = Date.now(), live = p[0] <= now && now < p[1];
+    const gs = x.g.filter(g => live ? (g[0] - 75 * 6e4 <= now && now < g[1]) : (g[0] < p[1] && g[1] > p[0]));
     if (!gs.length) return '';
     const nm = (t) => esc(String(t).replace(/ \(\d+:\d+\)$/, ''));
     if (gs.length === 1 && gs[0][4]) return `<div class="xpk"><span>✓ Märgitud selle kanali mänguks</span><button class="un" data-xpk="${esc(gs[0][3])}" data-xn="0" data-xe="${gs[0][1]}">Tühista</button></div>`;

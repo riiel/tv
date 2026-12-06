@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import { kv, kvCmd } from './_kv.js';
 
 const REDIRECT = 'https://tv-riiel.vercel.app/api/radio';
-const SCOPES = 'user-read-playback-state user-modify-playback-state user-read-currently-playing user-library-read user-library-modify playlist-read-private playlist-read-collaborative';
+const SCOPES = 'streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state user-read-currently-playing user-library-read user-library-modify playlist-read-private playlist-read-collaborative';
 const API = 'https://api.spotify.com/v1';
 
 let mem = { cid: null, auth: null, uid: null, liked: {} };
@@ -51,7 +51,7 @@ async function accessToken() {
   const cid = await getCid();
   try {
     const j = await tokenRequest({ grant_type: 'refresh_token', refresh_token: a.refresh, client_id: cid });
-    const next = { refresh: j.refresh_token || a.refresh, access: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
+    const next = { refresh: j.refresh_token || a.refresh, access: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000, scope: j.scope || a.scope || '' };
     await saveAuth(next);
     return next.access;
   } catch (e) {
@@ -153,7 +153,7 @@ export async function spotifyHandler(req, res) {
       await kvCmd(['DEL', 'spotify:pkce:' + q.state]);
       const cid = await getCid();
       const j = await tokenRequest({ grant_type: 'authorization_code', code: q.code, redirect_uri: REDIRECT, client_id: cid, code_verifier: verifier });
-      await saveAuth({ refresh: j.refresh_token, access: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 });
+      await saveAuth({ refresh: j.refresh_token, access: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000, scope: j.scope || '' });
       mem.uid = null; mem.liked = {};
       return back('ok');
     }
@@ -161,7 +161,7 @@ export async function spotifyHandler(req, res) {
     const a = q.sp;
     if (a === 'status') {
       const cid = await getCid(), auth = await getAuth();
-      return send(200, { configured: !!cid, loggedIn: !!(auth && auth.refresh), redirect: REDIRECT, kv: !!kv() });
+      return send(200, { configured: !!cid, loggedIn: !!(auth && auth.refresh), streaming: !!(auth && /\bstreaming\b/.test(auth.scope || '')), redirect: REDIRECT, kv: !!kv() });
     }
     if (a === 'setup') {
       const cid = String(q.cid || '').trim();
@@ -190,6 +190,8 @@ export async function spotifyHandler(req, res) {
     if (!auth || !auth.refresh) return send(200, { loggedIn: false, configured: !!(await getCid()) });
 
     if (a === 'state') return send(200, await state(!!q.dev));
+    // Arvuti brauseris mängimiseks (Spotify Web Playback SDK) on vaja lühiajalist tokenit
+    if (a === 'token') { const t = await accessToken(); const au = await getAuth(); return send(200, { token: t, exp: au && au.exp }); }
     if (a === 'devices') return send(200, { devices: await devices() });
     if (a === 'playlists') {
       const j = await sp('GET', '/me/playlists?limit=30');

@@ -685,12 +685,15 @@
     .play.sp-play { width: clamp(42px, 4.6vw, 72px); height: clamp(42px, 4.6vw, 72px); border-color: #1db954; color: #1db954; background: radial-gradient(circle at 30% 30%, rgba(29,185,84,.4), rgba(15,20,41,.85)); box-shadow: 0 0 24px rgba(29,185,84,.5), inset 0 0 14px rgba(29,185,84,.3); }
     .play.sp-play svg { filter: drop-shadow(0 0 6px #1db954); }
     .play.sp-play:hover, .play.sp-play:focus { box-shadow: 0 0 34px rgba(29,185,84,.85); }
-    .sp-row { overflow-x: auto; scrollbar-width: none; padding: 3px 2px; margin: -3px -2px; }
-    .sp-row::-webkit-scrollbar { display: none; }
+    /* Alumine rida: meeldivad lood + esitusloendid (külili keritav), seadme nupp alati paremal näha */
+    .sp-row { position: relative; z-index: 2; display: flex; align-items: center; gap: clamp(3px, 0.35vw, 8px); }
+    .sp-scroll { flex: 1; min-width: 0; display: flex; align-items: center; gap: clamp(3px, 0.35vw, 8px); overflow-x: auto; scrollbar-width: none; padding: 3px 2px; margin: -3px -2px;
+      -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+    .sp-scroll::-webkit-scrollbar { display: none; }
     .sp-row .station-btn { flex: 0 0 auto; overflow: visible; }
     .sp-lists { display: contents; }
     .station-btn.sp-liked { border-color: rgba(29,185,84,.6); color: #86efac; }
-    .station-btn.sp-dev { margin-left: auto; color: var(--muted); }
+    .station-btn.sp-dev { flex: none; color: var(--muted); max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
     .station-btn.sp-on { background: #1db954; color: #04120a; border-color: #1db954; box-shadow: 0 0 14px rgba(29,185,84,.4); }
     .sp-msg { color: #fbbf24; font-size: clamp(11px, 0.85vw, 13px); font-weight: 650; min-height: 1.2em; }
     .sp-setup { display: flex; flex-direction: column; gap: 10px; margin: auto 0; font-size: clamp(12px, 0.95vw, 15px); color: #e2e8f0; }
@@ -1243,9 +1246,11 @@
                 <button class="sp-btn" id="sp-shuffle" title="Juhuslik järjekord"><svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
               </div>
             </div>
-            <div class="radio-stations sp-row" id="sp-row">
-              <button class="station-btn sp-liked" id="sp-liked">♥ Meeldivad lood</button>
-              <span id="sp-lists" class="sp-lists"></span>
+            <div class="sp-row" id="sp-row">
+              <div class="sp-scroll">
+                <button class="station-btn sp-liked" id="sp-liked">♥ Meeldivad lood</button>
+                <span id="sp-lists" class="sp-lists"></span>
+              </div>
               <button class="station-btn sp-dev" id="sp-dev" title="Vali, millises seadmes Spotify mängib">Seade: –</button>
             </div>
           </div>
@@ -3793,6 +3798,7 @@
         spState = j;
         spRender();
         spLoadLists();
+        spInitLocal();
       } catch (e) {}
     }
     function spSchedule(now) {
@@ -3803,6 +3809,12 @@
       spTimer = setTimeout(() => spSchedule(true), document.hidden ? 60000 : 5000);
     }
     async function spCmd(cmd, extra = '') {
+      // Arvutis: kui ükski seade parasjagu ei mängi, mängi selles arvutis (mitte telekas)
+      if (['play', 'liked', 'ctx'].includes(cmd) && spLocalId && !/&dev=/.test(extra) && !(spState && spState.playing)) {
+        extra += '&dev=' + encodeURIComponent(spLocalId);
+        // Paus oli teises seadmes (nt Shield): too sama lugu samast kohast siia
+        if (cmd === 'play') cmd = spState && spState.track ? (spState.device && spState.device.id !== spLocalId ? 'transfer' : 'play') : 'liked';
+      }
       // Spotify ja raadio korraga ei mängi
       if (['play', 'liked', 'ctx', 'transfer'].includes(cmd) && !radio.paused) radio.pause();
       if (spState) {   // kohe nähtav vastus nupule, päris olek tuleb serverist järele
@@ -3829,15 +3841,52 @@
     $('sp-liked').addEventListener('click', () => spCmd('liked'));
     $('sp-lists').addEventListener('click', e => { const b = e.target.closest('[data-uri]'); if (b) spCmd('ctx', '&uri=' + encodeURIComponent(b.dataset.uri)); });
 
+    // --- See arvuti kui Spotify mängija (Spotify Web Playback SDK, ainult arvuti brauseris) ---
+    // Telekas (Androidi äpp) ja telefonis see ei tööta: seal mängib Spotify äpp.
+    const spCanLocal = !window.KoduvaadeApp && !/Android|iPhone|iPad|Mobile|SmartTV|SHIELD/i.test(navigator.userAgent);
+    let spLocal = null, spLocalId = '', spSdkLoading = false;
+    function spLocalName() {
+      const ua = navigator.userAgent;
+      return 'Koduvaade · ' + (/Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'arvuti');
+    }
+    function spInitLocal() {
+      if (!spCanLocal || spLocal || spSdkLoading || !spStatus || !spStatus.streaming) return;
+      spSdkLoading = true;
+      window.onSpotifyWebPlaybackSDKReady = () => {
+        spLocal = new Spotify.Player({
+          name: spLocalName(),
+          volume: 0.8,
+          getOAuthToken: cb => spApi('token').then(j => j.token && cb(j.token)).catch(() => {})
+        });
+        spLocal.addListener('ready', ({ device_id }) => { spLocalId = device_id; spRefresh(); });
+        spLocal.addListener('not_ready', () => { spLocalId = ''; });
+        spLocal.addListener('player_state_changed', () => setTimeout(spRefresh, 300));
+        spLocal.addListener('initialization_error', e => { spLocal = null; console.log('Spotify SDK', e.message); });
+        spLocal.addListener('account_error', e => console.log('Spotify konto', e.message));
+        spLocal.connect();
+      };
+      const sc = document.createElement('script');
+      sc.src = 'https://sdk.scdn.co/spotify-player.js';
+      document.head.appendChild(sc);
+    }
+    // Brauser lubab heli alles pärast klõpsu: aktiveeri mängija igal Spotify nupuvajutusel
+    $('sp-pane').addEventListener('click', () => { try { spLocal && spLocal.activateElement && spLocal.activateElement(); } catch (e) {} }, true);
+
     // Seadme valik
     async function openSpDevices() {
       $('sp-dev-modal').classList.add('open');
       $('sp-dev-list').innerHTML = '<div class="on-empty">Otsin seadmeid…</div>';
       const j = await spApi('devices');
       const list = j.devices || [];
+      if (spCanLocal && spLocalId && !list.some(d => d.id === spLocalId)) list.unshift({ id: spLocalId, name: spLocalName(), type: 'Computer', active: false });
+      list.forEach(d => { if (d.id === spLocalId) d.name = 'See arvuti (' + d.name + ')'; });
       const ICON = { TV: '📺', Smartphone: '📱', Computer: '💻', Speaker: '🔊', CastVideo: '📺', CastAudio: '🔊', Tablet: '📱' };
       $('sp-dev-list').innerHTML = list.length ? list.map(d => `<button class="on-row${d.active ? ' me' : ''}" data-dev="${spEsc(d.id)}" style="text-align:left;color:inherit;font:inherit;cursor:pointer"><span style="font-size:22px">${ICON[d.type] || '🎵'}</span><div class="on-main"><div><b>${spEsc(d.name)}</b>${d.active ? ' <span class="on-me" style="background:#1db954;color:#04120a">Mängib siin</span>' : ''}</div><small>${spEsc(d.type)}${d.volume != null ? ' · helitugevus ' + d.volume + '%' : ''}</small></div><span class="on-time">${d.active ? '' : 'Vali'}</span></button>`).join('')
         : '<div class="on-empty">Ühtegi seadet ei leitud. Ava Spotify äpp Shieldis, telefonis või arvutis (samas kontos) ja vajuta uuesti „Seade".</div>';
+      if (spCanLocal && spStatus && !spStatus.streaming) {
+        $('sp-dev-list').insertAdjacentHTML('afterbegin', `<div class="on-row" style="grid-template-columns:34px 1fr auto"><span style="font-size:22px">💻</span><div class="on-main"><div><b>Kuula selles arvutis</b></div><small>Selleks tuleb Spotifysse korra uuesti sisse logida (lisaluba „mängi brauseris").</small></div><button class="globe-btn" id="sp-relogin">Logi uuesti</button></div>`);
+        $('sp-relogin').addEventListener('click', () => { location.href = '/api/radio?sp=login'; });
+      }
       setTimeout(() => { const b = $('sp-dev-list').querySelector('button') || $('sp-dev-close'); b.focus({ preventScroll: true }); }, 30);
     }
     const closeSpDevices = () => { $('sp-dev-modal').classList.remove('open'); if (document.documentElement.classList.contains('kbd-nav')) $('sp-dev').focus({ preventScroll: true }); };

@@ -355,6 +355,12 @@
   .lvinfo .ih .zb button{width:40px;height:40px;border-radius:10px;border:1px solid rgba(240,246,252,.18);background:rgba(240,246,252,.05);color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center}
   .lvinfo .ih .zb button:hover{border-color:#58a6ff}
   .lvinfo .ih .zb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2}
+  .lvinfo .xpk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px}
+  .lvinfo .xpk>span{color:var(--muted);font-size:14px}
+  .lvinfo .xpk button{font:inherit;font-size:14px;font-weight:650;padding:7px 14px;border-radius:999px;border:1px solid rgba(240,246,252,.2);background:rgba(240,246,252,.06);color:var(--text);cursor:pointer}
+  .lvinfo .xpk button:hover,.lvinfo .xpk button:focus-visible{border-color:#58a6ff;outline:none}
+  .lvinfo .xpk button.on{border-color:#3fb950;color:#56d364}
+  .lvinfo .xpk button.un{font-weight:500;color:var(--muted)}
   .lvinfo .im{margin:8px 0 10px;color:var(--muted);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 12px}
   .lvinfo .im b{color:var(--accent);font-weight:600}
   .lvinfo p{margin:0;font-size:15px;line-height:1.5;color:#c9d1d9}
@@ -897,7 +903,7 @@
     if (!r.ok) return showEmpty('Playlisti ei saanud kätte (' + (data.error || r.status) + ').');
     channels = data.ch.map((c, i) => ({ name: c[0], logo: c[1], group: c[2], url: c[3], id: c[4], i }));
     extraSt = data.extra || null; renderExtraNote();
-    extraEpg = data.xepg || {}; Object.assign(epg, extraEpg); xLinks = data.xlinks || {};
+    extraEpg = data.xepg || {}; Object.assign(epg, extraEpg); xLinks = data.xlinks || {}; xPick = data.xpick || {};
     if (extraSt && extraSt.some(x => x && x.err)) toast({ small: 'Lisanimekiri (Vercel IPTV_EXTRA_M3U)', title: extraSt.map((x, i) => `${i + 1}. ${x && x.err ? x.err : (x ? x.n : 0) + ' kanalit'}`).join(' · '), ms: 9000 });
     delfiEpg();
     rakuLoad();
@@ -2070,7 +2076,7 @@
     const st = p ? (p[1] <= now ? (p[5] ? 'salvestus – vaata algusest' : 'möödunud') : p[0] <= now ? 'OTSE' : hasRem(c.id, p[0]) ? '🔔 meeldetuletus pandud' : '') : '';
     $('lvInfo').innerHTML = `<div class="ih"><span class="lg">${lvLogo(c)}</span><h2>${esc(p ? p[2] : c.name)}</h2><span class="zb">${pl ? '<button data-stop="1" title="Peata"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>' : ''}<button data-z="-1" title="Eelmine kanal"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><button data-z="1" title="Järgmine kanal"><svg viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></button></span></div>`
       + `<div class="im"><b>${esc(c.name)}</b>${p ? `<span>${esc(dayShort(p[0]))} ${hhmm(p[0])}–${hhmm(p[1])}</span>` : ''}${st ? `<span>${esc(st)}</span>` : ''}${pl ? '<span>▶ mängib</span>' : ''}</div>`
-      + (p && p[3] ? `<p>${esc(p[3])}</p>` : '');
+      + (p && p[3] ? `<p>${esc(p[3])}</p>` : '') + pickHtml(c, p);
   }
   function lvScreen() {
     const c = lvSel, el = $('lvScr');
@@ -2155,6 +2161,7 @@
   $('lvPg').addEventListener('mouseleave', () => { if (lvHover !== -1) { lvHover = -1; lvInfo(); } });
   $('lvInfo').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.xpk) { e.stopPropagation(); b.disabled = true; xpickSet(b.dataset.xpk, +b.dataset.xn, +b.dataset.xe); return; }
     if (b.dataset.stop) { vposSave(); stopPlayer(); playing = null; stage.classList.remove('dock', 'mini'); undock(); renderCh(); return; }
     lvZap(+b.dataset.z);
   });
@@ -3673,7 +3680,29 @@
       renderHealthNote();
     } catch {}
   }
-  let extraSt = null, extraEpg = {}, xLinks = {};
+  let extraSt = null, extraEpg = {}, xLinks = {}, xPick = {};
+  // ESTLAT kanalid: „Mis siin käib?” – märgitud mäng jääb ainult sellele kanalile (kõigis seadmetes, serveris)
+  function pickHtml(c, p) {
+    const x = c && xPick[c.id]; if (!x || !x.n || !p) return '';
+    const gs = x.g.filter(g => g[0] < p[1] && g[1] > p[0]);
+    if (!gs.length) return '';
+    const nm = (t) => esc(String(t).replace(/ \(\d+:\d+\)$/, ''));
+    if (gs.length === 1 && gs[0][4]) return `<div class="xpk"><span>✓ Märgitud selle kanali mänguks</span><button class="un" data-xpk="${esc(gs[0][3])}" data-xn="0" data-xe="${gs[0][1]}">Tühista</button></div>`;
+    return `<div class="xpk"><span>Mis siin käib?</span>${gs.map(g => `<button data-xpk="${esc(g[3])}" data-xn="${x.n}" data-xe="${g[1]}">${nm(g[2])}</button>`).join('')}</div>`;
+  }
+  async function xpickSet(k, n, e) {
+    const qs = new URLSearchParams({ f: 'xpick', k, n: String(n), e: String(e) });
+    try {
+      const r = await fetch('/api/iptv?' + qs, { headers: { 'x-iptv-pin': store.get('pin', '') } });
+      const d = await r.json();
+      if (!r.ok || !d.ok) throw 0;
+      for (const id of Object.keys(xPick)) if (!d.xepg[id]) epg[id] = [];
+      extraEpg = d.xepg || {}; Object.assign(epg, extraEpg); xPick = d.xpick || {};
+      toast({ small: n ? '✓ Märgitud' : 'Märge eemaldatud', title: n ? 'Kava on nüüd kõigis seadmetes paigas' : 'Mäng on jälle kõigil ESTLAT kanalitel', ms: 3000 });
+    } catch { toast({ small: 'Ei õnnestunud', title: 'Märkimine ei läinud läbi – proovi uuesti', ms: 4000 }); return; }
+    if (lvActive() && lvSel) lvShow(lvSel, false);
+    if (guideOpen()) { gBuildList(); showDay(gDay, 'keep'); }
+  }
   // Otseskoori/statistika lingid (FIBA LiveStats) sellel kanalil ajavahemikus [a, b]
   const statLinks = (id, a, b) => (xLinks[id] || []).filter(l => l[0] < b && l[1] > a);
   const statHtml = (id, a, b) => statLinks(id, a, b).map(l => `<a class="stl" href="${esc(l[2])}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📊 Otseskoor${statLinks(id, a, b).length > 1 ? ': ' + esc(l[3].split(' (')[0]) : ''}</a>`).join(' ');

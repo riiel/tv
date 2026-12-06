@@ -133,6 +133,8 @@ header{padding:0 0 8px}
 .miniradio button{flex:none;width:2.2em;height:2.2em;border-radius:50%;border:1.5px solid rgba(240,246,252,.28);background:rgba(240,246,252,.04);display:grid;place-items:center;cursor:pointer;padding:0}
 .miniradio button svg{width:1em;height:1em;fill:currentColor}
 .miniradio.playing #mr-btn{border-color:var(--accent);color:var(--accent)}
+.miniradio.sp #mr-station{color:#1db954}
+.miniradio.sp.playing #mr-btn{border-color:#1db954;color:#1db954}
 .miniradio .mr-step{width:1.8em;height:1.8em;border-color:transparent;background:rgba(240,246,252,.06);color:var(--muted)}
 .miniradio .mr-step:hover,.miniradio .mr-step:focus-visible{color:var(--ink);border-color:rgba(240,246,252,.28)}
 .miniradio{gap:8px}
@@ -656,6 +658,10 @@ footer{padding:14px 0 24px;font-size:12px}
   function sync(){
     let st; try { st = host.koduRadio.state(); } catch (e) { return; }
     box.classList.toggle('playing', st.playing);
+    box.classList.toggle('sp', st.mode === 'spotify');
+    box.setAttribute('aria-label', st.mode === 'spotify' ? 'Spotify' : 'Raadio');
+    document.getElementById('mr-prev').setAttribute('aria-label', st.mode === 'spotify' ? 'Eelmine lugu' : 'Eelmine jaam');
+    document.getElementById('mr-next').setAttribute('aria-label', st.mode === 'spotify' ? 'Järgmine lugu' : 'Järgmine jaam');
     icon.innerHTML = st.playing ? PAUSE : PLAY;
     document.getElementById('mr-station').textContent = st.station;
     document.getElementById('mr-title').textContent = st.playing ? st.title : 'pausil';

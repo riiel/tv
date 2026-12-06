@@ -3094,7 +3094,7 @@
     }
 
     function setStation(btn, name, url) {
-      document.querySelectorAll('.station-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('#radio-card > .radio-stations .station-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       currentStationName = name;
       currentStreamUrl = url;
@@ -4138,12 +4138,22 @@
     new MutationObserver(notifyApp).observe($('radio-status'), { childList: true, characterData: true, subtree: true });
 
     // Raadio juhtimine spordilehelt (sama päritolu, seega otse ligipääs)
+    // Kas spordilehe miniplayer juhib Spotifyt (Spotify vahekaart valitud või Spotify mängib ja raadio mitte)
+    const spMode = () => spSrc === 'spotify' || !!(spState && spState.playing && radio.paused);
     window.koduRadio = {
-      state: () => ({ playing: !radio.paused, station: currentStationName, title: $('radio-status').textContent }),
-      toggle: () => play.click(),
-      // Järgmine (+1) või eelmine (−1) jaam; kui raadio mängis, mängib edasi uus jaam
+      state: () => {
+        if (spMode()) {
+          const t = spState && spState.track;
+          return { mode: 'spotify', playing: !!(spState && spState.playing), station: 'SPOTIFY',
+            title: t ? `${t.artists ? t.artists + ' – ' : ''}${t.name}` : 'ei mängi', image: t && t.image || '' };
+        }
+        return { mode: 'radio', playing: !radio.paused, station: currentStationName, title: $('radio-status').textContent };
+      },
+      toggle: () => spMode() ? spCmd(spState && spState.playing ? 'pause' : 'play') : play.click(),
+      // Raadio: järgmine (+1) või eelmine (−1) jaam. Spotify: järgmine/eelmine lugu.
       step: dir => {
-        const b = [...document.querySelectorAll('.station-btn')];
+        if (spMode()) return spCmd(dir > 0 ? 'next' : 'prev');
+        const b = [...document.querySelectorAll('#radio-card > .radio-stations .station-btn')];
         const i = b.findIndex(x => x.classList.contains('active'));
         b[(i + dir + b.length) % b.length].click();
       }

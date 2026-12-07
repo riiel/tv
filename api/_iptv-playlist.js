@@ -7,6 +7,26 @@ import { UA, checkPin, safeUrl, parseM3U, ADULT, adultOk } from './_iptv.js';
 import TEMPLATE from './_kanalid.js';
 import { extraLines, estNum, estName, estlatAll } from './_iptv-xpick.js';
 
+// AmazerTV kõik spordikanalid (nende kava järgi, kategooria „Sport”): _kanalid.js-s on ainult osa,
+// puuduvad lisatakse automaatselt gruppi „Sport” (id = voo nimi, nagu _kanalid.js-s).
+let amzCache = { t: 0, l: [] };
+async function amazerSport(auth) {
+  if (Date.now() - amzCache.t < 6 * 36e5) return amzCache.l;
+  const token = new URLSearchParams(auth).get('leisertvToken') || '';
+  if (!token) return [];
+  try {
+    const day = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Tallinn' });
+    const r = await fetch('https://www.amazertv.com/api/guide/forday/' + day, {
+      headers: { Authorization: token, Accept: 'application/json', Referer: 'https://www.amazertv.com/', 'User-Agent': 'Mozilla/5.0 Koduvaade' }, signal: AbortSignal.timeout(9000) });
+    const data = r.ok ? await r.json() : null;
+    if (!Array.isArray(data)) return amzCache.l;
+    const l = data.filter(c => c && /^[a-z0-9]{2,40}$/i.test(String(c.id || '')) && (c.categories || []).some(x => /sport/i.test(String(x))) && !(c.categories || []).some(x => ADULT.test(String(x))))
+      .map(c => ({ id: String(c.id), name: String(c.name || c.title || c.channelName || c.id).trim() }));
+    amzCache = { t: Date.now(), l };
+  } catch {}
+  return amzCache.l;
+}
+
 export default async function handler(req, res) {
   if (!checkPin(req, res)) return;
   const raw = (req.query.url || process.env.IPTV_M3U_URL || '').trim();
@@ -30,6 +50,11 @@ export default async function handler(req, res) {
   if (!text.includes('#EXTINF')) return res.status(502).json({ error: 'notm3u' });
 
   let ch = parseM3U(text, { includeVod: req.query.vod === '1' });
+  if (!raw) {
+    const auth = (process.env.IPTV_AUTH || '').trim().replace(/^\?/, '');
+    const ids = new Set(ch.map(c => c[4]));
+    for (const c of await amazerSport(auth)) if (!ids.has(c.id)) { ids.add(c.id); ch.push([c.name, '', 'Sport', `https://wowza1.amazertv.com/live/${c.id}.stream/playlist.m3u8?${auth}`, c.id]); }
+  }
   let extraSt = null;
   const xepg = {}, xinfo = [], xlinks = {};
   // Lisanimekiri(d) kõigile seadmetele: Verceli muutuja IPTV_EXTRA_M3U (üks või mitu linki, eraldaja reavahetus/tühik).
@@ -75,7 +100,8 @@ export default async function handler(req, res) {
     const have = new Set(ch.map(c => c[3]));
     for (const l of lists) for (const c of l) {
       if (have.has(c[3])) continue; have.add(c[3]);
-      ch.push([c[0], c[1], ADULT.test(c[2]) ? c[2] : tag + (c[2] && c[2] !== 'Muu' ? ': ' + c[2] : ''), c[3], !c[4] ? '' : /^x:\d+$/.test(c[4]) ? c[4] : 'x:' + c[4]]);
+      // kogu sport ühes kohas: lisanimekirja kanalid lähevad gruppi „Sport” (kasutaja soov 07.12)
+      ch.push([c[0], c[1], ADULT.test(c[2]) ? c[2] : 'Sport', c[3], !c[4] ? '' : /^x:\d+$/.test(c[4]) ? c[4] : 'x:' + c[4]]);
     }
   }
   // Täiskasvanute grupp ainult õige koodiga; muidu ainult teade, et lukus grupp on olemas

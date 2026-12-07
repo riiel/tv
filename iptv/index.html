@@ -3557,14 +3557,26 @@
   // ---------- Rakuten TV tasuta kanalid (ainult Android-äpis: video aadressi küsib äpp ise Eesti aadressilt) ----------
   let rakuEpg = {}, rakuData = null, rakuP = null;
   const rakuOk = () => { try { return !!(APP && typeof APP.rakuOk === 'function' && APP.rakuOk()); } catch { return false; } };
-  const RAKU_G = { News: 'Uudised', Asian: 'Uudised', '': 'Uudised', Sports: 'Sport', Music: 'Muusika', Lifestyle: 'Elustiil ja reisid', 'Cooking & Food': 'Elustiil ja reisid' };
+  // Rakuteni kanalid tavalistesse gruppidesse (Uudised, Sport, Muusika, Filmid …), mitte eraldi „Rakuten:” kaustadesse
+  const rakuGroup = (tag, name) => {
+    const t = String(tag || '') + ' ' + String(name || '');
+    if (/news|nachrichten|uudis|asian/i.test(tag || '') || !tag && /news/i.test(name || '')) return 'Uudised';
+    if (/sport|football|soccer|fight|racing|golf|tennis|motor/i.test(t)) return 'Sport';
+    if (/music|musik|hits|radio/i.test(t)) return 'Muusika';
+    if (/kid|child|cartoon|family|junior/i.test(t)) return 'Lastele';
+    if (/doc|nature|history|science|wild|planet/i.test(t)) return 'Dokumentaal';
+    if (/movie|film|cinema|kino/i.test(t)) return 'Filmid';
+    if (/series|drama|comedy|sitcom|tv show|crime|reality/i.test(t)) return 'Sarjad';
+    if (!tag) return 'Uudised';
+    return 'Varia';
+  };
   function rakuLoad() {
     if (!rakuOk()) return;
     if (!rakuP) rakuP = fetch('/api/iptv?f=raku').then(r => r.ok ? r.json() : null).catch(() => null).then(d => { rakuData = d; if (!d) setTimeout(() => { rakuP = null; }, 120000); return d; });
     rakuP.then(d => {
       if (!d || !Array.isArray(d.ch) || !channels.length || channels.some(c => c.raku)) return;
       const base = channels.length;
-      d.ch.forEach((x, k) => channels.push({ name: x[1], logo: x[2], group: 'Rakuten: ' + (RAKU_G[x[3]] || 'Meelelahutus'), url: 'raku:' + x[0] + ':' + x[4], id: 'raku:' + x[0], i: base + k, raku: 1 }));
+      d.ch.forEach((x, k) => channels.push({ name: x[1], logo: x[2], group: rakuGroup(x[3], x[1]), url: 'raku:' + x[0] + ':' + x[4], id: 'raku:' + x[0], i: base + k, raku: 1 }));
       rakuEpg = d.epg || {}; Object.assign(epg, rakuEpg);
       buildGroups(); render(); renderRows();
       if (homeOpen) renderHome();

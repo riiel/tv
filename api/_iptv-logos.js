@@ -60,7 +60,7 @@ export default async function handler(req, res) {
     if (x && best[x]) { out[id] = best[x].url; continue; }
     const cands = byName[norm(ALIAS[name.toLowerCase()] || name)] || [];
     if (!cands.length) continue;
-    const pref = group === 'UK kanalid' ? ['UK', 'GB'] : ['EE', 'LV', 'LT', 'FI', 'UK', 'GB'];
+    const pref = (group === 'UK kanalid' || /tvg-country="UK"/.test(line)) ? ['UK', 'GB'] : ['EE', 'LV', 'LT', 'FI', 'UK', 'GB'];
     cands.sort((a, b) => {
       const ia = pref.indexOf(a.country), ib = pref.indexOf(b.country);
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);

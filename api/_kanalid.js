@@ -38,13 +38,13 @@ export default "#EXTM3U\n" +
   "https://wowza1.amazertv.com/live/foxlife.stream/playlist.m3u8?{AUTH}\n" +
   "#EXTINF:-1 tvg-id=\"epicdramahd\" tvg-name=\"Epic Drama\" group-title=\"Sarjad\",Epic Drama\n" +
   "https://wowza1.amazertv.com/live/epicdramahd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skyone\" tvg-name=\"Sky One\" group-title=\"UK kanalid\",Sky One\n" +
+  "#EXTINF:-1 tvg-id=\"skyone\" tvg-name=\"Sky One\" tvg-country=\"UK\" group-title=\"Sarjad\",Sky One\n" +
   "https://wowza1.amazertv.com/live/skyone.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skyatlantic\" tvg-name=\"Sky Atlantic\" group-title=\"UK kanalid\",Sky Atlantic\n" +
+  "#EXTINF:-1 tvg-id=\"skyatlantic\" tvg-name=\"Sky Atlantic\" tvg-country=\"UK\" group-title=\"Sarjad\",Sky Atlantic\n" +
   "https://wowza1.amazertv.com/live/skyatlantic.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skywitness\" tvg-name=\"Sky Witness\" group-title=\"UK kanalid\",Sky Witness\n" +
+  "#EXTINF:-1 tvg-id=\"skywitness\" tvg-name=\"Sky Witness\" tvg-country=\"UK\" group-title=\"Sarjad\",Sky Witness\n" +
   "https://wowza1.amazertv.com/live/skywitness.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"alibi\" tvg-name=\"Alibi\" group-title=\"UK kanalid\",Alibi\n" +
+  "#EXTINF:-1 tvg-id=\"alibi\" tvg-name=\"Alibi\" tvg-country=\"UK\" group-title=\"Sarjad\",Alibi\n" +
   "https://wowza1.amazertv.com/live/alibi.stream/playlist.m3u8?{AUTH}\n" +
   "#EXTINF:-1 tvg-id=\"viasatnature\" tvg-name=\"Viasat nature\" group-title=\"Discovery\",Viasat nature\n" +
   "https://wowza1.amazertv.com/live/viasatnature.stream/playlist.m3u8?{AUTH}\n" +
@@ -54,9 +54,9 @@ export default "#EXTM3U\n" +
   "https://wowza1.amazertv.com/live/discovery.stream/playlist.m3u8?{AUTH}\n" +
   "#EXTINF:-1 tvg-id=\"investigation\" tvg-name=\"Investigation Discovery\" group-title=\"Discovery\",Investigation Discovery\n" +
   "https://wowza1.amazertv.com/live/investigation.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"crimeplusinvhd\" tvg-name=\"Crime+Inv HD\" group-title=\"UK kanalid\",Crime+Inv HD\n" +
+  "#EXTINF:-1 tvg-id=\"crimeplusinvhd\" tvg-name=\"Crime+Inv HD\" tvg-country=\"UK\" group-title=\"Discovery\",Crime+Inv HD\n" +
   "https://wowza1.amazertv.com/live/crimeplusinvhd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skycrime\" tvg-name=\"Sky Crime\" group-title=\"UK kanalid\",Sky Crime\n" +
+  "#EXTINF:-1 tvg-id=\"skycrime\" tvg-name=\"Sky Crime\" tvg-country=\"UK\" group-title=\"Discovery\",Sky Crime\n" +
   "https://wowza1.amazertv.com/live/skycrime.stream/playlist.m3u8?{AUTH}\n" +
   "#EXTINF:-1 tvg-id=\"tlc\" tvg-name=\"Tlc\" group-title=\"Dokumentaal\",Tlc\n" +
   "https://wowza1.amazertv.com/live/tlc.stream/playlist.m3u8?{AUTH}\n" +
@@ -78,13 +78,13 @@ export default "#EXTM3U\n" +
   "https://wowza1.amazertv.com/live/travelchannel.stream/playlist.m3u8?{AUTH}\n" +
   "#EXTINF:-1 tvg-id=\"travelxp\" tvg-name=\"Travelxp\" group-title=\"Dokumentaal\",Travelxp\n" +
   "https://wowza1.amazertv.com/live/travelxp.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skyhistoryfhd\" tvg-name=\"Sky History FHD\" group-title=\"UK kanalid\",Sky History FHD\n" +
+  "#EXTINF:-1 tvg-id=\"skyhistoryfhd\" tvg-name=\"Sky History FHD\" tvg-country=\"UK\" group-title=\"Dokumentaal\",Sky History FHD\n" +
   "https://wowza1.amazertv.com/live/skyhistoryfhd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skyhistoryh2fhd\" tvg-name=\"Sky History H2 FHD\" group-title=\"UK kanalid\",Sky History H2 FHD\n" +
+  "#EXTINF:-1 tvg-id=\"skyhistoryh2fhd\" tvg-name=\"Sky History H2 FHD\" tvg-country=\"UK\" group-title=\"Dokumentaal\",Sky History H2 FHD\n" +
   "https://wowza1.amazertv.com/live/skyhistoryh2fhd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skydocumentariesfhd\" tvg-name=\"Sky Documentaries FHD\" group-title=\"UK kanalid\",Sky Documentaries FHD\n" +
+  "#EXTINF:-1 tvg-id=\"skydocumentariesfhd\" tvg-name=\"Sky Documentaries FHD\" tvg-country=\"UK\" group-title=\"Dokumentaal\",Sky Documentaries FHD\n" +
   "https://wowza1.amazertv.com/live/skydocumentariesfhd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skynature\" tvg-name=\"Sky Nature\" group-title=\"UK kanalid\",Sky Nature\n" +
+  "#EXTINF:-1 tvg-id=\"skynature\" tvg-name=\"Sky Nature\" tvg-country=\"UK\" group-title=\"Dokumentaal\",Sky Nature\n" +
   "https://wowza1.amazertv.com/live/skynature.stream/playlist.m3u8?{AUTH}\n" +
   "#EXTINF:-1 tvg-id=\"docubox\" tvg-name=\"DocuBox\" group-title=\"Dokumentaal\",DocuBox\n" +
   "https://wowza1.amazertv.com/live/docubox.stream/playlist.m3u8?{AUTH}\n" +
@@ -106,29 +106,29 @@ export default "#EXTM3U\n" +
   "https://wowza1.amazertv.com/live/kino7.stream/playlist.m3u8?{AUTH}\n" +
   "#EXTINF:-1 tvg-id=\"filmbox\" tvg-name=\"FilmBox\" group-title=\"Filmid\",FilmBox\n" +
   "https://wowza1.amazertv.com/live/filmbox.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"film4hd\" tvg-name=\"Film4 HD\" group-title=\"UK kanalid\",Film4 HD\n" +
+  "#EXTINF:-1 tvg-id=\"film4hd\" tvg-name=\"Film4 HD\" tvg-country=\"UK\" group-title=\"Filmid\",Film4 HD\n" +
   "https://wowza1.amazertv.com/live/film4hd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skycinemagreatsfhd\" tvg-name=\"Sky Cinema Greats FHD\" group-title=\"UK kanalid\",Sky Cinema Greats FHD\n" +
+  "#EXTINF:-1 tvg-id=\"skycinemagreatsfhd\" tvg-name=\"Sky Cinema Greats FHD\" tvg-country=\"UK\" group-title=\"Filmid\",Sky Cinema Greats FHD\n" +
   "https://wowza1.amazertv.com/live/skycinemagreatsfhd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skycinemaanimationhd\" tvg-name=\"Sky Cinema Family\" group-title=\"UK kanalid\",Sky Cinema Family\n" +
+  "#EXTINF:-1 tvg-id=\"skycinemaanimationhd\" tvg-name=\"Sky Cinema Family\" tvg-country=\"UK\" group-title=\"Filmid\",Sky Cinema Family\n" +
   "https://wowza1.amazertv.com/live/skycinemaanimationhd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skycinemacomedy\" tvg-name=\"Sky Cinema Comedy\" group-title=\"UK kanalid\",Sky Cinema Comedy\n" +
+  "#EXTINF:-1 tvg-id=\"skycinemacomedy\" tvg-name=\"Sky Cinema Comedy\" tvg-country=\"UK\" group-title=\"Filmid\",Sky Cinema Comedy\n" +
   "https://wowza1.amazertv.com/live/skycinemacomedy.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skymoviesdramahd\" tvg-name=\"Sky Movies Drama HD\" group-title=\"UK kanalid\",Sky Movies Drama HD\n" +
+  "#EXTINF:-1 tvg-id=\"skymoviesdramahd\" tvg-name=\"Sky Movies Drama HD\" tvg-country=\"UK\" group-title=\"Filmid\",Sky Movies Drama HD\n" +
   "https://wowza1.amazertv.com/live/skymoviesdramahd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skymovieshitshd\" tvg-name=\"Sky Movies Hits HD\" group-title=\"UK kanalid\",Sky Movies Hits HD\n" +
+  "#EXTINF:-1 tvg-id=\"skymovieshitshd\" tvg-name=\"Sky Movies Hits HD\" tvg-country=\"UK\" group-title=\"Filmid\",Sky Movies Hits HD\n" +
   "https://wowza1.amazertv.com/live/skymoviesdramahd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skymoviespremierehd\" tvg-name=\"Sky Movies Premiere HD\" group-title=\"UK kanalid\",Sky Movies Premiere HD\n" +
+  "#EXTINF:-1 tvg-id=\"skymoviespremierehd\" tvg-name=\"Sky Movies Premiere HD\" tvg-country=\"UK\" group-title=\"Filmid\",Sky Movies Premiere HD\n" +
   "https://wowza1.amazertv.com/live/skymoviespremierehd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skymoviesscifihd\" tvg-name=\"Sky Movies SciFi & Hor HD\" group-title=\"UK kanalid\",Sky Movies SciFi & Hor HD\n" +
+  "#EXTINF:-1 tvg-id=\"skymoviesscifihd\" tvg-name=\"Sky Movies SciFi & Hor HD\" tvg-country=\"UK\" group-title=\"Filmid\",Sky Movies SciFi & Hor HD\n" +
   "https://wowza1.amazertv.com/live/skymoviesscifihd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skyscifi\" tvg-name=\"Sky Sci-Fi\" group-title=\"UK kanalid\",Sky Sci-Fi\n" +
+  "#EXTINF:-1 tvg-id=\"skyscifi\" tvg-name=\"Sky Sci-Fi\" tvg-country=\"UK\" group-title=\"Sarjad\",Sky Sci-Fi\n" +
   "https://wowza1.amazertv.com/live/skyscifi.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skymoviesthrillerhd\" tvg-name=\"Sky Movies Thriller HD\" group-title=\"UK kanalid\",Sky Movies Thriller HD\n" +
+  "#EXTINF:-1 tvg-id=\"skymoviesthrillerhd\" tvg-name=\"Sky Movies Thriller HD\" tvg-country=\"UK\" group-title=\"Filmid\",Sky Movies Thriller HD\n" +
   "https://wowza1.amazertv.com/live/skymoviesthrillerhd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skymoviesactiondhd\" tvg-name=\"Sky Movies Action HD\" group-title=\"UK kanalid\",Sky Movies Action HD\n" +
+  "#EXTINF:-1 tvg-id=\"skymoviesactiondhd\" tvg-name=\"Sky Movies Action HD\" tvg-country=\"UK\" group-title=\"Filmid\",Sky Movies Action HD\n" +
   "https://wowza1.amazertv.com/live/skymoviesactiondhd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skycinemabooktoscreen\" tvg-name=\"Sky Cinema Book to Screen\" group-title=\"UK kanalid\",Sky Cinema Book to Screen\n" +
+  "#EXTINF:-1 tvg-id=\"skycinemabooktoscreen\" tvg-name=\"Sky Cinema Book to Screen\" tvg-country=\"UK\" group-title=\"Filmid\",Sky Cinema Book to Screen\n" +
   "https://wowza1.amazertv.com/live/skycinemabooktoscreen.stream/playlist.m3u8?{AUTH}\n" +
   "#EXTINF:-1 tvg-id=\"babytv\" tvg-name=\"BabyTV\" group-title=\"Lastele\",BabyTV\n" +
   "https://wowza1.amazertv.com/live/babytv.stream/playlist.m3u8?{AUTH}\n" +
@@ -144,19 +144,19 @@ export default "#EXTM3U\n" +
   "https://wowza1.amazertv.com/live/nickelodeon.stream/playlist.m3u8?{AUTH}\n" +
   "#EXTINF:-1 tvg-id=\"cartoon\" tvg-name=\"Cartoon Network\" group-title=\"Lastele\",Cartoon Network\n" +
   "https://wowza1.amazertv.com/live/cartoon.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"boomerang\" tvg-name=\"Boomerang\" group-title=\"UK kanalid\",Boomerang\n" +
+  "#EXTINF:-1 tvg-id=\"boomerang\" tvg-name=\"Boomerang\" tvg-country=\"UK\" group-title=\"Lastele\",Boomerang\n" +
   "https://wowza1.amazertv.com/live/boomerang.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"cartoonito\" tvg-name=\"Cartoonito\" group-title=\"UK kanalid\",Cartoonito\n" +
+  "#EXTINF:-1 tvg-id=\"cartoonito\" tvg-name=\"Cartoonito\" tvg-country=\"UK\" group-title=\"Lastele\",Cartoonito\n" +
   "https://wowza1.amazertv.com/live/cartoonito.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"cbbchd\" tvg-name=\"CBBC FHD\" group-title=\"UK kanalid\",CBBC FHD\n" +
+  "#EXTINF:-1 tvg-id=\"cbbchd\" tvg-name=\"CBBC FHD\" tvg-country=\"UK\" group-title=\"Lastele\",CBBC FHD\n" +
   "https://wowza1.amazertv.com/live/cbbchd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"cbeebieshd\" tvg-name=\"CBeebies HD\" group-title=\"UK kanalid\",CBeebies HD\n" +
+  "#EXTINF:-1 tvg-id=\"cbeebieshd\" tvg-name=\"CBeebies HD\" tvg-country=\"UK\" group-title=\"Lastele\",CBeebies HD\n" +
   "https://wowza1.amazertv.com/live/cbeebieshd.stream/playlist.m3u8?{AUTH}\n" +
   "#EXTINF:-1 tvg-id=\"disneychannel\" tvg-name=\"Disney Channel\" group-title=\"Lastele\",Disney Channel\n" +
   "https://wowza1.amazertv.com/live/disneychannel.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skykidsfhd\" tvg-name=\"Sky Kids\" group-title=\"UK kanalid\",Sky Kids\n" +
+  "#EXTINF:-1 tvg-id=\"skykidsfhd\" tvg-name=\"Sky Kids\" tvg-country=\"UK\" group-title=\"Lastele\",Sky Kids\n" +
   "https://wowza1.amazertv.com/live/skykidsfhd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"nickjrfhd\" tvg-name=\"Nick Jr\" group-title=\"UK kanalid\",Nick Jr\n" +
+  "#EXTINF:-1 tvg-id=\"nickjrfhd\" tvg-name=\"Nick Jr\" tvg-country=\"UK\" group-title=\"Lastele\",Nick Jr\n" +
   "https://wowza1.amazertv.com/live/nickjrfhd.stream/playlist.m3u8?{AUTH}\n" +
   "#EXTINF:-1 tvg-id=\"viasatsportbaltic\" tvg-name=\"Go Sport 1\" group-title=\"Sport\",Go Sport 1\n" +
   "https://wowza1.amazertv.com/live/viasatsportbaltic.stream/playlist.m3u8?{AUTH}\n" +
@@ -174,41 +174,41 @@ export default "#EXTM3U\n" +
   "https://wowza1.amazertv.com/live/eurosport1.stream/playlist.m3u8?{AUTH}\n" +
   "#EXTINF:-1 tvg-id=\"eurosport2\" tvg-name=\"Eurosport 2\" group-title=\"Sport\",Eurosport 2\n" +
   "https://wowza1.amazertv.com/live/eurosport2.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"premiersport1hd\" tvg-name=\"PREMIER SPORT 1 FHD (UK)\" group-title=\"Sport\",PREMIER SPORT 1 FHD (UK)\n" +
+  "#EXTINF:-1 tvg-id=\"premiersport1hd\" tvg-name=\"PREMIER SPORT 1 FHD (UK)\" tvg-country=\"UK\" group-title=\"Sport\",PREMIER SPORT 1 FHD (UK)\n" +
   "https://wowza1.amazertv.com/live/premiersport1hd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"premiersport2hd\" tvg-name=\"PREMIER SPORT 2 FHD (UK)\" group-title=\"Sport\",PREMIER SPORT 2 FHD (UK)\n" +
+  "#EXTINF:-1 tvg-id=\"premiersport2hd\" tvg-name=\"PREMIER SPORT 2 FHD (UK)\" tvg-country=\"UK\" group-title=\"Sport\",PREMIER SPORT 2 FHD (UK)\n" +
   "https://wowza1.amazertv.com/live/premiersport2hd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skysportsmainevent\" tvg-name=\"Sky Sports Main Event\" group-title=\"Sport\",Sky Sports Main Event\n" +
+  "#EXTINF:-1 tvg-id=\"skysportsmainevent\" tvg-name=\"Sky Sports Main Event\" tvg-country=\"UK\" group-title=\"Sport\",Sky Sports Main Event\n" +
   "https://wowza1.amazertv.com/live/skysportsmainevent.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skysportscrickethd\" tvg-name=\"SKY SPORTS CRICKET HD\" group-title=\"Sport\",SKY SPORTS CRICKET HD\n" +
+  "#EXTINF:-1 tvg-id=\"skysportscrickethd\" tvg-name=\"SKY SPORTS CRICKET HD\" tvg-country=\"UK\" group-title=\"Sport\",SKY SPORTS CRICKET HD\n" +
   "https://wowza1.amazertv.com/live/skysportscrickethd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skysportsmixhd\" tvg-name=\"Sky Sports Mix HD\" group-title=\"Sport\",Sky Sports Mix HD\n" +
+  "#EXTINF:-1 tvg-id=\"skysportsmixhd\" tvg-name=\"Sky Sports Mix HD\" tvg-country=\"UK\" group-title=\"Sport\",Sky Sports Mix HD\n" +
   "https://wowza1.amazertv.com/live/skysportsmixhd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skysportsaction\" tvg-name=\"Sky Sports Action\" group-title=\"Sport\",Sky Sports Action\n" +
+  "#EXTINF:-1 tvg-id=\"skysportsaction\" tvg-name=\"Sky Sports Action\" tvg-country=\"UK\" group-title=\"Sport\",Sky Sports Action\n" +
   "https://wowza1.amazertv.com/live/skysportsaction.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skysportsplus\" tvg-name=\"Sky Sports Plus\" group-title=\"Sport\",Sky Sports Plus\n" +
+  "#EXTINF:-1 tvg-id=\"skysportsplus\" tvg-name=\"Sky Sports Plus\" tvg-country=\"UK\" group-title=\"Sport\",Sky Sports Plus\n" +
   "https://wowza1.amazertv.com/live/skysportsplus.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skyportspremierleaguehd\" tvg-name=\"Sky Sports Premier League HD\" group-title=\"Sport\",Sky Sports Premier League HD\n" +
+  "#EXTINF:-1 tvg-id=\"skyportspremierleaguehd\" tvg-name=\"Sky Sports Premier League HD\" tvg-country=\"UK\" group-title=\"Sport\",Sky Sports Premier League HD\n" +
   "https://wowza1.amazertv.com/live/skyportspremierleaguehd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skysportsfootball\" tvg-name=\"Sky Sports Football\" group-title=\"Sport\",Sky Sports Football\n" +
+  "#EXTINF:-1 tvg-id=\"skysportsfootball\" tvg-name=\"Sky Sports Football\" tvg-country=\"UK\" group-title=\"Sport\",Sky Sports Football\n" +
   "https://wowza1.amazertv.com/live/skysportsfootball.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skysportsgolfhd\" tvg-name=\"Sky Sports Golf HD\" group-title=\"Sport\",Sky Sports Golf HD\n" +
+  "#EXTINF:-1 tvg-id=\"skysportsgolfhd\" tvg-name=\"Sky Sports Golf HD\" tvg-country=\"UK\" group-title=\"Sport\",Sky Sports Golf HD\n" +
   "https://wowza1.amazertv.com/live/skysportsgolfhd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skysportstennis\" tvg-name=\"Sky Sports Tennis\" group-title=\"Sport\",Sky Sports Tennis\n" +
+  "#EXTINF:-1 tvg-id=\"skysportstennis\" tvg-name=\"Sky Sports Tennis\" tvg-country=\"UK\" group-title=\"Sport\",Sky Sports Tennis\n" +
   "https://wowza1.amazertv.com/live/skysportstennis.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skysportsf1hd\" tvg-name=\"Sky Sports F1 HD\" group-title=\"Sport\",Sky Sports F1 HD\n" +
+  "#EXTINF:-1 tvg-id=\"skysportsf1hd\" tvg-name=\"Sky Sports F1 HD\" tvg-country=\"UK\" group-title=\"Sport\",Sky Sports F1 HD\n" +
   "https://wowza1.amazertv.com/live/skysportsf1hd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skysportsracing\" tvg-name=\"Sky Sports Racing\" group-title=\"Sport\",Sky Sports Racing\n" +
+  "#EXTINF:-1 tvg-id=\"skysportsracing\" tvg-name=\"Sky Sports Racing\" tvg-country=\"UK\" group-title=\"Sport\",Sky Sports Racing\n" +
   "https://wowza1.amazertv.com/live/skysportsracing.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skysportsnews\" tvg-name=\"Sky Sports News\" group-title=\"Sport\",Sky Sports News\n" +
+  "#EXTINF:-1 tvg-id=\"skysportsnews\" tvg-name=\"Sky Sports News\" tvg-country=\"UK\" group-title=\"Sport\",Sky Sports News\n" +
   "https://wowza1.amazertv.com/live/skysportsnews.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"btsports1hd\" tvg-name=\"TNT SPORTS 1 FHD\" group-title=\"Sport\",TNT SPORTS 1 FHD\n" +
+  "#EXTINF:-1 tvg-id=\"btsports1hd\" tvg-name=\"TNT SPORTS 1 FHD\" tvg-country=\"UK\" group-title=\"Sport\",TNT SPORTS 1 FHD\n" +
   "https://wowza1.amazertv.com/live/btsports1hd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"btsports2hd\" tvg-name=\"TNT SPORTS 2 FHD\" group-title=\"Sport\",TNT SPORTS 2 FHD\n" +
+  "#EXTINF:-1 tvg-id=\"btsports2hd\" tvg-name=\"TNT SPORTS 2 FHD\" tvg-country=\"UK\" group-title=\"Sport\",TNT SPORTS 2 FHD\n" +
   "https://wowza1.amazertv.com/live/btsports2hd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"btsports3hd\" tvg-name=\"TNT SPORTS 3 FHD\" group-title=\"Sport\",TNT SPORTS 3 FHD\n" +
+  "#EXTINF:-1 tvg-id=\"btsports3hd\" tvg-name=\"TNT SPORTS 3 FHD\" tvg-country=\"UK\" group-title=\"Sport\",TNT SPORTS 3 FHD\n" +
   "https://wowza1.amazertv.com/live/btsports3hd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"btsportsespnhd\" tvg-name=\"TNT SPORTS ESPN FHD\" group-title=\"Sport\",TNT SPORTS ESPN FHD\n" +
+  "#EXTINF:-1 tvg-id=\"btsportsespnhd\" tvg-name=\"TNT SPORTS ESPN FHD\" tvg-country=\"UK\" group-title=\"Sport\",TNT SPORTS ESPN FHD\n" +
   "https://wowza1.amazertv.com/live/btsportsespnhd.stream/playlist.m3u8?{AUTH}\n" +
   "#EXTINF:-1 tvg-id=\"yletv1\" tvg-name=\"YLE TV1\" group-title=\"Varia\",YLE TV1\n" +
   "https://wowza1.amazertv.com/live/yletv1.stream/playlist.m3u8?{AUTH}\n" +
@@ -218,13 +218,13 @@ export default "#EXTM3U\n" +
   "https://wowza1.amazertv.com/live/cnbceuropehd.stream/playlist.m3u8?{AUTH}\n" +
   "#EXTINF:-1 tvg-id=\"bbc\" tvg-name=\"BBC\" group-title=\"Uudised\",BBC\n" +
   "https://wowza1.amazertv.com/live/bbc.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skynews\" tvg-name=\"Sky News\" group-title=\"UK kanalid\",Sky News\n" +
+  "#EXTINF:-1 tvg-id=\"skynews\" tvg-name=\"Sky News\" tvg-country=\"UK\" group-title=\"Uudised\",Sky News\n" +
   "https://wowza1.amazertv.com/live/skynews.stream/playlist.m3u8?{AUTH}\n" +
   "#EXTINF:-1 tvg-id=\"euronews\" tvg-name=\"Euronews\" group-title=\"Uudised\",Euronews\n" +
   "https://wowza1.amazertv.com/live/euronews.stream/playlist.m3u8?{AUTH}\n" +
   "#EXTINF:-1 tvg-id=\"radatv\" tvg-name=\"RADA TV\" group-title=\"Uudised\",RADA TV\n" +
   "https://wowza1.amazertv.com/live/radatv.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"channel4hd\" tvg-name=\"Channel 4 HD\" group-title=\"UK kanalid\",Channel 4 HD\n" +
+  "#EXTINF:-1 tvg-id=\"channel4hd\" tvg-name=\"Channel 4 HD\" tvg-country=\"UK\" group-title=\"Varia\",Channel 4 HD\n" +
   "https://wowza1.amazertv.com/live/channel4hd.stream/playlist.m3u8?{AUTH}\n" +
   "#EXTINF:-1 tvg-id=\"myhitshd\" tvg-name=\"MyHits\" group-title=\"Muusika\",MyHits\n" +
   "https://wowza1.amazertv.com/live/myhitshd.stream/playlist.m3u8?{AUTH}\n" +
@@ -232,19 +232,19 @@ export default "#EXTM3U\n" +
   "https://wowza1.amazertv.com/live/atv.stream/playlist.m3u8?{AUTH}\n" +
   "#EXTINF:-1 tvg-id=\"mcmtop\" tvg-name=\"MCM TOP\" group-title=\"Muusika\",MCM TOP\n" +
   "https://wowza1.amazertv.com/live/mcmtop.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"bbconehd\" tvg-name=\"BBC One HD\" group-title=\"UK kanalid\",BBC One HD\n" +
+  "#EXTINF:-1 tvg-id=\"bbconehd\" tvg-name=\"BBC One HD\" tvg-country=\"UK\" group-title=\"Varia\",BBC One HD\n" +
   "https://wowza1.amazertv.com/live/bbconehd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"bbctwohd\" tvg-name=\"BBC Two HD\" group-title=\"UK kanalid\",BBC Two HD\n" +
+  "#EXTINF:-1 tvg-id=\"bbctwohd\" tvg-name=\"BBC Two HD\" tvg-country=\"UK\" group-title=\"Varia\",BBC Two HD\n" +
   "https://wowza1.amazertv.com/live/bbctwohd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"comedycentralhd\" tvg-name=\"ComedyCentral HD\" group-title=\"UK kanalid\",ComedyCentral HD\n" +
+  "#EXTINF:-1 tvg-id=\"comedycentralhd\" tvg-name=\"ComedyCentral HD\" tvg-country=\"UK\" group-title=\"Sarjad\",ComedyCentral HD\n" +
   "https://wowza1.amazertv.com/live/comedycentralhd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skycomedyhd\" tvg-name=\"Sky Comedy HD\" group-title=\"UK kanalid\",Sky Comedy HD\n" +
+  "#EXTINF:-1 tvg-id=\"skycomedyhd\" tvg-name=\"Sky Comedy HD\" tvg-country=\"UK\" group-title=\"Sarjad\",Sky Comedy HD\n" +
   "https://wowza1.amazertv.com/live/skycomedyhd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"gold\" tvg-name=\"GOLD\" group-title=\"UK kanalid\",GOLD\n" +
+  "#EXTINF:-1 tvg-id=\"gold\" tvg-name=\"GOLD\" tvg-country=\"UK\" group-title=\"Sarjad\",GOLD\n" +
   "https://wowza1.amazertv.com/live/gold.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"ukmtv\" tvg-name=\"UK MTV\" group-title=\"UK kanalid\",UK MTV\n" +
+  "#EXTINF:-1 tvg-id=\"ukmtv\" tvg-name=\"UK MTV\" tvg-country=\"UK\" group-title=\"Muusika\",UK MTV\n" +
   "https://wowza1.amazertv.com/live/ukmtv.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skyarts\" tvg-name=\"Sky Arts\" group-title=\"UK kanalid\",Sky Arts\n" +
+  "#EXTINF:-1 tvg-id=\"skyarts\" tvg-name=\"Sky Arts\" tvg-country=\"UK\" group-title=\"Dokumentaal\",Sky Arts\n" +
   "https://wowza1.amazertv.com/live/skyarts.stream/playlist.m3u8?{AUTH}\n" +
   "#EXTINF:-1 tvg-id=\"brazzers\" tvg-name=\"Brazzers\" group-title=\"Täiskasvanud\",Brazzers\n" +
   "https://wowza1.amazertv.com/live/brazzers.stream/playlist.m3u8?{AUTH}\n" +

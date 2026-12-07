@@ -2240,7 +2240,7 @@
     const soon = [];
     for (const c of ok) for (const p of epg[c.id] || []) if (p[0] > now && p[0] < now + 75 * 6e4 && p[1] - p[0] >= 40 * 6e4) soon.push({ c, p, soon: true });
     soon.sort((a, b) => (b.p[4] ? 1 : 0) - (a.p[4] ? 1 : 0) || a.p[0] - b.p[0]);
-    const pref = ['Eesti', 'Sport', 'Filmid', 'Sarjad', 'Dokumentaal', 'Discovery', 'UK kanalid', 'Lastele', 'Uudised', 'Vene', 'Muusika', 'Varia'];
+    const pref = ['Eesti', 'Sport', 'Filmid', 'Sarjad', 'Dokumentaal', 'Discovery', 'Lastele', 'Uudised', 'Vene', 'Muusika', 'Varia'];
     const gnames = [...new Set(ok.map(c => c.group))].sort((a, b) => (pref.indexOf(a) + 1 || 99) - (pref.indexOf(b) + 1 || 99));
     let n = 0;
     for (const g of gnames) {

@@ -174,41 +174,41 @@ export default "#EXTM3U\n" +
   "https://wowza1.amazertv.com/live/eurosport1.stream/playlist.m3u8?{AUTH}\n" +
   "#EXTINF:-1 tvg-id=\"eurosport2\" tvg-name=\"Eurosport 2\" group-title=\"Sport\",Eurosport 2\n" +
   "https://wowza1.amazertv.com/live/eurosport2.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"premiersport1hd\" tvg-name=\"PREMIER SPORT 1 FHD (UK)\" group-title=\"UK kanalid\",PREMIER SPORT 1 FHD (UK)\n" +
+  "#EXTINF:-1 tvg-id=\"premiersport1hd\" tvg-name=\"PREMIER SPORT 1 FHD (UK)\" group-title=\"Sport\",PREMIER SPORT 1 FHD (UK)\n" +
   "https://wowza1.amazertv.com/live/premiersport1hd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"premiersport2hd\" tvg-name=\"PREMIER SPORT 2 FHD (UK)\" group-title=\"UK kanalid\",PREMIER SPORT 2 FHD (UK)\n" +
+  "#EXTINF:-1 tvg-id=\"premiersport2hd\" tvg-name=\"PREMIER SPORT 2 FHD (UK)\" group-title=\"Sport\",PREMIER SPORT 2 FHD (UK)\n" +
   "https://wowza1.amazertv.com/live/premiersport2hd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skysportsmainevent\" tvg-name=\"Sky Sports Main Event\" group-title=\"UK kanalid\",Sky Sports Main Event\n" +
+  "#EXTINF:-1 tvg-id=\"skysportsmainevent\" tvg-name=\"Sky Sports Main Event\" group-title=\"Sport\",Sky Sports Main Event\n" +
   "https://wowza1.amazertv.com/live/skysportsmainevent.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skysportscrickethd\" tvg-name=\"SKY SPORTS CRICKET HD\" group-title=\"UK kanalid\",SKY SPORTS CRICKET HD\n" +
+  "#EXTINF:-1 tvg-id=\"skysportscrickethd\" tvg-name=\"SKY SPORTS CRICKET HD\" group-title=\"Sport\",SKY SPORTS CRICKET HD\n" +
   "https://wowza1.amazertv.com/live/skysportscrickethd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skysportsmixhd\" tvg-name=\"Sky Sports Mix HD\" group-title=\"UK kanalid\",Sky Sports Mix HD\n" +
+  "#EXTINF:-1 tvg-id=\"skysportsmixhd\" tvg-name=\"Sky Sports Mix HD\" group-title=\"Sport\",Sky Sports Mix HD\n" +
   "https://wowza1.amazertv.com/live/skysportsmixhd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skysportsaction\" tvg-name=\"Sky Sports Action\" group-title=\"UK kanalid\",Sky Sports Action\n" +
+  "#EXTINF:-1 tvg-id=\"skysportsaction\" tvg-name=\"Sky Sports Action\" group-title=\"Sport\",Sky Sports Action\n" +
   "https://wowza1.amazertv.com/live/skysportsaction.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skysportsplus\" tvg-name=\"Sky Sports Plus\" group-title=\"UK kanalid\",Sky Sports Plus\n" +
+  "#EXTINF:-1 tvg-id=\"skysportsplus\" tvg-name=\"Sky Sports Plus\" group-title=\"Sport\",Sky Sports Plus\n" +
   "https://wowza1.amazertv.com/live/skysportsplus.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skyportspremierleaguehd\" tvg-name=\"Sky Sports Premier League HD\" group-title=\"UK kanalid\",Sky Sports Premier League HD\n" +
+  "#EXTINF:-1 tvg-id=\"skyportspremierleaguehd\" tvg-name=\"Sky Sports Premier League HD\" group-title=\"Sport\",Sky Sports Premier League HD\n" +
   "https://wowza1.amazertv.com/live/skyportspremierleaguehd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skysportsfootball\" tvg-name=\"Sky Sports Football\" group-title=\"UK kanalid\",Sky Sports Football\n" +
+  "#EXTINF:-1 tvg-id=\"skysportsfootball\" tvg-name=\"Sky Sports Football\" group-title=\"Sport\",Sky Sports Football\n" +
   "https://wowza1.amazertv.com/live/skysportsfootball.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skysportsgolfhd\" tvg-name=\"Sky Sports Golf HD\" group-title=\"UK kanalid\",Sky Sports Golf HD\n" +
+  "#EXTINF:-1 tvg-id=\"skysportsgolfhd\" tvg-name=\"Sky Sports Golf HD\" group-title=\"Sport\",Sky Sports Golf HD\n" +
   "https://wowza1.amazertv.com/live/skysportsgolfhd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skysportstennis\" tvg-name=\"Sky Sports Tennis\" group-title=\"UK kanalid\",Sky Sports Tennis\n" +
+  "#EXTINF:-1 tvg-id=\"skysportstennis\" tvg-name=\"Sky Sports Tennis\" group-title=\"Sport\",Sky Sports Tennis\n" +
   "https://wowza1.amazertv.com/live/skysportstennis.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skysportsf1hd\" tvg-name=\"Sky Sports F1 HD\" group-title=\"UK kanalid\",Sky Sports F1 HD\n" +
+  "#EXTINF:-1 tvg-id=\"skysportsf1hd\" tvg-name=\"Sky Sports F1 HD\" group-title=\"Sport\",Sky Sports F1 HD\n" +
   "https://wowza1.amazertv.com/live/skysportsf1hd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skysportsracing\" tvg-name=\"Sky Sports Racing\" group-title=\"UK kanalid\",Sky Sports Racing\n" +
+  "#EXTINF:-1 tvg-id=\"skysportsracing\" tvg-name=\"Sky Sports Racing\" group-title=\"Sport\",Sky Sports Racing\n" +
   "https://wowza1.amazertv.com/live/skysportsracing.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"skysportsnews\" tvg-name=\"Sky Sports News\" group-title=\"UK kanalid\",Sky Sports News\n" +
+  "#EXTINF:-1 tvg-id=\"skysportsnews\" tvg-name=\"Sky Sports News\" group-title=\"Sport\",Sky Sports News\n" +
   "https://wowza1.amazertv.com/live/skysportsnews.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"btsports1hd\" tvg-name=\"TNT SPORTS 1 FHD\" group-title=\"UK kanalid\",TNT SPORTS 1 FHD\n" +
+  "#EXTINF:-1 tvg-id=\"btsports1hd\" tvg-name=\"TNT SPORTS 1 FHD\" group-title=\"Sport\",TNT SPORTS 1 FHD\n" +
   "https://wowza1.amazertv.com/live/btsports1hd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"btsports2hd\" tvg-name=\"TNT SPORTS 2 FHD\" group-title=\"UK kanalid\",TNT SPORTS 2 FHD\n" +
+  "#EXTINF:-1 tvg-id=\"btsports2hd\" tvg-name=\"TNT SPORTS 2 FHD\" group-title=\"Sport\",TNT SPORTS 2 FHD\n" +
   "https://wowza1.amazertv.com/live/btsports2hd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"btsports3hd\" tvg-name=\"TNT SPORTS 3 FHD\" group-title=\"UK kanalid\",TNT SPORTS 3 FHD\n" +
+  "#EXTINF:-1 tvg-id=\"btsports3hd\" tvg-name=\"TNT SPORTS 3 FHD\" group-title=\"Sport\",TNT SPORTS 3 FHD\n" +
   "https://wowza1.amazertv.com/live/btsports3hd.stream/playlist.m3u8?{AUTH}\n" +
-  "#EXTINF:-1 tvg-id=\"btsportsespnhd\" tvg-name=\"TNT SPORTS ESPN FHD\" group-title=\"UK kanalid\",TNT SPORTS ESPN FHD\n" +
+  "#EXTINF:-1 tvg-id=\"btsportsespnhd\" tvg-name=\"TNT SPORTS ESPN FHD\" group-title=\"Sport\",TNT SPORTS ESPN FHD\n" +
   "https://wowza1.amazertv.com/live/btsportsespnhd.stream/playlist.m3u8?{AUTH}\n" +
   "#EXTINF:-1 tvg-id=\"yletv1\" tvg-name=\"YLE TV1\" group-title=\"Varia\",YLE TV1\n" +
   "https://wowza1.amazertv.com/live/yletv1.stream/playlist.m3u8?{AUTH}\n" +

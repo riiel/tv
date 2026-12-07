@@ -500,6 +500,15 @@
   .card .th .when.duo{background:#ec008c;color:#fff}
   .card .th .when.norec{color:var(--muted)}
   .chsec{grid-column:1/-1;font-size:21px;font-weight:700;margin:14px 0 -6px}
+  /* Otsingu leht: suur otsingulahter, grupid peidus */
+  #home.srch .chtw,#home.srch #chLay{display:none!important}
+  #home.srch .chhead{flex-direction:column;align-items:stretch;gap:14px}
+  #home.srch .chsearch{max-width:none}
+  #home.srch .chsearch input{font-size:22px;padding:16px 0}
+  #home.srch .chsearch svg{width:26px;height:26px}
+  .srland{grid-column:1/-1;color:var(--muted);font-size:17px;line-height:1.5;margin:4px 0 6px}
+  .card.qchip{min-height:0;aspect-ratio:auto;display:flex;align-items:center;gap:10px;padding:14px 18px;font-size:17px;font-weight:650}
+  .card.qchip svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;opacity:.6}
   .chsec small{color:var(--muted);font-weight:500;font-size:14px;margin-left:10px}
   /* Heli / subtiitrid / kvaliteet */
   .tmenu{position:absolute;right:40px;bottom:190px;z-index:6;width:360px;max-width:calc(100% - 40px);max-height:62%;overflow:auto;padding:10px;border-radius:14px;background:rgba(13,17,23,.95);border:1px solid rgba(240,246,252,.14);box-shadow:0 12px 40px rgba(0,0,0,.5);display:none}
@@ -1798,7 +1807,17 @@
     let list = g ? (g.key === '__fav' ? channels.filter(c => favs.has(c.url)) : g.items) : [];
     if (q) list = channels.filter(c => (!ADULT.test(c.group) || adultPin) && (c.name.toLowerCase().includes(q) || ((liveProg(c, now) || [])[2] || '').toLowerCase().includes(q)));
     chItems = list;
-    const lvOn = !q && lvWant();
+    if (srch) {
+      list = q ? list : []; chItems = list;
+      $('home').classList.remove('lvon');
+      if (!q) {
+        const rq = recentQ();
+        $('chGrid').innerHTML = `<p class="srland">Otsi kanaleid, saateid (eelmise 7 päeva, tänase ja homse kavast), salvestusi, filme, sarju, Duoplay ja Jupiteri sisu. Kirjuta vähemalt 3 tähte.</p>`
+          + (rq.length ? '<div class="chsec">Viimati otsitud</div>' + rq.map(x => `<button class="card qchip" data-rq="${esc(x)}"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>${esc(x)}</button>`).join('') : '');
+        chProgs = []; markCh(); return;
+      }
+    }
+    const lvOn = !srch && !q && lvWant();
     $('home').classList.toggle('lvon', lvOn);
     $('chLay').style.display = innerWidth >= 900 && !q ? '' : 'none';
     $('chLay').innerHTML = lvOn ? '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Ruudud'
@@ -1819,6 +1838,7 @@
         `<div class="ct"><span class="num">${c.i + 1}</span>${esc(c.name)}${favs.has(c.url) ? '<span class="fv">★</span>' : ''}</div><div class="cs">${p ? hhmm(p[0]) + ' ' + esc(p[2]) : esc(c.group)}</div>`);
       return c === playing ? h.replace('class="card', 'class="card playing') : h;
     }).join('') : (q ? '' : '<p class="hempty">Kanaleid ei leitud.</p>');
+    if (srch && list.length) $('chGrid').insertAdjacentHTML('afterbegin', `<div class="chsec">Kanalid<small>${list.length}</small></div>`);
     chProgs = [];
     if (q.length >= 3) {
       chProgs = progSearch(q);
@@ -1878,7 +1898,23 @@
     if (g.locked) { openLock(); return; }
     chKey = g.key; $('chQ').value = ''; renderCh();
   }
+  // Otsingu leht (vasak menüü „Otsing”): eraldi vaade, mitte kanalite leht
+  let srch = false;
+  const recentQ = () => store.get('recentQ', []);
+  function addRecentQ(q) { q = q.trim(); if (q.length < 3) return; store.set('recentQ', [q, ...recentQ().filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, 10)); }
+  function showSearch() {
+    srch = true; chMode = 'ch';
+    $('chTitle').textContent = 'Otsing'; $('chQ').placeholder = 'Otsi kanaleid, saateid, filme, sarju…';
+    homeView = 'channels'; $('home').classList.add('channels', 'srch');
+    SB().forEach(b => b.classList.toggle('on', b.dataset.v === 'search'));
+    zone = 'home'; renderCh();
+    chFoc = { r: -2, c: 0 }; $('hScroll').scrollTop = 0; markCh();
+    setTimeout(() => { $('chQ').focus(); $('chQ').select(); }, 30);
+  }
   function showChannels(focusSearch) {
+    if (focusSearch) return showSearch();
+    if (srch) { srch = false; $('chQ').value = ''; }
+    $('home').classList.remove('srch');
     if (chMode !== 'ch') { chMode = 'ch'; $('chQ').value = ''; }
     $('chTitle').textContent = 'Kanalid'; $('chQ').placeholder = 'Otsi kanalit, saadet või filmi';
     homeView = 'channels'; $('home').classList.add('channels');
@@ -1896,7 +1932,7 @@
   function chKey_(e, k, back) {
     // Otsingulahter: tähed lähevad lahtrisse
     if (chFoc.r === -2) {
-      if (k === 'ArrowDown' || k === 'Enter') { e.preventDefault(); $('chQ').blur(); chFoc = { r: -1, c: Math.max(0, curTabRaw()) }; if (k === 'Enter' && chItems.length) chFoc = { r: 0, c: 0 }; markCh(); }
+      if (k === 'ArrowDown' || k === 'Enter') { e.preventDefault(); $('chQ').blur(); if (srch) { if (k === 'Enter') addRecentQ($('chQ').value); chFoc = chCards().length ? { r: 0, c: 0 } : { r: -2, c: 0 }; if (chFoc.r === -2) $('chQ').focus(); markCh(); return; } chFoc = { r: -1, c: Math.max(0, curTabRaw()) }; if (k === 'Enter' && chItems.length) chFoc = { r: 0, c: 0 }; markCh(); }
       else if (k === 'Escape' || k === 'ArrowLeft' && !$('chQ').value) { e.preventDefault(); $('chQ').blur(); zone = 'side'; sideIdx = sideOn(); markHome(); }
       return;
     }
@@ -1916,7 +1952,7 @@
     if (k === 'ArrowLeft') { if (chFoc.c % cols === 0) { zone = 'side'; sideIdx = sideOn(); markHome(); return; } chFoc.c--; }
     else if (k === 'ArrowRight') { if (chFoc.c + 1 < n) chFoc.c++; }
     else if (k === 'ArrowDown') { const b = chVert(1); if (b >= 0) chFoc.c = b; }
-    else if (k === 'ArrowUp') { const b = chVert(-1); if (b >= 0) chFoc.c = b; else chFoc = { r: -1, c: Math.max(0, curTabRaw()) }; }
+    else if (k === 'ArrowUp') { const b = chVert(-1); if (b >= 0) chFoc.c = b; else if (srch) { chFoc = { r: -2, c: 0 }; markCh(); $('chQ').focus(); return; } else chFoc = { r: -1, c: Math.max(0, curTabRaw()) }; }
     else if (k === 'PageDown' || k === 'ChannelDown') chFoc.c = Math.min(n - 1, chFoc.c + cols * 3);
     else if (k === 'PageUp' || k === 'ChannelUp') chFoc.c = Math.max(0, chFoc.c - cols * 3);
     else if (k === 'Enter') { openCard(chCards()[chFoc.c]); return; }
@@ -1954,6 +1990,7 @@
     if (homeView === 'channels') {
       if (chMode === 'mov') return 'filmid';
       if (chMode === 'ser') return 'sarjad';
+      if (srch) return 'otsing';
       return 'kanalid' + (chKey !== '__all' && chKey !== '__lock' && !ADULT.test(chKey) ? '/' + chKey : '');
     }
     if (homeView === 'jupiter') return 'jupiter';
@@ -1981,6 +2018,7 @@
     if (!k || !homeOpen) return;
     const i = k.indexOf('/'), a = i < 0 ? k : k.slice(0, i), b = i < 0 ? '' : k.slice(i + 1);
     if (a === 'kanalid') { if (b && !ADULT.test(b)) chKey = b; sideGo('channels'); }
+    else if (a === 'otsing') sideGo('search');
     else if (a === 'filmid') sideGo('movies');
     else if (a === 'sarjad') sideGo('series');
     else if (a === 'lemmikud') sideGo('favs');
@@ -2477,6 +2515,7 @@
   }
   function sideGo(v) {
     setTimeout(syncMini, 0); setTimeout(saveView, 0);
+    if (srch && v !== 'search') { srch = false; $('chQ').value = ''; $('home').classList.remove('srch'); }
     $('home').classList.remove('jup');
     if (v === 'jupiter') { showJup(); return; }
     if (v === 'duo') { showDuo(); return; }
@@ -2978,6 +3017,8 @@
   let chProgs = [];
   function openCard(el) {
     if (!el) return;
+    if (el.dataset.rq != null) { $('chQ').value = el.dataset.rq; renderCh(); loadWeek(); chFoc = { r: -2, c: 0 }; markCh(); $('chQ').focus(); return; }
+    if (srch && homeView === 'channels') addRecentQ($('chQ').value);
     if (el.dataset.fv != null) { favOpen(favItems[+el.dataset.fv]); return; }
     if (el.dataset.mi != null) { const m = movData && movData.m[+el.dataset.mi]; if (m) openMdet(m); return; }
     if (el.dataset.vod && vposGet(el.dataset.vod) && /^ser:/.test(vposGet(el.dataset.vod).id)) {

@@ -82,9 +82,12 @@
   .osd .t .sb2:hover .skh{display:block}
   .sktip{position:absolute;bottom:20px;left:0;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:6}
   .sktip.on{display:flex}
-  #stage .sktip video{display:none;width:min(256px,42vw);height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#000;border:2px solid rgba(240,246,252,.85);box-shadow:0 10px 28px rgba(0,0,0,.65);transition:opacity .15s}
-  #stage .sktip.img video{display:block}
-  #stage .sktip.ld video{opacity:.5}
+  .sktip .pvw{display:none;position:relative;width:min(256px,42vw);aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#000;border:2px solid rgba(240,246,252,.85);box-shadow:0 10px 28px rgba(0,0,0,.65)}
+  .sktip.img .pvw{display:block}
+  #stage .sktip video,.sktip .pvw img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:opacity .15s}
+  .sktip .pvw img{display:none}
+  .sktip.ci .pvw img{display:block}
+  #stage .sktip.ld video,.sktip.ld.ci .pvw img{opacity:.55}
   .osd .t .sktip .tt{color:#fff;font-weight:700;font-size:15px;background:rgba(0,0,0,.8);padding:3px 9px;border-radius:6px;white-space:nowrap}
   .osd .t .sktip .tt .dl{color:var(--accent);font-size:13px;margin-left:6px}
   .osd .t .sktip .st{display:none;font-size:12px;color:#c9d1d9;background:rgba(0,0,0,.75);padding:2px 8px;border-radius:5px;white-space:nowrap}
@@ -708,7 +711,7 @@
         <button class="mb" id="miniClose" title="Lõpeta"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
       <div class="osd" id="osd">
         <div class="logo" id="osdLogo"></div>
-        <div class="t"><b id="osdName"></b><span id="osdSub"></span><em id="osdNow"></em><span class="ds" id="osdDesc"></span><small id="osdNext"></small><span class="seek" id="osdSeek"><span id="skCur">0:00</span><span class="sb2" id="skB"><i id="skBar"></i><span class="skh" id="skH"></span><span class="sktip" id="skTip"><video id="skPv" muted playsinline preload="none" disablepictureinpicture disableremoteplayback></video><span class="tt" id="skTT"></span><span class="st" id="skSt"></span></span></span><span id="skDur">0:00</span></span></div>
+        <div class="t"><b id="osdName"></b><span id="osdSub"></span><em id="osdNow"></em><span class="ds" id="osdDesc"></span><small id="osdNext"></small><span class="seek" id="osdSeek"><span id="skCur">0:00</span><span class="sb2" id="skB"><i id="skBar"></i><span class="skh" id="skH"></span><span class="sktip" id="skTip"><span class="pvw"><video id="skPv" muted playsinline preload="none" disablepictureinpicture disableremoteplayback></video><img id="skIm" alt=""></span><span class="tt" id="skTT"></span><span class="st" id="skSt"></span></span></span><span id="skDur">0:00</span></span></div>
         <div class="ctrls" id="ctrls">
           <button class="cb" data-a="prev" title="Eelmine kanal"><svg viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></svg></button>
           <button class="cb" data-a="play" id="bPlay" title="Paus / mängi"></button>
@@ -1097,7 +1100,10 @@
 
   // kerimisriba eelvaate olek (vt „Kerimisriba eelvaade”)
   let skSrc = null, pvH = null, pvFor = '', pvT = 0, pvTimer = 0, pvAt = -1, pvWd = 0, pvRe = 0, pvErr = '', pvLowP = null, pvSrcNow = null, pvLd0 = 0;
-  const pvV = $('skPv'), skTip = $('skTip');
+  const pvV = $('skPv'), skTip = $('skTip'), skIm = $('skIm');
+  // Eelvaate piltide vahemälu: lõigu algus → väike JPEG. Taustal korjatakse ~90 pilti üle kogu salvestuse,
+  // nii et kerimisel tuleb pilt kohe (täpne pilt laeb vajadusel peale).
+  const pvCache = new Map(); let pvCacheFor = '', pvWant = null, pvScanT = 0, pvScanOn = false, pvCv = null; const pvFail = new Set();
   function stopPlayer() {
     skSrc = null; pvLowP = null; pvKill();
     if (stage.classList.contains('ytm')) { stage.classList.remove('ytm', 'vodm'); $('ytf').src = 'about:blank'; }
@@ -1236,7 +1242,7 @@
     return new Promise(async (resolve) => {
       stopPlayer();
       let done = false;
-      const finish = (v, why) => { if (done) return; done = true; if (v) skSrc = cand; clearTimeout(t); video.onplaying = null; video.onerror = null; if (!v) playErrs.push((/\/api\/iptv\?f=stream/.test(cand.src) ? 'proxy: ' : 'otse: ') + (why || '?')); resolve(v); };
+      const finish = (v, why) => { if (done) return; done = true; if (v) { skSrc = cand; setTimeout(pvPreload, 8000); } clearTimeout(t); video.onplaying = null; video.onerror = null; if (!v) playErrs.push((/\/api\/iptv\?f=stream/.test(cand.src) ? 'proxy: ' : 'otse: ') + (why || '?')); resolve(v); };
       const t = setTimeout(() => finish(false, 'aeg läbi'), 15000);
       video.onplaying = () => finish(true);
       video.onerror = () => finish(false, 'pilt ' + (video.error ? video.error.code + (video.error.message ? ' ' + video.error.message.slice(0, 60) : '') : ''));
@@ -1430,10 +1436,10 @@
 
   // Kerimisriba eelvaade: teine, hääletu ja madalaima kvaliteediga pleier näitab kaadrit sealt, kuhu hiir või nupp osutab
   function pvKill() {
-    clearTimeout(pvTimer); clearTimeout(pvWd);
+    clearTimeout(pvTimer); clearTimeout(pvWd); clearTimeout(pvScanT); pvScanOn = false;
     if (pvH) { try { pvH.destroy(); } catch {} pvH = null; }
     if (pvFor) { pvV.removeAttribute('src'); try { pvV.load(); } catch {} }
-    pvFor = ''; pvAt = -1; skTip.classList.remove('img', 'ld', 'slow', 'err');
+    pvFor = ''; pvAt = -1; skTip.classList.remove('img', 'ld', 'slow', 'err', 'ci');
   }
   // AmazerTV salvestusel küsime eelvaate jaoks eraldi väiksema kvaliteedi (lõigud mitu korda väiksemad → pilt tuleb kiiremini)
   function pvSource() {
@@ -1451,6 +1457,7 @@
   }
   function pvOpen(src, t) {
     pvKill(); pvFor = src.src; pvSrcNow = src; pvAt = t; pvErr = '';
+    if (pvCacheFor !== src.src) { pvCache.clear(); pvFail.clear(); pvCacheFor = src.src; }
     skTip.classList.add('ld'); pvLd0 = Date.now();
     if (src.k === 'hls' && window.Hls && Hls.isSupported()) {
       pvH = new Hls({ startLevel: 0, startPosition: t, maxBufferLength: 2, maxMaxBufferLength: 4, backBufferLength: 0, capLevelOnFPSDrop: false, progressive: true, fragLoadingMaxRetry: 2, manifestLoadingMaxRetry: 1, levelLoadingMaxRetry: 1 });
@@ -1468,12 +1475,45 @@
     pvWatch();
   }
   // Lõigu sees hüppame lõigu algusesse (+ natuke): sama lõigu piires pole vaja uuesti laadida ja pilt tuleb kohe esimesest võtmekaadrist
-  function pvSnap(t) {
-    try {
-      const lv = pvH && pvH.levels[pvH.currentLevel >= 0 ? pvH.currentLevel : 0], fr = lv && lv.details && lv.details.fragments;
-      if (fr && fr.length) { const f = fr.find(x => t >= x.start && t < x.start + x.duration) || (t < fr[0].start ? fr[0] : fr[fr.length - 1]); return f.start + Math.min(1.5, f.duration * .3); }
-    } catch {}
-    return t;
+  function pvFrags() { try { const lv = pvH && pvH.levels[pvH.currentLevel >= 0 ? pvH.currentLevel : 0]; return (lv && lv.details && lv.details.fragments) || []; } catch { return []; } }
+  function pvFrag(t) { const fr = pvFrags(); return fr.length ? fr.find(x => t >= x.start && t < x.start + x.duration) || (t < fr[0].start ? fr[0] : fr[fr.length - 1]) : null; }
+  function pvSnap(t) { const f = pvFrag(t); return f ? f.start + Math.min(1.5, f.duration * .3) : t; }
+  const pvKey = (t) => { const f = pvFrag(t); return f ? Math.round(f.start * 10) : null; };
+  function pvGrab(tt) {
+    const k = pvKey(tt); if (k == null || pvCache.has(k)) return;
+    setTimeout(() => {
+      if (!pvV.videoWidth || Math.abs(pvV.currentTime - tt) > 3 || pvKey(pvV.currentTime) !== k) return;
+      try { const c = pvCv || (pvCv = document.createElement('canvas')); c.width = 256; c.height = 144; c.getContext('2d').drawImage(pvV, 0, 0, 256, 144); pvCache.set(k, c.toDataURL('image/jpeg', .72)); } catch {}
+    }, 60);
+  }
+  // Vahemälust: täpne (sama lõik) või lähim (kuni 3 lõigu kaugusel) ajutiseks pildiks
+  function pvCached(t) {
+    const k = pvKey(t); if (k == null || !pvCache.size) return null;
+    if (pvCache.has(k)) return { exact: true, url: pvCache.get(k) };
+    const f = pvFrag(t), lim = Math.max(30, (f ? f.duration : 6) * 3) * 10;
+    let best = null, bd = Infinity;
+    for (const [kk, u] of pvCache) { const d = Math.abs(kk - k); if (d < bd) { bd = d; best = u; } }
+    return bd <= lim ? { exact: false, url: best } : null;
+  }
+  // Taustal: korja pildid ühtlaselt üle salvestuse (alates praegusest kohast), kui kasutaja parasjagu ei keri
+  function pvScan() {
+    clearTimeout(pvScanT); pvScanOn = false;
+    if (!skSrc || !pvH || APP || !(playing && playing.vod)) return;
+    // ootab, kui kasutaja kerib või põhipilt puhverdab (põhipilt on tähtsam)
+    if (skTip.classList.contains('on') || pvV.readyState < 1 || pvV.seeking || (!video.paused && video.readyState < 3)) { pvScanT = setTimeout(pvScan, 1500); return; }
+    const fr = pvFrags(); if (!fr.length) { pvScanT = setTimeout(pvScan, 2000); return; }
+    const step = Math.max(1, Math.ceil(fr.length / 90)), cur = video.currentTime || 0, cands = [];
+    for (let i = 0; i < fr.length; i += step) { const k = Math.round(fr[i].start * 10); if (!pvCache.has(k) && !pvFail.has(k)) cands.push(fr[i]); }
+    if (!cands.length) return;
+    cands.sort((a, b) => Math.abs(a.start - cur) - Math.abs(b.start - cur));
+    const f = cands[0], tt = f.start + Math.min(1.5, f.duration * .3);
+    pvScanOn = true; pvAt = tt; pvV.currentTime = tt;
+    pvScanT = setTimeout(() => { pvFail.add(Math.round(f.start * 10)); pvScan(); }, 8000);
+  }
+  function pvPreload() {
+    if (!skSrc || APP || skSrc.k === 'ts' || !(playing && playing.vod)) return;
+    if (pvFor) { pvScan(); return; }
+    pvSource().then((src) => { if (!src || !skSrc || pvFor) return; pvOpen(src, video.currentTime || 0); pvScanT = setTimeout(pvScan, 2500); });
   }
   function pvGo(t) {
     const tt = pvSnap(t);
@@ -1503,6 +1543,12 @@
   function pvSeek(t) {
     if (!skSrc || APP || skSrc.k === 'ts') return;
     clearTimeout(pvTimer);
+    pvWant = pvKey(t);
+    const hit = pvFor ? pvCached(t) : null;
+    if (hit) {
+      skIm.src = hit.url; skTip.classList.add('img', 'ci'); skTip.classList.toggle('ld', !hit.exact);
+      if (hit.exact) { pvT = t; skTip.classList.remove('slow'); clearTimeout(pvWd); $('skSt').textContent = ''; return; }
+    } else skTip.classList.remove('ci');
     pvTimer = setTimeout(async () => {
       const src = await pvSource(); if (!src || !skSrc) return;
       pvT = t;
@@ -1511,7 +1557,15 @@
       pvGo(t);
     }, 120);
   }
-  const pvDone = () => { if (Math.abs(pvV.currentTime - pvAt) < 3) { skTip.classList.remove('ld', 'slow'); clearTimeout(pvWd); } skTip.classList.add('img'); pvStatus(); };
+  const pvDone = () => {
+    if (Math.abs(pvV.currentTime - pvAt) < 3) {
+      pvGrab(pvAt);
+      if (pvScanOn) { clearTimeout(pvScanT); pvScanOn = false; pvScanT = setTimeout(pvScan, 250); }
+      if (pvWant == null || pvKey(pvAt) === pvWant) { skTip.classList.remove('ld', 'slow', 'ci'); clearTimeout(pvWd); }
+    }
+    if (skTip.classList.contains('on')) skTip.classList.add('img');
+    pvStatus();
+  };
   pvV.addEventListener('seeked', pvDone);
   pvV.addEventListener('loadeddata', pvDone);
   function skTipAt(t, kb) {
@@ -1526,7 +1580,7 @@
     skTip.classList.add('on');
     pvSeek(t);
   }
-  function skTipHide() { skTip.classList.remove('on'); clearTimeout(pvTimer); }
+  function skTipHide() { skTip.classList.remove('on'); clearTimeout(pvTimer); pvWant = null; if (pvFor && !pvScanOn) { clearTimeout(pvScanT); pvScanT = setTimeout(pvScan, 1500); } }
   {
     const b = $('skB');
     const at = (e) => { const r = b.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * video.duration; };

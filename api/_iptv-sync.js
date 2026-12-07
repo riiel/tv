@@ -1,11 +1,11 @@
-// Profiili sünkroonimine: Jätka vaatamist (v), vaadatud osad (s) ja lemmikud (f) kõigis seadmetes.
+// Profiili sünkroonimine: Jätka vaatamist (v), vaadatud osad (s), lemmikud (f) ja lemmikkanalid (c) kõigis seadmetes.
 // /api/iptv?f=sync&p=<profiil>  (POST: seadme olek → ühendatud olek tagasi; GET: ainult loeb)
 // Igal kirjel on aeg (at); uuem võidab. Kustutamised tulevad "hauakividena" (<col>d: {võti: aeg}).
 // Andmed on Upstash Redis'es ja ainult PIN-iga (IPTV_PIN peab olema seatud).
 import { checkPin } from './_iptv.js';
 import { kv, kvCmd } from './_kv.js';
 
-const COLS = { v: 40, s: 800, f: 400 };   // kui palju kirjeid igas loendis hoitakse
+const COLS = { v: 40, s: 800, f: 400, c: 300 };   // c = lemmikkanalid (kanali id)   // kui palju kirjeid igas loendis hoitakse
 const DAY = 864e5;
 
 function clean(p) {

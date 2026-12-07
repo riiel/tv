@@ -354,6 +354,8 @@
   .lvinfo .ih .zb{display:flex;gap:6px;flex:none}
   .lvinfo .ih .zb button{width:40px;height:40px;border-radius:10px;border:1px solid rgba(240,246,252,.18);background:rgba(240,246,252,.05);color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center}
   .lvinfo .ih .zb button:hover{border-color:#58a6ff}
+  .lvinfo .ih .zb button[data-cfav]{font-size:20px;line-height:1}
+  .lvinfo .ih .zb button.fon{color:#f2c94c;border-color:rgba(242,201,76,.5)}
   .lvinfo .ih .zb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2}
   .lvinfo .xpk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px}
   .lvinfo .xpk>span{color:var(--muted);font-size:14px}
@@ -883,6 +885,26 @@
   let zone = 'list';            // groups | list | search | full
   let playing = null;
   let favs = new Set(store.get('favs', []));
+  // Lemmikkanalid kõigis seadmetes: kanali id järgi (aadressis on võti, see võib muutuda) → profiili sünkroonimine (veerg c)
+  let cfav = store.get('cfav', null);
+  function cfavFromFavs() {
+    if (!channels.length) return;
+    const cur = new Map((cfav || []).map(x => [x.k, x])), now = Date.now(), known = new Set(channels.map(c => c.id).filter(Boolean));
+    const next = [...new Set(channels.filter(c => c.id && favs.has(c.url)).map(c => c.id))].map(k => cur.get(k) || { k, at: now });
+    for (const x of cur.values()) if (!known.has(x.k)) next.push(x);   // lukus/äpi kanalid, mida siin pole
+    const sig = (l) => (l || []).map(x => x.k + '@' + x.at).sort().join('|');
+    if (sig(next) !== sig(cfav)) { cfav = next; store.set('cfav', cfav); }
+  }
+  function applyCfav() {
+    if (!channels.length || !cfav) return false;
+    const ids = new Set(cfav.map(x => x.k)), withId = new Set(channels.filter(c => c.id).map(c => c.url));
+    const next = new Set([...favs].filter(u => !withId.has(u)));
+    for (const c of channels) if (c.id && ids.has(c.id)) next.add(c.url);
+    const same = next.size === favs.size && [...next].every(u => favs.has(u));
+    favs = next; store.set('favs', [...favs]);
+    store.set('favInfo', channels.filter(c => favs.has(c.url) && !ADULT.test(c.group)).map(c => ({ id: c.id, name: c.name })));
+    return !same;
+  }
   let vfav = store.get('vfav', []);     // lemmiksarjad, -filmid ja Jupiteri saated
   let hls = null, ts = null, osdTimer = null;
 
@@ -921,6 +943,7 @@
     const wrong = !!adultPin && !data.adult;
     if (wrong) adultPin = '';
     buildGroups();
+    if (cfav) applyCfav();
     loadEpg(); loadLogos(); saveFavInfo();
     if (homeOpen) renderHome();
     const last = store.get('last', '');
@@ -1567,7 +1590,7 @@
   });
   stage.addEventListener('mousemove', () => { if (zone === 'full') showOsd(); });
   // Koduvaade loeb lemmikute nimed ja id-d ("Praegu TV-s")
-  function saveFavInfo() { store.set('favInfo', channels.filter(c => favs.has(c.url) && !ADULT.test(c.group)).map(c => ({ id: c.id, name: c.name }))); }
+  function saveFavInfo() { store.set('favInfo', channels.filter(c => favs.has(c.url) && !ADULT.test(c.group)).map(c => ({ id: c.id, name: c.name }))); cfavFromFavs(); }
   function toggleFav() {
     if (!playing) return;
     if (playing.vod) { if (curFav()) { toggleVfav(); updateFavBtn(); showOsd(); } return; }
@@ -2112,7 +2135,7 @@
     const p = lvPs[pi] || liveProg(c, now) || lvPs.find(x => x[1] > now) || null;
     const pl = isPlayingCh(c);
     const st = p ? (p[1] <= now ? (p[5] ? 'salvestus – vaata algusest' : 'möödunud') : p[0] <= now ? 'OTSE' : hasRem(c.id, p[0]) ? '🔔 meeldetuletus pandud' : '') : '';
-    $('lvInfo').innerHTML = `<div class="ih"><span class="lg">${lvLogo(c)}</span><h2>${esc(p ? p[2] : c.name)}</h2><span class="zb">${pl ? '<button data-stop="1" title="Peata"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>' : ''}<button data-z="-1" title="Eelmine kanal"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><button data-z="1" title="Järgmine kanal"><svg viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></button></span></div>`
+    $('lvInfo').innerHTML = `<div class="ih"><span class="lg">${lvLogo(c)}</span><h2>${esc(p ? p[2] : c.name)}</h2><span class="zb"><button data-cfav="1" class="${favs.has(c.url) ? 'fon' : ''}" title="${favs.has(c.url) ? 'Eemalda lemmikutest' : 'Lisa lemmikkanalite hulka'}">${favs.has(c.url) ? '★' : '☆'}</button>${pl ? '<button data-stop="1" title="Peata"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>' : ''}<button data-z="-1" title="Eelmine kanal"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><button data-z="1" title="Järgmine kanal"><svg viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></button></span></div>`
       + `<div class="im"><b>${esc(c.name)}</b>${p ? `<span>${esc(dayShort(p[0]))} ${hhmm(p[0])}–${hhmm(p[1])}</span>` : ''}${st ? `<span>${esc(st)}</span>` : ''}${pl ? '<span>▶ mängib</span>' : ''}</div>`
       + (p && p[3] ? `<p>${esc(p[3])}</p>` : '') + pickHtml(c, p);
   }
@@ -2199,6 +2222,7 @@
   $('lvPg').addEventListener('mouseleave', () => { if (lvHover !== -1) { lvHover = -1; lvInfo(); } });
   $('lvInfo').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.cfav) { e.stopPropagation(); const c = lvSel; if (!c) return; favs.has(c.url) ? favs.delete(c.url) : favs.add(c.url); store.set('favs', [...favs]); saveFavInfo(); lvInfo(); markCh(); toast({ small: favs.has(c.url) ? '★ Lemmikkanal' : 'Eemaldatud', title: c.name, ms: 2200 }); return; }
     if (b.dataset.xpk) { e.stopPropagation(); b.disabled = true; xpickSet(b.dataset.xpk, +b.dataset.xn, +b.dataset.xe); return; }
     if (b.dataset.stop) { vposSave(); stopPlayer(); playing = null; stage.classList.remove('dock', 'mini'); undock(); renderCh(); return; }
     lvZap(+b.dataset.z);
@@ -2248,6 +2272,9 @@
     const rmx = (h, key) => h.replace(/^<div class="card/, '<div class="card cont').replace(/(<div class="th[^"]*">)/, `$1<button class="rmx" data-rm="${esc(key)}" title="Eemalda jätka vaatamisest" aria-label="Eemalda">×</button>`);
     // Jätka vaatamist = ainult salvestused/filmid/sarjad (jätkab sealt, kus pooleli jäi). Otsekanalid on eraldi real, et neid ei aetaks segi.
     if (vl.length) rails.push({ t: 'Jätka vaatamist', sub: syncProf() ? 'ka teistes seadmetes · profiil ' + syncProf() : '', cont: 1, items: vl.map(x => ({ c: x.c, h: rmx(vodCard(x.v, x.c), 'vod:' + x.v.k) })) });
+    // Lemmikkanalid kohe Jätka vaatamise all (kasutaja soov 07.12)
+    const fv = ok.filter(c => favs.has(c.url));
+    if (fv.length) rails.push({ t: 'Lemmikkanalid', sub: 'praegu eetris', items: live(fv) });
     const liveCard = (c) => rmx(cardHtml(c, liveProg(c, now), {}), 'hist:' + c.url).replace(/(<div class="th[^"]*">)/, '$1<span class="jb live">● OTSE</span>').replace('<div class="cs">', '<div class="cs">Otse · ');
     if (hist.length) rails.push({ t: 'Viimati vaadatud kanalid', cont: 1, items: hist.map(c => ({ c, h: liveCard(c) })) });
     // Hetkel eetris: lemmikud, siis Eesti ja teised kanalid – praegused saated piltidega eespool
@@ -2272,8 +2299,6 @@
     else loadSeries();
     if (movData && movData.m.length) rails.push({ t: 'Filmid', sub: 'viimati lisatud', items: movData.m.slice(0, 24).map((m, i) => ({ h: movCard(m, i) })) });
     else loadMovies();
-    const fv = ok.filter(c => favs.has(c.url));
-    if (fv.length) rails.push({ t: 'Lemmikud', items: live(fv) });
     // Varsti algab: lähima tunni saated, piltidega eelisjärjekorras
     const soon = [];
     for (const c of ok) for (const p of epg[c.id] || []) if (p[0] > now && p[0] < now + 75 * 6e4 && p[1] - p[0] >= 40 * 6e4) soon.push({ c, p, soon: true });
@@ -3619,6 +3644,7 @@
       const base = channels.length;
       d.ch.forEach((x, k) => channels.push({ name: x[1], logo: x[2], group: rakuGroup(x[3], x[1]), url: 'raku:' + x[0] + ':' + x[4], id: 'raku:' + x[0], i: base + k, raku: 1 }));
       rakuEpg = d.epg || {}; Object.assign(epg, rakuEpg);
+      applyCfav();
       buildGroups(); render(); renderRows();
       if (homeOpen) renderHome();
       if (guideOpen()) { try { gFillBar(); } catch {} gBuildList(); showDay(gDay, 'keep'); }
@@ -4473,9 +4499,9 @@
   // ---------- Profiil ja sünkroonimine ----------
   // Jätka vaatamist (vpos), vaadatud osad (seen) ja lemmikud (vfav) on profiili all serveris (Upstash, PIN-iga).
   // Igal kirjel on aeg; uuem võidab. Kustutamised salvestatakse eraldi (syncDel), et need jõuaks ka teistesse seadmetesse.
-  const SYNC = { v: ['vpos', x => x.k, 20], s: ['seen', x => x.k || (x.id ? 'id:' + x.id : ''), 400], f: ['vfav', x => x.k, 300] };
-  const SYNC_KEY = { vpos: 'v', seen: 's', vfav: 'f' };
-  let syncDel = store.get('syncDel', null) || { v: {}, s: {}, f: {} };
+  const SYNC = { v: ['vpos', x => x.k, 20], s: ['seen', x => x.k || (x.id ? 'id:' + x.id : ''), 400], f: ['vfav', x => x.k, 300], c: ['cfav', x => x.k, 300] };
+  const SYNC_KEY = { vpos: 'v', seen: 's', vfav: 'f', cfav: 'c' };
+  let syncDel = Object.assign({ v: {}, s: {}, f: {}, c: {} }, store.get('syncDel', null) || {});
   let syncApplying = false, syncBusy = false, syncAgain = false, syncDirty = false, syncT = 0, syncLast = 0, syncSt = store.get('syncSt', null);
   const devName = () => {
     const u = navigator.userAgent;
@@ -4483,9 +4509,9 @@
     return n + (APP ? ' (äpp)' : '');
   };
   function syncProf() { const p = store.get('prof', null); return p == null ? 'kodu' : p; }
-  const syncLocal = (c) => { const sk = SYNC[c][0]; return sk === 'vpos' ? vpos : sk === 'seen' ? seen : vfav; };
+  const syncLocal = (c) => { const sk = SYNC[c][0]; return sk === 'vpos' ? vpos : sk === 'seen' ? seen : sk === 'cfav' ? (cfav || []) : vfav; };
   store.hook = {
-    keys: { vpos: 1, seen: 1, vfav: 1 },
+    keys: { vpos: 1, seen: 1, vfav: 1, cfav: 1 },
     fn(k, prev, next) {
       if (syncApplying) return;
       const c = SYNC_KEY[k], key = SYNC[c][1], now = Date.now();
@@ -4545,8 +4571,9 @@
         const sig = (l) => l.map(x => key(x) + '@' + (x.at || 0) + '@' + (x.pos || 0)).join('|');
         if (sig(list) !== sig(cur)) {
           changed = true;
-          if (sk === 'vpos') vpos = list; else if (sk === 'seen') seen = list; else vfav = list;
+          if (sk === 'vpos') vpos = list; else if (sk === 'seen') seen = list; else if (sk === 'cfav') cfav = list; else vfav = list;
           store.set(sk, list);
+          if (sk === 'cfav') applyCfav();
         }
       }
       store.set('syncDel', syncDel);

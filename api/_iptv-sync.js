@@ -5,7 +5,7 @@
 import { checkPin } from './_iptv.js';
 import { kv, kvCmd } from './_kv.js';
 
-const COLS = { v: 40, s: 800, f: 400, c: 300 };   // c = lemmikkanalid (kanali id)   // kui palju kirjeid igas loendis hoitakse
+const COLS = { v: 40, s: 800, f: 400, c: 300, y: 300 };   // y = YouTube'i videod (koht / vaadatud)   // c = lemmikkanalid (kanali id)   // kui palju kirjeid igas loendis hoitakse
 const DAY = 864e5;
 
 function clean(p) {

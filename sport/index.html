@@ -984,7 +984,7 @@ function tick(){
   if(T.dataset.k!==key){T.dataset.k=key;T.innerHTML=teamsTitle(n.title);H.innerHTML=h2hHtml(n);}
   M.textContent=`${rel?rel[0].toUpperCase()+rel.slice(1)+", ":""}${dateTxt(n,true)}${n.time?" kell "+n.time:""} · ${n.comp}${n.place?" · "+n.place:""}${n.tv?" · Ülekanne: "+n.tv:""}`;
   const tvH=tvLink(n), TV=document.getElementById("nextTv"); if(TV.dataset.h!==tvH){TV.dataset.h=tvH; TV.innerHTML=tvH;}
-  if(live&&n.live){const L=n.live;C.innerHTML=`<div class="livesc"><b>${esc(L.score)}</b><span>${esc(L.ended?L.period+" läbi":[L.period,L.clock].filter(Boolean).join(" · ")||"käib")}</span></div>`;return;}
+  if(live&&n.live){const L=n.live;C.innerHTML=`<div class="livesc"><b>${esc(L.score)}</b><span>${esc(L.pause||(L.ended?L.period+" läbi":[L.period,L.clock].filter(Boolean).join(" · "))||"käib")}</span></div>`;return;}
   if(live){C.innerHTML=`<div><b>Käib</b><span>tulemus pärast ${rally?"rallit":"mängu"}</span></div>`;return;}
   if(!n.time){const dd=Math.ceil((dayStart(n)-now)/864e5);C.innerHTML=n.end&&dd>1?`<div><b>${dd}</b><span>päeva</span></div>`:"";return;}
   const ms=Math.max(0,startOf(n)-now), d=Math.floor(ms/864e5),h=Math.floor(ms/36e5)%24,m=Math.floor(ms/6e4)%60;

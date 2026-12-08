@@ -273,6 +273,31 @@ function fibaLiveInfo(g) {
   const clock = g.chrono && g.chrono !== '00:00' ? g.chrono : '';
   return { score: `${g.teamAScore}:${g.teamBScore}`, period: name, clock, ended: !clock && !!name };
 }
+// Värske jooksev seis FIBA kerge live-API kaudu (sama, mida fiba.basketball mänguleht kasutab; uueneb ~20 s).
+// Lehe sisse kirjutatud andmed jäävad mõnikord minutite kaupa maha, seepärast küsitakse mängu ajal see eraldi.
+async function fibaLiveFresh(events) {
+  const now = Date.now();
+  const todo = events.filter(e => e._gid && !e.score && e.time && (() => {
+    const st = Date.parse(`${e.date}T${e.time}:00${tzOff(e.date)}`);
+    return now > st - 10 * 60e3 && now < st + 4 * 3600e3;
+  })());
+  await Promise.all(todo.map(async e => {
+    try {
+      const j = JSON.parse(await get(`https://www.fiba.basketball/en/events/api/game-live-info/${e._gid}/light`, 5000));
+      const c = j && j.game && j.game.content;
+      if (!c || !c.teamA || !c.teamB || c.status < 2) return;
+      const q = String(c.quarter || ''), qs = String(c.quarterStatus || ''), m = q.match(/^Q(\d)$/), ot = /^OT/.test(q);
+      const clock = c.remainingTime && c.remainingTime !== '00:00' ? c.remainingTime : '';
+      let period = m ? `${m[1]}. veerand` : ot ? 'lisaaeg' : '';
+      let pause = '';
+      if (qs === 'B') pause = q === 'Q3' ? 'Poolaja paus' : q === 'Q1' ? 'Algab kohe' : ot ? 'Enne lisaaega' : 'Veerandi paus';
+      else if (qs === 'E' || (!clock && period)) pause = q === 'Q2' ? 'Poolaja paus' : q === 'Q4' || ot ? 'Mäng läbi' : `${period} läbi`;
+      if (c.status >= 4) pause = 'Mäng läbi';
+      e.live = { score: `${c.teamA.score}:${c.teamB.score}`, period, clock: pause ? '' : clock, pause };
+    } catch (_) { /* jääb lehe andmete seis */ }
+  }));
+}
+
 const fibaDone = g => !g.isLive && (g.teamAScore + g.teamBScore > 0) && (g.statusCode === 'VALID' || g.liveGameStatus === 999);
 const city = c => CITY[c] || c || '';
 
@@ -303,6 +328,7 @@ async function fibaEC(t) {
     };
     if (fibaDone(g)) { e.score = `${g.teamAScore}:${g.teamBScore}`; e.result = (home ? g.teamAScore > g.teamBScore : g.teamBScore > g.teamAScore) ? 'W' : 'L'; }
     else if (fibaLive(g)) e.live = fibaLiveInfo(g);
+    if (!e.score) e._gid = g.gameId;
     return e;
   });
 
@@ -344,6 +370,7 @@ async function fibaEC(t) {
       { label: 'Resultatiivsed söödud', rows: top('assistsPerGame') },
     ] };
   }
+  await fibaLiveFresh(events);
   return { panels, logos, eventSets: [{ team: 'bcp', re: '^(FIBA )?Europe Cup', events: events.map(clean) }] };
 }
 
@@ -389,6 +416,7 @@ async function natBasket(t) {
         const e = { team: 'ekk', date: w.date, time: w.time, title: `${nat(g.teamA)} – ${nat(g.teamB)}`, comp: WC_COMP, place: [g.venueName, city(g.hostCity)].filter(Boolean).join(', '), _round: g.round && g.round.roundCode === 'GR1' ? '1. ring' : '2. ring', _city: city(g.hostCity) };
         if (fibaDone(g)) { e.score = `${g.teamAScore}:${g.teamBScore}`; e.result = (home ? g.teamAScore > g.teamBScore : g.teamBScore > g.teamAScore) ? 'W' : 'L'; }
         else if (fibaLive(g)) e.live = fibaLiveInfo(g);
+        if (!e.score) e._gid = g.gameId;
         return e;
       });
       const last = mine[mine.length - 1];
@@ -442,6 +470,7 @@ async function natBasket(t) {
     const fmt = e => years.size > 1 ? `${dm(e.date)}.${e.date.slice(2, 4)}` : dm(e.date);
     panels['ekk-results'] = { title: fibaOk ? 'Valikmängude tulemused' : 'Tulemused', items: done.slice(-10).map(e => ({ date: fmt(e), title: e.title, note: [e._round, e._city || e.place].filter(Boolean).join(', '), score: e.score, result: e.result })) };
   }
+  await fibaLiveFresh(events);
   return { panels, summaries, logos, eventSets: [{ team: 'ekk', re: fibaOk ? '.' : null, events: events.map(clean) }] };
 }
 

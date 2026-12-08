@@ -2129,7 +2129,7 @@
   // ================= OTSE-TV VAADE (kanalid | kava | pilt + info) =================
   let lvList = [], lvSel = null, lvFoc = { col: 0, i: 0, p: 0 }, lvPs = [], lvTok = 0, lvT = null, lvHover = -1;
   // Kava päev kanalite vaates: 0 = täna (+ homne jätk), −7…−1 eelmised päevad (salvestused), 1 = homme
-  let lvDay = 0;
+  let lvDay = 0, lvLoading = false;
   const lvD0 = (off) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + off); return d; };
   const lvDayLbl = (o) => o === 0 ? 'Täna' : o === 1 ? 'Homme' : o === -1 ? 'Eile' : (() => { const d = lvD0(o); return d.toLocaleDateString('et-EE', { weekday: 'short' }).replace('.', '').toUpperCase() + ' ' + d.getDate() + '.' + (d.getMonth() + 1); })();
   function lvSetDay(o) {
@@ -2175,10 +2175,11 @@
     lvRows().forEach((el, i) => el.classList.toggle('sel', lvList[i] === c && !!c));
     if (!c) { $('lvPg').innerHTML = ''; $('lvInfo').innerHTML = ''; lvScreen(); return; }
     const tok = ++lvTok;
-    lvPs = lvMerge(c, null);
+    lvPs = lvMerge(c, null); lvLoading = true;
     lvDraw(jump); lvInfo(); lvScreen();
     const a = await loadArchive(ymd(lvD0(lvDay)));
     if (tok !== lvTok || lvSel !== c || !lvActive()) return;
+    lvLoading = false;
     lvPs = lvMerge(c, a);
     const st = $('lvPg').scrollTop;
     lvDraw(jump); if (!jump) $('lvPg').scrollTop = st;
@@ -2199,7 +2200,7 @@
         : nw ? '<span class="ic" style="color:#ff6b6b" title="Otse">●</span>' : `<span class="ic${rem ? ' rem' : ''}" title="Meeldetuletus">${rem ? '🔔' : BELL}</span>`;
       h += `<div class="lvp${past ? ' past' : ''}${nw ? ' now' : ''}" data-p="${i}"><span class="tm">${hhmm(p[0])}</span><span class="tt">${esc(p[2])}${nw ? `<span class="pb"><i style="width:${Math.round((now - p[0]) / (p[1] - p[0]) * 100)}%"></i></span>` : ''}</span>${ic}</div>`;
     });
-    $('lvPg').innerHTML = h + (lvPs.length ? '' : `<p class="hempty" style="padding:20px">${lvDay < 0 ? 'Selle päeva kava pole.' : 'Selle kanali kava pole.'}</p>`);
+    $('lvPg').innerHTML = h + (lvPs.length ? '' : `<p class="hempty" style="padding:20px">${lvLoading ? 'Laen kava…' : lvDay !== 0 ? 'Selle päeva kava pole.' : 'Selle kanali kava pole.'}</p>`);
     { const on = $('lvPg').querySelector('.lvdays .on'), bar = on && on.parentNode; if (bar) bar.scrollLeft = Math.max(0, on.offsetLeft - bar.clientWidth / 2 + on.offsetWidth / 2); }
     if (jump) {
       const el = $('lvPg').querySelector(`.lvp[data-p="${lvCurIdx()}"]`);

@@ -45,16 +45,22 @@ async function feed(id) {
   } catch { return null; }
 }
 // Videote kestus: RSS-is seda pole → kanali avalikult videolehelt (/videos, /streams). Kestus ei muutu, hoiame Upstash'is.
-const DUR = 'iptv:ytd';
+const DUR = 'iptv:ytd2';
 function parseDur(html, want) {
-  const out = {};
-  const parts = html.split(/"(?:videoId|contentId)":"/);
-  for (let i = 1; i < parts.length; i++) {
-    const v = parts[i].slice(0, 11);
-    if (!want.has(v) || out[v]) continue;
-    // sama video kirje: esimene kestuse moodi tekst enne järgmist videot
-    const m = parts[i].slice(11, 6000).match(/"(?:simpleText|text|content)":"(\d{1,2}:\d{2}(?::\d{2})?)"/);
-    if (m) out[v] = m[1];
+  // Ainult video enda kaardi seest (videoRenderer → lengthText; uuem lockupViewModel → pildi märk),
+  // muidu võib kestus tulla naaberkaardilt (05.12: Vaprus „Üks ühele” sai teise video kestuse)
+  const out = {}, D = '(\\d{1,2}:\\d{2}(?::\\d{2})?)';
+  const segs = html.split(/(?="videoRenderer":\{|"lockupViewModel":\{|"gridVideoRenderer":\{|"richItemRenderer":\{)/);
+  for (const g of segs) {
+    let v, m;
+    if (/^"(?:videoRenderer|gridVideoRenderer)":\{"videoId":"/.test(g)) {
+      v = g.match(/^"\w+":\{"videoId":"([\w-]{11})"/)[1];
+      m = g.match(new RegExp('"lengthText":\\{.{0,400}?"simpleText":"' + D + '"'));
+    } else if (g.startsWith('"lockupViewModel":{')) {
+      v = (g.match(/"contentId":"([\w-]{11})"/) || [])[1];
+      m = g.match(new RegExp('"thumbnailBadgeViewModel":\\{.{0,300}?"text":"' + D + '"'));
+    }
+    if (v && m && want.has(v) && !out[v]) out[v] = m[1];
   }
   return out;
 }
@@ -65,7 +71,7 @@ async function durations(id, vids) {
   try { const r = await kvCmd(['HMGET', DUR, ...want]); if (Array.isArray(r)) [...want].forEach((v, i) => { if (r[i]) known[v] = r[i]; }); } catch {}
   const miss = new Set([...want].filter(v => !known[v]));
   // vaid kord 20 minuti jooksul kanali kohta (otseülekanne saab kestuse alles pärast lõppu)
-  if (miss.size && (await kvCmd(['SET', 'iptv:ytdt:' + id, '1', 'NX', 'EX', '1200'])) === 'OK') {
+  if (miss.size && (await kvCmd(['SET', 'iptv:ytdt2:' + id, '1', 'NX', 'EX', '1200'])) === 'OK') {
     const got = {};
     for (const tab of ['videos', 'streams']) {
       if (![...miss].some(v => !got[v])) break;

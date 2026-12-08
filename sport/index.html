@@ -1043,9 +1043,9 @@ async function load(first){
 }
 load(true).then(()=>{if(auto) setAuto(true);});
 setInterval(tick,30000);
-// Tavaliselt iga 3 minuti järel; kui mõni mäng käib (jooksev skoor), iga 30 sekundi järel
+// Tavaliselt iga 3 minuti järel; kui mõni mäng käib (jooksev skoor), iga 15 sekundi järel
 let lastLoad=Date.now();
-setInterval(()=>{const lv=LIVE&&LIVE.live, gap=lv?30e3:180e3; if(Date.now()-lastLoad>=gap){lastLoad=Date.now();load(false);}},10e3);
+setInterval(()=>{const lv=LIVE&&LIVE.live, gap=lv?15e3:180e3; if(Date.now()-lastLoad>=gap){lastLoad=Date.now();load(false);}},5e3);
 
 // ───── Klubi aken (tabelis klubile vajutades) ─────
 (function(){

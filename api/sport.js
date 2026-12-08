@@ -34,7 +34,7 @@ export default async function handler(req, res) {
   out.ok = Object.values(out.src).some(v => v === true);
   const live = out.eventSets.some(set => set.events.some(e => e.live));
   out.live = live;
-  res.setHeader('Cache-Control', live ? 's-maxage=30, stale-while-revalidate=30' : `s-maxage=${cacheSeconds(out)}, stale-while-revalidate=900`);
+  res.setHeader('Cache-Control', live ? 's-maxage=15, stale-while-revalidate=10' : `s-maxage=${cacheSeconds(out)}, stale-while-revalidate=900`);
   res.status(200).json(out);
 }
 

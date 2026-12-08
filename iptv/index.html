@@ -2205,12 +2205,14 @@
     // päevade rida ei hüppa: jääb samasse kohta, valitud päev tuuakse nähtavale ainult vajadusel (esimesel korral Täna keskele)
     { const on = $('lvPg').querySelector('.lvdd .on'), bar = on && on.parentNode;
       if (bar) {
-        const l = on.offsetLeft - bar.offsetLeft;
+        const l = on.getBoundingClientRect().left - bar.getBoundingClientRect().left + bar.scrollLeft;   // koht rea sisus
         if (lvDdLeft == null) bar.scrollLeft = Math.max(0, l - bar.clientWidth / 2 + on.offsetWidth / 2);
         else {
           bar.scrollLeft = lvDdLeft;
-          if (l < bar.scrollLeft) bar.scrollLeft = Math.max(0, l - 8);
-          else if (l + on.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = l + on.offsetWidth - bar.clientWidth + 8;
+          // valitud päeva kõrval paistab ka järgmine (veerand nupust), et oleks näha, et rida jätkub
+          const pad = on.offsetWidth * .6;
+          if (l - pad < bar.scrollLeft) bar.scrollLeft = Math.max(0, l - pad);
+          else if (l + on.offsetWidth + pad > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = l + on.offsetWidth + pad - bar.clientWidth;
         }
         lvDdLeft = bar.scrollLeft;
       } }

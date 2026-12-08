@@ -74,6 +74,14 @@ async function durations(id, vids) {
         if (r.ok) Object.assign(got, parseDur(await r.text(), miss));
       } catch {}
     }
+    // Shorts'il kestust lehel pole → märgime „short”
+    if ([...miss].some(v => !got[v])) {
+      try {
+        const r = await fetch(`https://www.youtube.com/channel/${id}/shorts`, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130 Safari/537.36', 'Accept-Language': 'en', Cookie: 'CONSENT=YES+1' }, signal: AbortSignal.timeout(7000) });
+        const t = r.ok ? await r.text() : '';
+        for (const v of miss) if (!got[v] && t.includes('"' + v + '"')) got[v] = 'short';
+      } catch {}
+    }
     const kv = Object.entries(got).flat();
     if (kv.length) { try { await kvCmd(['HSET', DUR, ...kv]); } catch {} Object.assign(known, got); }
   }

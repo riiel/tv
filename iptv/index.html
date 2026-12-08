@@ -3930,7 +3930,7 @@
   }
   function ytItems(y) {
     const live = `<div class="card" data-yt="${esc(y.id)}|"><div class="th nopic" style="background:linear-gradient(135deg,#3a0610,#0d1117)"><span class="bigt" style="color:#fff;font-size:22px">🔴 OTSE</span><span class="jb yt">YOUTUBE</span></div><div class="ct">${esc(y.name)} – otse</div><div class="cs">Mängib, kui kanalil on otseülekanne</div></div>`;
-    return [{ h: live }, ...y.vids.map(v => ({ h: `<div class="card" data-yt="${esc(y.id)}|${esc(v[0])}"><div class="th"><img class="pic" src="https://i.ytimg.com/vi/${esc(v[0])}/hqdefault.jpg" alt="" loading="lazy" onerror="this.parentNode.classList.add('nopic');this.remove()"><span class="jb yt">YOUTUBE</span>${v[3] ? `<span class="ydur">${esc(v[3])}</span>` : ''}</div><div class="ct">${esc(v[1])}</div><div class="cs">${esc(y.name)}${v[2] ? ' · ' + dayShort(v[2]) + ' ' + hhmm(v[2]) : ''}</div></div>` }))];
+    return [{ h: live }, ...y.vids.map(v => ({ h: `<div class="card" data-yt="${esc(y.id)}|${esc(v[0])}"><div class="th"><img class="pic" src="https://i.ytimg.com/vi/${esc(v[0])}/hqdefault.jpg" alt="" loading="lazy" onerror="this.parentNode.classList.add('nopic');this.remove()"><span class="jb yt">YOUTUBE</span>${v[3] ? `<span class="ydur">${v[3] === 'short' ? 'Shorts' : esc(v[3])}</span>` : ''}</div><div class="ct">${esc(v[1])}</div><div class="cs">${esc(y.name)}${v[2] ? ' · ' + dayShort(v[2]) + ' ' + hhmm(v[2]) : ''}</div></div>` }))];
   }
   function playYt(chId, vid) {
     const y = ytData && ytData.ch.find(x => x.id === chId);

@@ -32,7 +32,9 @@ export default async function handler(req, res) {
     }
   });
   out.ok = Object.values(out.src).some(v => v === true);
-  res.setHeader('Cache-Control', `s-maxage=${cacheSeconds(out)}, stale-while-revalidate=900`);
+  const live = out.eventSets.some(set => set.events.some(e => e.live));
+  out.live = live;
+  res.setHeader('Cache-Control', live ? 's-maxage=30, stale-while-revalidate=30' : `s-maxage=${cacheSeconds(out)}, stale-while-revalidate=900`);
   res.status(200).json(out);
 }
 
@@ -263,6 +265,14 @@ function fibaWhen(g) {
   const [date, time] = p.split(' ');
   return { date, time: g.hasTimeGameDateTime ? time.slice(0, 5) : null };
 }
+// Käimasolev mäng: FIBA lehel on jooksev skoor, veerand ja kell
+const fibaLive = g => !!g.isLive && !fibaDone(g);
+function fibaLiveInfo(g) {
+  const p = String(g.currentPeriod || ''), q = p.match(/^Q(\d)$/), ot = p.match(/^OT(\d*)$/);
+  const name = q ? `${q[1]}. veerand` : ot ? (ot[1] && ot[1] !== '1' ? `${ot[1]}. lisaaeg` : 'lisaaeg') : '';
+  const clock = g.chrono && g.chrono !== '00:00' ? g.chrono : '';
+  return { score: `${g.teamAScore}:${g.teamBScore}`, period: name, clock, ended: !clock && !!name };
+}
 const fibaDone = g => !g.isLive && (g.teamAScore + g.teamBScore > 0) && (g.statusCode === 'VALID' || g.liveGameStatus === 999);
 const city = c => CITY[c] || c || '';
 
@@ -292,6 +302,7 @@ async function fibaEC(t) {
       _round: ROUND[rc] || '', _city: home ? 'Pärnu' : city(g.hostCity),
     };
     if (fibaDone(g)) { e.score = `${g.teamAScore}:${g.teamBScore}`; e.result = (home ? g.teamAScore > g.teamBScore : g.teamBScore > g.teamAScore) ? 'W' : 'L'; }
+    else if (fibaLive(g)) e.live = fibaLiveInfo(g);
     return e;
   });
 
@@ -377,6 +388,7 @@ async function natBasket(t) {
         const w = fibaWhen(g), home = isMe(g.teamA);
         const e = { team: 'ekk', date: w.date, time: w.time, title: `${nat(g.teamA)} – ${nat(g.teamB)}`, comp: WC_COMP, place: [g.venueName, city(g.hostCity)].filter(Boolean).join(', '), _round: g.round && g.round.roundCode === 'GR1' ? '1. ring' : '2. ring', _city: city(g.hostCity) };
         if (fibaDone(g)) { e.score = `${g.teamAScore}:${g.teamBScore}`; e.result = (home ? g.teamAScore > g.teamBScore : g.teamBScore > g.teamAScore) ? 'W' : 'L'; }
+        else if (fibaLive(g)) e.live = fibaLiveInfo(g);
         return e;
       });
       const last = mine[mine.length - 1];

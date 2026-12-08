@@ -426,6 +426,7 @@ footer{padding:14px 0 24px;font-size:12px}
     <section aria-labelledby="h-cal"><h2 id="h-cal">Meie järgmised mängud</h2><div class="panel" id="upcoming"></div></section>
     <section aria-labelledby="h-fx"><h2 id="h-fx">Liigade kava</h2><div class="fixtures" id="fixtures"></div></section>
   </div>
+  <section aria-labelledby="h-news" hidden><h2 id="h-news">Uudised</h2><div class="panel newsall" id="newsAll"></div></section>
 
   <section aria-labelledby="h-det" id="detail">
     <h2 id="h-det">Tabelid ja tulemused</h2>
@@ -938,11 +939,29 @@ function groupsOf(k){
     const up=upcoming(new Date()).filter(e=>e.team===k).map(e=>{const [y,m,d]=e.date.split("-").map(Number);
       return {up:true,date:`${WD[wdOf(e)]} ${d}.${String(m).padStart(2,"0")}`,title:e.title,note:[e.comp,e.place,e.tv?"Ülekanne: "+e.tv:""].filter(Boolean).join(" · "),score:e.time||"",result:""};});
     const fix=ps=>(ps||[]).map(p=>p.type==="stack"?Object.assign({},p,{panels:fix(p.panels)}):p.key===MERGE_UP[k]?Object.assign({},p,{title:up.length?"Tulevad mängud ja tulemused":p.title,items:up.concat((p.items||[]).slice().reverse())}):p);
-    g.push(["",fix(t.panels).map(p=>panelHtml(p,k)).join("")]);
+    g.push([t.summary&&t.summary.competition?String(t.summary.competition).split(" · ")[0]:"Tulemused",fix(t.panels).map(p=>panelHtml(p,k)).join("")]);
+    g.push(["Uudised",newsBox(k)]);
     return g;
   } else g.push([t.summary&&t.summary.competition?String(t.summary.competition).split(" · ")[0]:"Tabelid ja tulemused",(t.panels||[]).map(p=>panelHtml(p,k)).join("")]);
   if(k!=="wrc") g.push(["Kava",panelHtml(teamCalendar(k),k)]);
+  g.push(["Uudised",newsBox(k)]);
   return g;
+}
+// Uudised ERR Spordist (pealkiri viib ERR-i lehele)
+function newsAgo(ts){const m=Math.round((Date.now()-ts)/6e4);if(m<60)return m<=1?"just praegu":`${m} min tagasi`;const h=Math.round(m/60);if(h<24)return `${h} h tagasi`;
+  const d=new Date(ts);return d.toLocaleDateString("et-EE",{day:"numeric",month:"numeric",timeZone:"Europe/Tallinn"});}
+function newsItems(list,withTeam){return `<ul class="news">${list.map(n=>`<li><a href="${esc(n.u)}" target="_blank" rel="noopener">
+  ${n.img?`<img src="${esc(n.img)}" alt="" loading="lazy" onerror="this.remove()">`:`<span class="nimg"></span>`}
+  <span class="nt"><b>${esc(n.t)}</b><small>${withTeam?`${tIco(n.k)}${esc(MINI[n.k]||SHORT[n.k]||"")} · `:""}${esc(newsAgo(n.ts))}${!withTeam&&n.d?` · ${esc(n.d)}`:""}</small></span></a></li>`).join("")}</ul>`;}
+function newsBox(k){const list=((LIVE&&LIVE.news)||{})[k]||[];
+  return `<section class="box w12"><h3>Uudised${k==="wrc"?" · Eesti rallisõitjad":""}</h3>${list.length?newsItems(list,false):`<p class="note2" style="margin-top:0">${LIVE?"Viimasel ajal uudiseid pole.":"Uudised tulevad ERR Spordist, kui ühendus õnnestub."}</p>`}<p class="note2">Allikas: ERR Sport</p></section>`;}
+function renderNews(){
+  const el=document.getElementById("newsAll"); if(!el) return;
+  const N=(LIVE&&LIVE.news)||{}, seen=new Set(), all=[];
+  for(const [k,list] of Object.entries(N)) for(const n of list) if(!seen.has(n.u)){seen.add(n.u);all.push(Object.assign({k},n));}
+  all.sort((a,b)=>b.ts-a.ts);
+  el.parentElement.hidden=!all.length;
+  el.innerHTML=newsItems(all.slice(0,8),true);
 }
 function renderDetail(k){
   const t=DATA.teams[k], g=groupsOf(k);
@@ -1030,7 +1049,7 @@ function renderFixtures(){
     box("vap","Jalgpall · Premium liiga",f,F.footballSeason?"Lähema kahe nädala jooksul teisi mänge pole.":"Hooaeg on läbi. Uus kava tuleb, kui liit selle avaldab.");
 }
 function renderAll(){
-  renderStamp(); renderFixtures();
+  renderStamp(); renderFixtures(); renderNews();
   document.getElementById("nextTeams").dataset.k="";
   renderCards(); renderUpcoming(); select(sel); tick();
   document.getElementById("srcNote").textContent=(DATA.note||"")+" Kellaajad on Eesti aja järgi.";
@@ -1049,7 +1068,7 @@ async function load(first){
     if(!r.ok) throw new Error(r.status);
     const d=await r.json();
     const ok=applyLive(d,L);
-    const sig=d.updated+"|"+(ok?JSON.stringify([L.src,L.panels,L.summaries,L.eventSets,L.fixtures]):"-");
+    const sig=d.updated+"|"+(ok?JSON.stringify([L.src,L.panels,L.summaries,L.eventSets,L.fixtures,L.news]):"-");
     if(first||sig!==SIG){DATA=d;SIG=sig;LIVE=ok?L:null;renderAll();}
     else {if(ok) LIVE=L; renderStamp();renderCards();renderUpcoming();tick();}
   }catch(e){ if(!DATA) document.getElementById("main").insertAdjacentHTML("afterbegin",'<div class="err">Andmeid ei saanud laadida. Proovi lehte värskendada.</div>'); }
@@ -1198,6 +1217,21 @@ setInterval(()=>{const lv=LIVE&&LIVE.live, gap=lv?15e3:180e3; if(Date.now()-last
 .cd .livesc b{font-variant-numeric:tabular-nums}
 .cd .livesc .stale{display:block;margin-top:4px;font-size:11px;color:var(--draw);text-transform:none;letter-spacing:0}
 .livesc.lv-W b,.lv-W{color:var(--win)!important}.livesc.lv-L b,.lv-L{color:var(--loss)!important}.livesc.lv-D b,.lv-D{color:var(--ink)!important}
+
+/* Uudised */
+.news{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
+@media (max-width:900px){.news{grid-template-columns:1fr}}
+.news li{border-top:1px solid var(--line-soft)}
+.news li:nth-child(-n+2){border-top:0}
+@media (max-width:900px){.news li:nth-child(2){border-top:1px solid var(--line-soft)}}
+.news a{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center;padding:9px 4px;color:inherit;text-decoration:none;border-radius:8px}
+.news a:hover,.news a:focus-visible{background:rgba(240,246,252,.05);outline:none}
+.news img,.news .nimg{width:56px;height:56px;border-radius:8px;object-fit:cover;background:rgba(240,246,252,.06)}
+.news .nt{min-width:0}
+.news b{display:block;font-size:15px;font-weight:700;line-height:1.3}
+.news small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.news small .tico{width:14px;height:14px;vertical-align:-2px;margin-right:3px}
+.newsall{padding:6px 14px}
 </style>
 <script>
 // Külastuste ajalugu „Hetkel lehel” aknas (viimased 7 / 30 päeva)

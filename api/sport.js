@@ -16,9 +16,9 @@ const ME = 'BC Pärnu';
 export default async function handler(req, res) {
   if (req.query.team) return teamInfo(req, res);
   const t = tallinnToday();
-  const names = ['league', 'ec', 'ekk', 'vap', 'ejk', 'wrc'];
-  const settled = await Promise.allSettled([league(t), fibaEC(t), natBasket(t), vaprus(t), koondis(t), wrc(t)]);
-  const out = { ok: false, updated: new Date().toISOString(), src: {}, panels: {}, summaries: {}, eventSets: [], logos: {}, fixtures: {} };
+  const names = ['league', 'ec', 'ekk', 'vap', 'ejk', 'wrc', 'news'];
+  const settled = await Promise.allSettled([league(t), fibaEC(t), natBasket(t), vaprus(t), koondis(t), wrc(t), news()]);
+  const out = { ok: false, updated: new Date().toISOString(), src: {}, panels: {}, summaries: {}, eventSets: [], logos: {}, fixtures: {}, news: {} };
   settled.forEach((r, i) => {
     if (r.status === 'fulfilled' && r.value) {
       out.src[names[i]] = true;
@@ -27,6 +27,7 @@ export default async function handler(req, res) {
       Object.assign(out.logos, r.value.logos);
       out.eventSets.push(...(r.value.eventSets || []));
       Object.assign(out.fixtures, r.value.fixtures || {});
+      Object.assign(out.news, r.value.news || {});
     } else {
       out.src[names[i]] = String((r.reason && r.reason.message) || r.reason || 'viga');
     }
@@ -55,6 +56,34 @@ function cacheSeconds(out) {
     if (Math.abs(start - now) < 12 * 3600e3) s = 300;
   }
   return s;
+}
+
+// ───────────────────────── Uudised (ERR Sport RSS) ─────────────────────────
+// ERR-i spordi alade RSS-voogudest valitakse iga meeskonna uudised: pealkiri, aeg, link ERR-i ja väike pilt.
+const RALLY_EST = /Tänak|Järveoja|Vaher|Virves|Enok|Jeets|Jürgenson|Linnamäe|Egon Kaur|Ken Torn/;
+async function news() {
+  const feed = async name => {
+    const x = await get(`https://sport.err.ee/rss/${name}`, 6000);
+    return x.split('<item').slice(1).map(it => {
+      const tag = n => { const m = it.match(new RegExp(`<${n}>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</${n}>`)); return m ? dec(m[1]) : ''; };
+      const cats = [...it.matchAll(/<category><!\[CDATA\[([^\]]+)/g)].map(m => m[1]);
+      const img = (it.match(/<media:thumbnail url='([^']+)'/) || [])[1] || '';
+      const d = Date.parse(tag('pubDate'));
+      return { t: tag('title'), d: strip(tag('description')).slice(0, 220), u: tag('link'), img, ts: isNaN(d) ? 0 : d, cats };
+    }).filter(i => i.t && /^https:\/\/sport\.err\.ee\//.test(i.u));
+  };
+  const [kp, jp, ar] = await Promise.all([feed('korvpall').catch(() => []), feed('jalgpall').catch(() => []), feed('autoralli').catch(() => [])]);
+  if (!kp.length && !jp.length && !ar.length) throw new Error('ERR uudiseid ei saanud');
+  const txt = i => i.t + ' ' + i.d;
+  const youth = /saali|naiste|naiskond|neidude|U1\d|U2\d|noorte|rand/i;
+  const pick = (list, fn) => list.filter(fn).sort((a, b) => b.ts - a.ts).slice(0, 10).map(({ cats, ...i }) => i);
+  return { news: {
+    bcp: pick(kp, i => /Pärnu/.test(txt(i))),
+    ekk: pick(kp, i => (i.cats.includes('Korvpalli Eesti koondis') || /koondis/i.test(i.t)) && !youth.test(i.t)),
+    vap: pick(jp, i => /Vaprus/.test(txt(i))),
+    ejk: pick(jp, i => i.cats.includes('Jalgpalli Eesti koondis') && !youth.test(i.t)),
+    wrc: pick(ar, i => RALLY_EST.test(txt(i))),
+  } };
 }
 
 // ───────────────────────── BC Pärnu: Eesti-Läti liiga (basket.ee) ─────────────────────────

@@ -828,10 +828,10 @@ function renderCards(){
     const n=DATA.events.filter(e=>e.team===k&&isUp(e,now)).sort((a,b)=>startOf(a)-startOf(b))[0];
     let nextV;
     if(n){
-      const sd=sides(n.title), rel=relDay(n), when=`${isLive(n,now)?(n.live?"Käib "+n.live.score:"Käib"):rel?rel[0].toUpperCase()+rel.slice(1):dateTxt(n,false)}${n.time&&!isLive(n,now)?" "+n.time:""}`;
+      const sd=sides(n.title), rel=relDay(n), when=`${isLive(n,now)?(n.live?`Käib <span class="${liveCls(n)}">${esc(n.live.score)}</span>`:"Käib"):rel?rel[0].toUpperCase()+rel.slice(1):dateTxt(n,false)}${n.time&&!isLive(n,now)?" "+n.time:""}`;
       // Ainult vastane (kodus "vs", võõrsil "@"); rallil etapi nimi
       const opp=sd.length===2?(OWN_T.has(regName(sd[0]))?["vs",sd[1]]:["@",sd[0]]):null;
-      nextV=`<span class="mw">${esc(when)}</span> <span class="mo">${opp?`<i>${opp[0]}</i> ${team(opp[1])}`:teamsTitle(n.title)}</span>`;
+      nextV=`<span class="mw">${when}</span> <span class="mo">${opp?`<i>${opp[0]}</i> ${team(opp[1])}`:teamsTitle(n.title)}</span>`;
     } else nextV=`<span class="mo dim">${esc(s.nextText||"Uut mängu pole veel")}</span>`;
     return `<button class="card mini" role="tab" aria-selected="${k===sel}" data-k="${k}" style="--c:${COLORS[k]}">${cardBg(k,t)}
       <div class="mh">${tIco(k)}<b>${esc(MINI[k]||SHORT[k]||t.name)}</b>${formHtml(k)}</div>
@@ -859,7 +859,7 @@ function renderUpcoming(){
   up.sort((a,b)=>startOf(a)-startOf(b));
   document.getElementById("upcoming").innerHTML=up.length?up.map(e=>{const rel=relDay(e), live=isLive(e,now);
     return `<div class="ev${live?" live":""}" style="--c:${COLORS[e.team]}">
-      <div class="when">${live?(e.live?"Käib "+esc(e.live.score):"Käib"):rel?rel[0].toUpperCase()+rel.slice(1):dateTxt(e,false)}<small>${e.time?"kell "+e.time:(rel?dateTxt(e,false):"")}</small></div>
+      <div class="when">${live?(e.live?`Käib <span class="${liveCls(e)}">${esc(e.live.score)}</span>`:"Käib"):rel?rel[0].toUpperCase()+rel.slice(1):dateTxt(e,false)}<small>${e.time?"kell "+e.time:(rel?dateTxt(e,false):"")}</small></div>
       <div class="what">${teamsTitle(e.title)}<small>${esc(e.comp)}${e.place?" · "+esc(e.place):""}</small>${tvLink(e)}</div>
       <span class="tag" style="--c:${COLORS[e.team]}">${tIco(e.team)}${SHORT[e.team]}</span></div>`;}).join("")
     :'<div class="ev"><div></div><div class="what">Kalendris pole praegu tulevaid mänge.</div></div>';
@@ -971,6 +971,14 @@ function h2hHtml(n){
   const g=played(n.team).filter(e=>sides(e.title).includes(opp)).slice(0,4); if(!g.length) return "";
   return `<span>Omavahel:</span>`+g.map(e=>`<span><span class="pill ${e.result}">${RL[e.result]}</span><b>${esc(e.score)}</b> ${own.includes(sides(e.title)[0])?"kodus":"võõrsil"} · ${shortDate(e)}</span>`).join("");
 }
+// Jooksva seisu värv meie vaatest: juhime → roheline, jääme taha → punane, viik → hall
+function liveCls(e){
+  if(!e||!e.live) return "";
+  const [a,b]=String(e.live.score).split(":").map(Number), sd=sides(e.title);
+  if(!(sd.length===2)||isNaN(a)||isNaN(b)) return "";
+  const homeOurs=OWN_T.has(regName(sd[0])), ours=homeOurs?a:b, opp=homeOurs?b:a;
+  return ours>opp?"lv-W":ours<opp?"lv-L":"lv-D";
+}
 function tick(){
   if(!DATA) return; const now=new Date();
   const n=DATA.events.filter(e=>!e.score&&endOf(e)>now.getTime()).sort((a,b)=>startOf(a)-startOf(b))[0];
@@ -984,7 +992,7 @@ function tick(){
   if(T.dataset.k!==key){T.dataset.k=key;T.innerHTML=teamsTitle(n.title);H.innerHTML=h2hHtml(n);}
   M.textContent=`${rel?rel[0].toUpperCase()+rel.slice(1)+", ":""}${dateTxt(n,true)}${n.time?" kell "+n.time:""} · ${n.comp}${n.place?" · "+n.place:""}${n.tv?" · Ülekanne: "+n.tv:""}`;
   const tvH=tvLink(n), TV=document.getElementById("nextTv"); if(TV.dataset.h!==tvH){TV.dataset.h=tvH; TV.innerHTML=tvH;}
-  if(live&&n.live){const L=n.live;C.innerHTML=`<div class="livesc"><b>${esc(L.score)}</b><span>${esc(L.pause||(L.ended?L.period+" läbi":[L.period,L.clock].filter(Boolean).join(" · "))||"käib")}</span></div>`;return;}
+  if(live&&n.live){const L=n.live;C.innerHTML=`<div class="livesc ${liveCls(n)}"><b>${esc(L.score)}</b><span>${esc(L.pause||(L.ended?L.period+" läbi":[L.period,L.clock].filter(Boolean).join(" · "))||"käib")}</span></div>`;return;}
   if(live){C.innerHTML=`<div><b>Käib</b><span>tulemus pärast ${rally?"rallit":"mängu"}</span></div>`;return;}
   if(!n.time){const dd=Math.ceil((dayStart(n)-now)/864e5);C.innerHTML=n.end&&dd>1?`<div><b>${dd}</b><span>päeva</span></div>`:"";return;}
   const ms=Math.max(0,startOf(n)-now), d=Math.floor(ms/864e5),h=Math.floor(ms/36e5)%24,m=Math.floor(ms/6e4)%60;
@@ -1182,7 +1190,8 @@ setInterval(()=>{const lv=LIVE&&LIVE.live, gap=lv?15e3:180e3; if(Date.now()-last
 
 /* Jooksev skoor */
 .cd .livesc{min-width:150px}
-.cd .livesc b{color:var(--loss);font-variant-numeric:tabular-nums}
+.cd .livesc b{font-variant-numeric:tabular-nums}
+.livesc.lv-W b,.lv-W{color:var(--win)!important}.livesc.lv-L b,.lv-L{color:var(--loss)!important}.livesc.lv-D b,.lv-D{color:var(--ink)!important}
 </style>
 <script>
 // Külastuste ajalugu „Hetkel lehel” aknas (viimased 7 / 30 päeva)

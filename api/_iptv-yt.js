@@ -1,4 +1,4 @@
-// YouTube otsekanalid (nt Soccernet): GET /api/iptv?f=yt               → { store, ch: [{ id, name, vids: [[videoId, pealkiri, avaldatud ms]] }] }
+// YouTube otsekanalid (nt Soccernet): GET /api/iptv?f=yt               → { store, ch: [{ id, name, vids: [[videoId, pealkiri, avaldatud ms, kestus „12:34”]] }] }
 //                                     GET /api/iptv?f=yt&add=<link|UC…>&pin  → lisa kanal;  &del=UC…&pin → eemalda
 // Andmed YouTube'i avalikust RSS-voost; mängimine YouTube'i ametliku manustatud pleieriga.
 import { checkPin } from './_iptv.js';
@@ -44,6 +44,41 @@ async function feed(id) {
     return { id, name, vids };
   } catch { return null; }
 }
+// Videote kestus: RSS-is seda pole → kanali avalikult videolehelt (/videos, /streams). Kestus ei muutu, hoiame Upstash'is.
+const DUR = 'iptv:ytd';
+function parseDur(html, want) {
+  const out = {};
+  const parts = html.split(/"(?:videoId|contentId)":"/);
+  for (let i = 1; i < parts.length; i++) {
+    const v = parts[i].slice(0, 11);
+    if (!want.has(v) || out[v]) continue;
+    // sama video kirje: esimene kestuse moodi tekst enne järgmist videot
+    const m = parts[i].slice(11, 6000).match(/"(?:simpleText|text|content)":"(\d{1,2}:\d{2}(?::\d{2})?)"/);
+    if (m) out[v] = m[1];
+  }
+  return out;
+}
+async function durations(id, vids) {
+  const want = new Set(vids.map(v => v[0]));
+  if (!want.size) return {};
+  const known = {};
+  try { const r = await kvCmd(['HMGET', DUR, ...want]); if (Array.isArray(r)) [...want].forEach((v, i) => { if (r[i]) known[v] = r[i]; }); } catch {}
+  const miss = new Set([...want].filter(v => !known[v]));
+  // vaid kord 20 minuti jooksul kanali kohta (otseülekanne saab kestuse alles pärast lõppu)
+  if (miss.size && (await kvCmd(['SET', 'iptv:ytdt:' + id, '1', 'NX', 'EX', '1200'])) === 'OK') {
+    const got = {};
+    for (const tab of ['videos', 'streams']) {
+      if (![...miss].some(v => !got[v])) break;
+      try {
+        const r = await fetch(`https://www.youtube.com/channel/${id}/${tab}`, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130 Safari/537.36', 'Accept-Language': 'en', Cookie: 'CONSENT=YES+1' }, signal: AbortSignal.timeout(7000) });
+        if (r.ok) Object.assign(got, parseDur(await r.text(), miss));
+      } catch {}
+    }
+    const kv = Object.entries(got).flat();
+    if (kv.length) { try { await kvCmd(['HSET', DUR, ...kv]); } catch {} Object.assign(known, got); }
+  }
+  return known;
+}
 async function list() {
   try { const a = JSON.parse((await kvCmd(['GET', KEY])) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; }
 }
@@ -71,5 +106,6 @@ export default async function handler(req, res) {
     if (!ok) return res.status(500).json({ error: 'store' });
   }
   const ch = (await Promise.all(ids.map(feed))).filter(Boolean);
+  await Promise.all(ch.map(async (c) => { const d = await durations(c.id, c.vids); for (const v of c.vids) v[3] = d[v[0]] || ''; }));
   return res.status(200).json({ ch });
 }

@@ -341,8 +341,11 @@
   .lvp.now .tm,.lvp.now .tt{color:#fff;font-weight:700}
   .lvp:hover{background:rgba(240,246,252,.05)}
   .lvp.foc{background:rgba(240,246,252,.12);box-shadow:inset 0 0 0 2px #f0f6fc}
-  .lvdays{position:sticky;top:0;z-index:2;display:flex;gap:6px;padding:8px 10px;overflow-x:auto;scrollbar-width:none;background:#0d1219;border-bottom:1px solid var(--line)}
-  .lvdays::-webkit-scrollbar{display:none}
+  .lvdays{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:4px;padding:8px 6px;background:#0d1219;border-bottom:1px solid var(--line)}
+  .lvdd{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;scroll-behavior:smooth;padding:5px 6px;margin:-5px 0}
+  .lvdd::-webkit-scrollbar{display:none}
+  .lvdays .dar{border:0;padding:2px 8px;font-size:22px;line-height:1;color:var(--text)}
+  .lvdays .dar:disabled{opacity:.25;cursor:default}
   .lvdays button{flex:none;font:inherit;font-size:13px;font-weight:650;padding:5px 11px;border-radius:999px;border:1px solid rgba(240,246,252,.14);background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap}
   .lvdays button:hover{color:var(--text);border-color:rgba(240,246,252,.3)}
   .lvdays button.on{background:var(--text);color:#0d1117;border-color:var(--text)}
@@ -2130,7 +2133,7 @@
   const lvD0 = (off) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + off); return d; };
   const lvDayLbl = (o) => o === 0 ? 'Täna' : o === 1 ? 'Homme' : o === -1 ? 'Eile' : (() => { const d = lvD0(o); return d.toLocaleDateString('et-EE', { weekday: 'short' }).replace('.', '').toUpperCase() + ' ' + d.getDate() + '.' + (d.getMonth() + 1); })();
   function lvSetDay(o) {
-    o = Math.max(-7, Math.min(1, o)); if (o === lvDay) return;
+    o = Math.max(-7, Math.min(7, o)); if (o === lvDay) return;
     lvDay = o; lvHover = -1;
     if (lvSel) lvShow(lvSel, true);
   }
@@ -2184,9 +2187,10 @@
   const BELL = '<svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
   function lvDraw(jump) {
     const c = lvSel, now = Date.now();
-    let day = '', h = '<div class="lvdays">';
-    for (let o = -7; o <= 1; o++) h += `<button data-dd="${o}" class="${o === lvDay ? 'on' : ''}">${esc(lvDayLbl(o))}</button>`;
-    h += '</div>';
+    // päevad: 7 tagasi (salvestused) … 7 ette (AmazerTV kava), nagu Amazeri lehel
+    let day = '', h = `<div class="lvdays"><button class="dar" data-dd="prev" title="Eelmine päev"${lvDay <= -7 ? ' disabled' : ''}>‹</button><div class="lvdd">`;
+    for (let o = -7; o <= 7; o++) h += `<button data-dd="${o}" class="${o === lvDay ? 'on' : ''}">${esc(lvDayLbl(o))}</button>`;
+    h += `</div><button class="dar" data-dd="next" title="Järgmine päev"${lvDay >= 7 ? ' disabled' : ''}>›</button></div>`;
     lvPs.forEach((p, i) => {
       const dl = dayShort(p[0]);
       if (dl !== day) { day = dl; h += `<div class="lvday">${esc(dl)}</div>`; }
@@ -2269,7 +2273,7 @@
       }
     } else if (lvFoc.col === 1 && lvFoc.p < 0) {
       // päevade rida: vasak/parem vahetab päeva
-      if (k === 'ArrowLeft' || k === 'ArrowRight') { const o = lvDay + (k === 'ArrowLeft' ? -1 : 1); if (o >= -7 && o <= 1) { lvSetDay(o); lvFoc.p = -1; } else if (k === 'ArrowLeft') lvFoc.col = 0; else lvFoc.col = 2; }
+      if (k === 'ArrowLeft' || k === 'ArrowRight') { const o = lvDay + (k === 'ArrowLeft' ? -1 : 1); if (o >= -7 && o <= 7) { lvSetDay(o); lvFoc.p = -1; } else if (k === 'ArrowLeft') lvFoc.col = 0; else lvFoc.col = 2; }
       else if (back) lvFoc.col = 0;
       else if (k === 'ArrowDown' || k === 'Enter') { if (lvPs.length) lvFoc.p = lvCurIdx(); }
       else if (k === 'ArrowUp') toTabs();
@@ -2297,12 +2301,14 @@
   });
   $('lvPg').addEventListener('click', (e) => {
     const dd = e.target.closest('[data-dd]');
-    if (dd) { zone = 'home'; chFoc = { r: 0, c: 0 }; lvFoc.col = 1; lvFoc.p = -1; lvSetDay(+dd.dataset.dd); markCh(); return; }
+    if (dd) { zone = 'home'; chFoc = { r: 0, c: 0 }; lvFoc.col = 1; lvFoc.p = -1; const v = dd.dataset.dd; lvSetDay(v === 'prev' ? lvDay - 1 : v === 'next' ? lvDay + 1 : +v); markCh(); return; }
     const r = e.target.closest('.lvp'); if (!r) return;
     zone = 'home'; chFoc = { r: 0, c: 0 }; lvFoc.col = 1; lvFoc.p = +r.dataset.p;
     lvProgAct(+r.dataset.p); markCh();
   });
   $('lvPg').addEventListener('mouseover', (e) => { const r = e.target.closest('.lvp'); const i = r ? +r.dataset.p : -1; if (i !== lvHover) { lvHover = i; lvInfo(); } });
+  // hiire ratas päevade real kerib külgsuunas
+  $('lvPg').addEventListener('wheel', (e) => { const dd = e.target.closest('.lvdd'); if (dd && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { dd.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   $('lvPg').addEventListener('mouseleave', () => { if (lvHover !== -1) { lvHover = -1; lvInfo(); } });
   $('lvInfo').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -2716,7 +2722,7 @@
   let gGroup = '';
   function gFillBar() {
     const ds = [];
-    for (let o = -7; o <= 1; o++) {
+    for (let o = -7; o <= 7; o++) {
       const d = new Date(); d.setDate(d.getDate() + o);
       ds.push(`<option value="${o}">${dayLabel(o)} · ${d.toLocaleDateString('et-EE', { day: 'numeric', month: 'numeric' })}</option>`);
     }
@@ -2752,14 +2758,14 @@
   }
   async function showDay(off, focusWhere) {
     gDims();
-    gDay = Math.max(-7, Math.min(1, off));
+    gDay = Math.max(-7, Math.min(7, off));
     const now = Date.now();
     const d0 = new Date(); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() + gDay);
     gT0 = d0.getTime(); gT1 = gT0 + 24 * 3600e3;
     $('gDay').textContent = dayLabel(gDay) + (gDay ? '' : '');
     $('gDaySel').value = String(gDay);
     $('gPrevDay').style.visibility = gDay > -7 ? 'visible' : 'hidden';
-    $('gNextDay').style.visibility = gDay < 1 ? 'visible' : 'hidden';
+    $('gNextDay').style.visibility = gDay < 7 ? 'visible' : 'hidden';
     $('gTitle').textContent = 'Laen kava…'; $('gTime').textContent = ''; $('gDesc').textContent = '';
     const want = gDay;
     const a = await loadArchive(ymd(d0));
@@ -2860,7 +2866,7 @@
       const n = gRows[gRow].ps.length;
       // Rea alguses/lõpus vaheta päeva
       if (gCol + dc < 0) { if (gDay > -7) showDay(gDay - 1, 'last'); return; }
-      if (gCol + dc >= n) { if (gDay < 1) showDay(gDay + 1, 'first'); return; }
+      if (gCol + dc >= n) { if (gDay < 7) showDay(gDay + 1, 'first'); return; }
       gCol += dc;
     }
     gFocus(false);

@@ -952,7 +952,7 @@ function newsAgo(ts){const m=Math.round((Date.now()-ts)/6e4);if(m<60)return m<=1
   const d=new Date(ts);return d.toLocaleDateString("et-EE",{day:"numeric",month:"numeric",timeZone:"Europe/Tallinn"});}
 function newsItems(list,withTeam){return `<ul class="news">${list.map(n=>`<li><a href="${esc(n.u)}" target="_blank" rel="noopener">
   ${n.img?`<img src="${esc(n.img)}" alt="" loading="lazy" onerror="this.remove()">`:`<span class="nimg"></span>`}
-  <span class="nt"><b>${esc(n.t)}</b><small>${withTeam?`${tIco(n.k)}${esc(MINI[n.k]||SHORT[n.k]||"")} · `:""}${esc(newsAgo(n.ts))}${!withTeam&&n.d?` · ${esc(n.d)}`:""}</small></span></a></li>`).join("")}</ul>`;}
+  <span class="nt"><b>${esc(n.t)}</b><small>${withTeam?`${tIco(n.k)}${esc(n.k==="wrc"?"Ralli":MINI[n.k]||SHORT[n.k]||"")} · `:""}${esc(newsAgo(n.ts))}${!withTeam&&n.d?` · ${esc(n.d)}`:""}</small></span></a></li>`).join("")}</ul>`;}
 function newsBox(k){const list=((LIVE&&LIVE.news)||{})[k]||[];
   return `<section class="box w12"><h3>Uudised${k==="wrc"?" · Eesti rallisõitjad":""}</h3>${list.length?newsItems(list,false):`<p class="note2" style="margin-top:0">${LIVE?"Viimasel ajal uudiseid pole.":"Uudised tulevad ERR Spordist, kui ühendus õnnestub."}</p>`}<p class="note2">Allikas: ERR Sport</p></section>`;}
 function renderNews(){

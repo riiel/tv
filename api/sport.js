@@ -78,7 +78,7 @@ async function news() {
   const youth = /saali|naiste|naiskond|neidude|U1\d|U2\d|noorte|rand/i;
   const pick = (list, fn) => list.filter(fn).sort((a, b) => b.ts - a.ts).slice(0, 10).map(({ cats, ...i }) => i);
   return { news: {
-    bcp: pick(kp, i => /Pärnu/.test(txt(i))),
+    bcp: pick(kp, i => /Pärnu/.test(i.t) || /BC Pärnu|Pärnu Sadam|Pärnu korvpall/.test(i.d)),
     ekk: pick(kp, i => (i.cats.includes('Korvpalli Eesti koondis') || /koondis/i.test(i.t)) && !youth.test(i.t)),
     vap: pick(jp, i => /Vaprus/.test(txt(i))),
     ejk: pick(jp, i => i.cats.includes('Jalgpalli Eesti koondis') && !youth.test(i.t)),

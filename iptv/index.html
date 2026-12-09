@@ -1203,6 +1203,7 @@
 
   let playToken = 0, playErrs = [];
   async function play(c, full = true) {
+    if (rakuWeb(c)) return rakuOpenWeb(c);
     // Lisalingi veebileht (pakkuja enda mängija): näidatakse lehe sees nagu YouTube/Duoplay
     if (/^web:/.test(c.url || '')) { vposSave(); return playYtC(Object.assign({}, c, { yt: 1 }), full); }
     if (c.id === 'delfitv' && !c.vod) {
@@ -1729,7 +1730,9 @@
     if (!list.length) return;
     let ix = list.indexOf(playing);
     ix = ix < 0 ? 0 : (ix + d + list.length) % list.length;
+    for (let n = 0; n < list.length && rakuWeb(list[ix]); n++) ix = (ix + d + list.length) % list.length;   // brauseris Rakuteni kanalid vahele
     const c = list[ix];
+    if (rakuWeb(c)) return;
     const vi = view.indexOf(c); if (vi >= 0) sel = vi;
     play(c, false);
   }
@@ -3832,7 +3835,7 @@
   const dlfLiveUrl = () => (delfiData && delfiData.live && delfiData.live.url) || '';
   const DLF_FAV = /mehed ei nuta|korvpall|basket/i;
   // Delfi TV kanal on nimekirjas ainult siis, kui on midagi näidata (saadetud otsevoog või kava)
-  // ---------- Rakuten TV tasuta kanalid (ainult Android-äpis: video aadressi küsib äpp ise Eesti aadressilt) ----------
+  // ---------- Rakuten TV tasuta kanalid: äpis mängivad meie pleieris (äpp küsib video aadressi ise), brauseris avanevad Rakuteni lehel ----------
   let rakuEpg = {}, rakuData = null, rakuP = null;
   const rakuOk = () => { try { return !!(APP && typeof APP.rakuOk === 'function' && APP.rakuOk()); } catch { return false; } };
   // Rakuteni kanalid tavalistesse gruppidesse (Uudised, Sport, Muusika, Filmid …), mitte eraldi „Rakuten:” kaustadesse
@@ -3848,8 +3851,15 @@
     if (!tag) return 'Uudised';
     return 'Varia';
   };
+  // Brauseris: Rakuten annab video aadressi ainult oma lehele (rakuten.tv) → kanal avaneb Rakuteni lehel uues aknas, kava on meil
+  const rakuWeb = (c) => c && c.raku && !rakuOk();
+  function rakuOpenWeb(c) {
+    const id = String(c.id || '').replace(/^raku:/, '');
+    const w = window.open('https://www.rakuten.tv/ee/live_channels/' + encodeURIComponent(id), '_blank');
+    try { if (w) w.opener = null; } catch {}
+    toast({ small: 'Rakuten TV', title: w ? c.name + ' avanes uues aknas' : 'Luba hüpikaknad, et Rakuteni kanal avaneks', sub: 'Brauseris mängib Rakuten ainult oma lehel (teleri äpis mängib meie pleieris)', ms: 4500 });
+  }
   function rakuLoad() {
-    if (!rakuOk()) return;
     if (!rakuP) rakuP = fetch('/api/iptv?f=raku').then(r => r.ok ? r.json() : null).catch(() => null).then(d => { rakuData = d; if (!d) setTimeout(() => { rakuP = null; }, 120000); return d; });
     rakuP.then(d => {
       if (!d || !Array.isArray(d.ch) || !channels.length || channels.some(c => c.raku)) return;

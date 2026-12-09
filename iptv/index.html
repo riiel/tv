@@ -3688,6 +3688,9 @@
     else { el.parentNode.classList.add('nopic'); el.remove(); }
   };
   let chMode = 'ch', movData = null, movP = null, movG = '__new';
+  // „Viimati lisatud”: värskeim eeter enne; Duoplay tulevane eetriaeg (nt jõulufilm 24.12) ei tõsta filmi kogu aeg ette
+  const movT = (m) => { const t = m[11] || 0; return t > Date.now() ? 0 : t; };
+  const movNew = (a, b) => movT(b) - movT(a);
   function loadMovies() {
     if (movP) return movP;
     const qs = new URLSearchParams({ f: 'movies', v: '4' });
@@ -3696,13 +3699,13 @@
     const pD = fetch('/api/iptv?f=duo&movies=1').then(r => r.ok ? r.json() : null).catch(() => null);
     const redraw = () => { if (homeOpen && zone !== 'full') { if (homeView === 'home' || homeView === 'channels' || homeView === 'favs') renderHome(); } };
     movP = fetch('/api/iptv?' + qs).then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
-      if (d && Array.isArray(d.m) && d.m.length) { movData = d; redraw(); }
+      if (d && Array.isArray(d.m) && d.m.length) { d.m.sort(movNew); movData = d; redraw(); }
       pD.then(dd => {
         if (!dd || !Array.isArray(dd.m) || !dd.m.length) { if (!movData) setTimeout(() => { movP = null; }, 60000); return; }
         const base = movData ? movData.m.filter(m => !isDuoM(m)) : [];
         const have = new Set(base.map(m => nrm(m[1]) + '|' + (m[2] || '')));
         const add = dd.m.filter(m => !have.has(nrm(m[1]) + '|' + (m[2] || '')));
-        movData = Object.assign({}, movData || {}, { m: [...base, ...add].sort((a, b) => (b[11] || 0) - (a[11] || 0)) });
+        movData = Object.assign({}, movData || {}, { m: [...base, ...add].sort(movNew) });
         redraw();
       });
       if (!(d && Array.isArray(d.m) && d.m.length)) pD.then(dd => { if (!dd) setTimeout(() => { movP = null; }, 60000); });
@@ -4214,6 +4217,9 @@
     if (store.get('pin', '')) qs.set('pin', store.get('pin', ''));
     serP = fetch('/api/iptv?' + qs).then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
       if (d && Array.isArray(d.s) && d.s.length) {
+        // „Uued osad”: värskeim eetris olnud osa enne (Amazer annab tähestiku järjekorras)
+        const last = (x) => Math.max(x[10] || 0, ...((d.e && d.e[x[0]]) || []).map(y => y[4] || 0));
+        d.s.sort((a, b) => last(b) - last(a));
         serData = d;
         if (homeOpen && zone !== 'full' && (homeView === 'home' || homeView === 'channels' || homeView === 'favs')) renderHome();
       } else setTimeout(() => { serP = null; }, 60000);

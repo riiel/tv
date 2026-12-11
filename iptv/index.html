@@ -2692,6 +2692,8 @@
     if (v === 'movies') { showMovies(); return; }
     if (v === 'series') { showSeries(); return; }
     if (v === 'home') { homeView = 'home'; $('home').classList.remove('channels'); SB().forEach(b => b.classList.toggle('on', b.dataset.v === 'home')); hFoc = { r: -1, c: 0 }; zone = 'home'; $('hScroll').scrollTop = 0; renderHome(); markHome(); return; }
+    // Kanalid on juba lahti → OK viib gruppide reale (puldiga lihtsam grupp valida)
+    if (v === 'channels' && homeView === 'channels' && chMode === 'ch' && !srch && $('home').classList.contains('channels')) { zone = 'home'; chFoc = { r: -1, c: Math.max(0, curTabRaw()) }; markHome(); return; }
     if (v === 'channels') { showChannels(false); return; }
     if (v === 'search') { showChannels(true); return; }
     if (v === 'guide') { openGuide(); return; }

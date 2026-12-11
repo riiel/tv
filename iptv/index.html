@@ -4644,7 +4644,9 @@
 
   // ---------- Seaded ----------
   function openSettings() {
-    $('sPin').value = store.get('pin', '');
+    // PIN-väli on tühi (vana kood jääb alles): teleris ei saa puldiga vana koodi kustutada ja uus kirjutati vana lõppu
+    $('sPin').value = '';
+    $('sPin').placeholder = store.get('pin', '') ? 'PIN on salvestatud – kirjuta uus ainult siis, kui see muutus' : 'Kirjuta PIN';
     $('sUrl').value = store.get('url', '');
     $('sVod').checked = store.get('vod', false);
     $('sRemAuto').checked = store.get('remAuto', false);
@@ -4743,7 +4745,8 @@
   $('gear').addEventListener('click', openSettings);
   $('sCancel').addEventListener('click', closeSettings);
   $('sSave').addEventListener('click', () => {
-    store.set('pin', $('sPin').value.trim());
+    const np = $('sPin').value.replace(/\s+/g, '');
+    if (np) store.set('pin', np);
     store.set('url', $('sUrl').value.trim());
     store.set('vod', $('sVod').checked);
     store.set('remAuto', $('sRemAuto').checked);
@@ -4870,7 +4873,7 @@
     el.innerHTML = (syncSt.err && (!syncSt.at || syncSt.eat > syncSt.at) ? '<span style="color:#ff9b9b">Ei õnnestunud: ' + esc(syncSt.err) + '</span><br>' : '') +
       (syncSt.at ? 'Viimati sünkrooniti ' + when(syncSt.at) + '<br>' : '') + (devs.length ? 'Seadmed: ' + devs.join(', ') : '');
   }
-  $('sSyncNow').addEventListener('click', () => { const v = $('sProf').value; if (v.trim().toLowerCase() !== syncProf()) syncSetProf(v); else syncNow(); $('sSyncSt').textContent = 'Sünkroonin…'; });
+  $('sSyncNow').addEventListener('click', () => { const np = $('sPin').value.replace(/\s+/g, ''); if (np) store.set('pin', np); const v = $('sProf').value; if (v.trim().toLowerCase() !== syncProf()) syncSetProf(v); else syncNow(); $('sSyncSt').textContent = 'Sünkroonin…'; });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { if (syncDirty) { vposSave(); syncNow(true); } }
     else if (Date.now() - syncLast > 15000) syncNow();

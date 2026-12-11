@@ -132,6 +132,7 @@
   .side{position:absolute;left:0;top:0;bottom:0;width:92px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 0;background:linear-gradient(90deg,rgba(13,17,23,.96),rgba(13,17,23,.82));border-right:1px solid rgba(240,246,252,.06);z-index:5}
   .side .brandm{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#1f6feb,#58a6ff);display:flex;align-items:center;justify-content:center;margin-bottom:18px}
   .side .brandm svg{width:22px;height:22px;stroke:#fff}
+  .sb.sbnow{color:#56d364}
   .sb{width:72px;padding:10px 0 8px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--muted);font-size:11px;cursor:pointer;border:2px solid transparent;background:none}
   .sb svg{width:24px;height:24px}
   .sb:hover{color:var(--text);background:rgba(240,246,252,.05)}
@@ -775,6 +776,7 @@
       <div class="pnow"><span id="hClock">--:--</span><span class="sep">•</span><span id="hDate"></span></div></header>
   <nav class="side" id="side">
     <div class="brandm"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M10 9l5 2.5-5 2.5z"/></svg></div>
+    <button class="sb sbnow" data-v="nowplaying" id="sbNow" style="display:none" title="Väike pilt nurgas suureks"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5l5 2.5-5 2.5z"/></svg>Mängib</button>
     <button class="sb on" data-v="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Avaleht</button>
     <button class="sb" data-v="channels"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Kanalid</button>
     <button class="sb" data-v="movies"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>Filmid</button>
@@ -1762,6 +1764,8 @@
       else if (back) closeGuide();
       return;
     }
+    // Nurgas mängiv pilt: ▶❚❚ (või Play) puldil viib selle suureks
+    if (zone !== 'full' && (k === 'MediaPlayPause' || k === 'MediaPlay') && stage.classList.contains('mini') && playing) { e.preventDefault(); enterFull(); showOsd(); return; }
     if (homeOpen && (zone === 'home' || zone === 'side')) { homeKey(e, k, back); return; }
     if ((k === 'Guide' || k === 'TV' || ((k === 'g' || k === 'G') && document.activeElement.tagName !== 'INPUT')) && zone !== 'search') { e.preventDefault(); openGuide(); return; }
     if (zone === 'search') {
@@ -1878,6 +1882,8 @@
     stage.classList.toggle('dock', dock);
     stage.classList.toggle('dockg', gDock);
     stage.classList.toggle('mini', on);
+    // puldiga: vasakus menüüs „Mängib” (ülemine) viib nurgas mängiva pildi suureks
+    try { const b = $('sbNow'), was = b.style.display !== 'none'; if (was !== on) { const cur = SB()[sideIdx]; b.style.display = on ? '' : 'none'; const i = SB().indexOf(cur); if (i >= 0) sideIdx = i; } } catch {}
     stage.classList.toggle('minig', on && inG);
     if (dock) {
       const r = (gDock ? $('gMini') : $('lvScr')).getBoundingClientRect();
@@ -2372,7 +2378,7 @@
 
   // ================= AVALEHT =================
   let homeOpen = true, hFoc = { r: -1, c: 0 }, sideIdx = 0, heroList = [], heroIdx = 0, heroTimer = null, hRails = [];
-  const SB = () => [...document.querySelectorAll('#side .sb')];
+  const SB = () => [...document.querySelectorAll('#side .sb')].filter(b => b.style.display !== 'none');
   const sideOn = () => Math.max(0, SB().findIndex(b => b.classList.contains('on')));
   function addHist(c) {
     const h = store.get('hist', []).filter(u => u !== c.url);
@@ -2693,6 +2699,7 @@
     if (v === 'series') { showSeries(); return; }
     if (v === 'home') { homeView = 'home'; $('home').classList.remove('channels'); SB().forEach(b => b.classList.toggle('on', b.dataset.v === 'home')); hFoc = { r: -1, c: 0 }; zone = 'home'; $('hScroll').scrollTop = 0; renderHome(); markHome(); return; }
     // Kanalid on juba lahti → OK viib gruppide reale (puldiga lihtsam grupp valida)
+    if (v === 'nowplaying') { if (playing) { enterFull(); showOsd(); } return; }
     if (v === 'channels' && homeView === 'channels' && chMode === 'ch' && !srch && $('home').classList.contains('channels')) { zone = 'home'; chFoc = { r: -1, c: Math.max(0, curTabRaw()) }; markHome(); return; }
     if (v === 'channels') { showChannels(false); return; }
     if (v === 'search') { showChannels(true); return; }

@@ -3,11 +3,15 @@
 export const UA = 'VLC/3.0.20 LibVLC/3.0.20';
 
 // PIN kaitseb sinu playlisti: kui Vercelis on IPTV_PIN seatud, peab päring selle kaasa saatma.
+// PIN-i võrdlus andestab tühikud otstes, suur/väike tähe ja täpitähtede kuju (telefoni klaviatuur lisab
+// sageli tühiku lõppu või suure algustähe – 11.12 läks nii PIN Vercelis „valeks”).
+const pinNorm = (s) => String(s || '').normalize('NFKC').trim().toLowerCase();
+export const pinSame = (a, b) => pinNorm(a) !== '' && pinNorm(a) === pinNorm(b);
 export function checkPin(req, res) {
   const need = process.env.IPTV_PIN;
-  if (!need) return true;
+  if (!need || !pinNorm(need)) return true;
   const got = (req.query && req.query.pin) || req.headers['x-iptv-pin'];
-  if (String(got || '') === String(need)) return true;
+  if (pinSame(got, need)) return true;
   res.status(401).json({ error: 'pin' });
   return false;
 }
@@ -67,5 +71,5 @@ export function parseM3U(text, { includeVod = false } = {}) {
 export const ADULT = /täiskasvan|adult|xxx|18\+/i;
 export function adultOk(req) {
   const need = process.env.IPTV_ADULT_PIN || process.env.IPTV_PIN;
-  return !!need && String((req.query && req.query.apin) || '') === String(need);
+  return !!need && pinSame((req.query && req.query.apin) || '', need);
 }

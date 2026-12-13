@@ -93,6 +93,9 @@ public class MainActivity extends Activity {
         /** Äpp oskab Rakuteni kanaleid mängida (veebileht näitab neid ainult siis). */
         @JavascriptInterface
         public String rakuOk() { return "1"; }
+    /** Uus pleier oskab „web:” kanali (veebimängija leht) puhul lehele tagasi anda (leht mängib selle ise). */
+    @JavascriptInterface
+    public String webOk() { return "1"; }
 
         @JavascriptInterface
         public void toast(String text) {

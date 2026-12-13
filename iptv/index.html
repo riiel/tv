@@ -1170,7 +1170,9 @@
       const now = Date.now();
       const g = groups.find(x => x.key === curGroup);
       const gname = !view.includes(c) ? c.group : $('q').value.trim() ? 'Kõik kanalid' : g && g.key === '__fav' ? 'Lemmikud' : g && /^g:/.test(g.key) ? g.name : 'Kõik kanalid';
-      const chs = channels.filter(x => x.id !== 'delfitv' || dlfLiveUrl());
+      // veebimängija kanalid (web:) ainult uuemale äpile, mis annab need lehele tagasi; vanas äpis need vahele
+      const webOk = (() => { try { return typeof APP.webOk === 'function' && APP.webOk() === '1'; } catch { return false; } })();
+      const chs = channels.filter(x => (x.id !== 'delfitv' || dlfLiveUrl()) && (webOk || !/^web:/.test(x.url || '')));
       const data = chs.map(x => [x.name, x.logo, x.group, x.id === 'delfitv' ? dlfLiveUrl() : x.url, x.i + 1, favs.has(x.url) ? 1 : 0,
         (epg[x.id] || []).filter(p => p[1] > now).slice(0, 12).map(p => [p[0], p[1], p[2], p[3] || ''])]);
       try { APP.playIptv2(JSON.stringify({ g: gname, i: Math.max(0, chs.indexOf(c)), ch: data })); } catch (e) {}

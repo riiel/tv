@@ -432,6 +432,8 @@ public class IptvPlayerActivity extends Activity {
         current = c;
         if (overrideUrl == null) triedHls = false;
         String url = overrideUrl != null ? overrideUrl : c.url;
+        // Veebimängija leht (nt ESTLAT): pleier seda mängida ei saa → tagasi lehele, leht näitab selle ise
+        if (url.startsWith("web:")) { remPlay = c.url; finish(); return; }
         Matcher rk = RAKU.matcher(url);
         if (rk.matches()) { rakuOpen(c, rk.group(1), rk.group(2)); return; }
         MediaItem.Builder b = new MediaItem.Builder().setUri(url);

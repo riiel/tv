@@ -627,7 +627,7 @@
   .ovl .hint{padding:10px 22px 18px;color:var(--muted);font-size:13px}
   .msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--muted);font-size:17px;line-height:1.5;background:rgba(0,0,0,.6)}
   .msg.show{display:flex}
-  .inapp #stage{display:none}
+  .inapp #stage:not(.ytm){display:none}   /* äpis mängib video äpi pleieris; YouTube ja veebimängija lehed (ESTLAT) lehe sees */
   .spin{position:absolute;top:50%;left:50%;width:46px;height:46px;margin:-23px;border:4px solid rgba(255,255,255,.15);border-top-color:var(--accent);border-radius:50%;animation:sp 1s linear infinite;display:none}
   .spin.show{display:block}
   @keyframes sp{to{transform:rotate(360deg)}}

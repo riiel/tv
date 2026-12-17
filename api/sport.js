@@ -863,6 +863,8 @@ async function koondis() {
 // "Drivers' championship": iga etapi veerus on sõitja koht. Sealt tulevad ka etappide võitjad (koht 1).
 
 const TANAK = 'Ott Tänak';
+// Eestlased MM-sarja tippklassis (Rally1); 2027: Tänak Toyotas, Virves ja Jürgenson M-Sport Fordis
+const EST_CREWS = [['Ott Tänak', 'Toyota', 'täishooaeg'], ['Robert Virves', 'M-Sport Ford', 'osaline'], ['Romet Jürgenson', 'M-Sport Ford', 'pool hooaega']];
 const WRC_CAL = {
   2027: [
     ['Rallye Monte-Carlo', '2027-01-21', '2027-01-24', 'Monaco', 'Segakate'],
@@ -955,6 +957,8 @@ export function parseWrc(html, year) {
   const panels = {
     'wrc-cal': { rows: calRows },
     'wrc-drivers': { rows: drivers.slice(0, 10).map(d => [d.pos, d.name, d.pts]), note: me && me.pos > 10 ? `Ott Tänak: ${me.pos}. koht, ${me.pts} p` : '' },
+    'wrc-est': { rows: EST_CREWS.map(([n, team, prog]) => { const d = drivers.find(x => x.name === n); return [d ? d.pos : '–', n, team, prog, d ? d.pts : 0]; })
+      .sort((a, b) => (typeof a[0] === 'number' ? a[0] : 99) - (typeof b[0] === 'number' ? b[0] : 99)) },
   };
   if (makers.length) panels['wrc-makers'] = { rows: makers };
   const summaries = {};

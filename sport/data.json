@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-14T23:36:29+02:00",
+ "updated": "2026-12-17T08:30:57+02:00",
  "note": "Andmed loetakse otse alaliitude lehtedelt: basket.ee, fiba.basketball ja jalgpall.ee; ralli MM Wikipediast.",
  "teams": {
   "bcp": {
@@ -1219,30 +1219,26 @@
    ]
   },
   "wrc": {
-   "name": "Ott Tänak · WRC",
+   "name": "Eestlased ralli MM-il",
    "color": "wrc",
    "summary": {
-    "competition": "Ralli MM 2027 · Toyota",
+    "competition": "Ralli MM 2027 · Rally1",
     "headline": "Hooaeg algab",
     "sub": "21. jaanuaril Monte-Carlos",
     "form": []
    },
    "facts": [
     [
-     "Kaardilugeja",
-     "Martin Järveoja"
+     "Ott Tänak",
+     "Martin Järveoja · Toyota"
     ],
     [
-     "Meeskond",
-     "Toyota Gazoo Racing"
+     "Robert Virves",
+     "Jakko Viilo · M-Sport Ford"
     ],
     [
-     "Auto",
-     "Toyota GR Yaris Rally1"
-    ],
-    [
-     "Tiimikaaslane",
-     "Takamoto Katsuta"
+     "Romet Jürgenson",
+     "Siim Oja (Monte-Carlo), siis Aleks Lesk · M-Sport Ford"
     ]
    ],
    "panels": [
@@ -1388,6 +1384,43 @@
      "type": "stack",
      "width": 4,
      "panels": [
+      {
+       "type": "table",
+       "key": "wrc-est",
+       "title": "Eestlased Rally1 klassis",
+       "highlight": "Ott Tänak",
+       "columns": [
+        "#",
+        "Sõitja",
+        "Meeskond",
+        "Hooaeg",
+        "P"
+       ],
+       "rows": [
+        [
+         "–",
+         "Ott Tänak",
+         "Toyota",
+         "täishooaeg",
+         0
+        ],
+        [
+         "–",
+         "Robert Virves",
+         "M-Sport Ford",
+         "osaline",
+         0
+        ],
+        [
+         "–",
+         "Romet Jürgenson",
+         "M-Sport Ford",
+         "pool hooaega",
+         0
+        ]
+       ],
+       "note": "# = koht sõitjate MM-arvestuses. Virves ja Jürgenson sõidavad M-Spordi Ford Fiesta Rally1 Kit autoga; Jürgenson jagab autot Mārtiņš Sesksiga."
+      },
       {
        "type": "stats",
        "key": "wrc-stats",

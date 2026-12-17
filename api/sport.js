@@ -864,7 +864,7 @@ async function koondis() {
 
 const TANAK = 'Ott Tänak';
 // Eestlased MM-sarja tippklassis (Rally1); 2027: Tänak Toyotas, Virves ja Jürgenson M-Sport Fordis
-const EST_CREWS = [['Ott Tänak', 'Toyota', 'täishooaeg'], ['Robert Virves', 'M-Sport Ford', 'osaline'], ['Romet Jürgenson', 'M-Sport Ford', 'pool hooaega']];
+const EST_CREWS = [['Ott Tänak', 'Toyota', 'täishooaeg'], ['Robert Virves', 'M-Sport Ford', '10 rallit, kõik asfaldirallid'], ['Romet Jürgenson', 'M-Sport Ford', 'pool hooaega']];
 const WRC_CAL = {
   2027: [
     ['Rallye Monte-Carlo', '2027-01-21', '2027-01-24', 'Monaco', 'Segakate'],

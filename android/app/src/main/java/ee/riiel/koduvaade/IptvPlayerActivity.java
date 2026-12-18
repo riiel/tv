@@ -173,6 +173,7 @@ public class IptvPlayerActivity extends Activity {
     private GestureDetector gestures;
     private final OvlAdapter ovlAdapter = new OvlAdapter();
     private long startPos;
+    private int vodRetry;
     private String vodKey = "", remUrl, remPlay;
     private final List<String> firedNow = new ArrayList<>();
     private TextView remView;
@@ -356,7 +357,7 @@ public class IptvPlayerActivity extends Activity {
         player.addListener(new Player.Listener() {
             @Override public void onPlayerError(PlaybackException e) { handleError(e); }
             @Override public void onPlaybackStateChanged(int state) {
-                if (state == Player.STATE_READY) error.setVisibility(View.GONE);
+                if (state == Player.STATE_READY) { error.setVisibility(View.GONE); vodRetry = 0; }
             }
             @Override public void onIsPlayingChanged(boolean playing) { updateBtns(); if (!playing) reportPos(); }
         });
@@ -511,6 +512,17 @@ public class IptvPlayerActivity extends Activity {
         if (player == null) return;
         if (e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
             player.seekToDefaultPosition(); player.prepare(); return;
+        }
+        // Salvestus + internet katkes: proovi 3 korda uuesti samast kohast (mitte algusest)
+        if (vod && vodRetry < 3 && e.errorCode >= 2000 && e.errorCode < 3000) {
+            vodRetry++;
+            long at = player.getCurrentPosition();
+            if (at > startPos) startPos = at;
+            error.setText("Internet katkes – proovin uuesti (" + vodRetry + "/3)…");
+            error.setVisibility(View.VISIBLE);
+            final Ch c0 = current;
+            ui.postDelayed(() -> { if (player != null && current == c0) play(c0, null); }, 3000);
+            return;
         }
         // Xtream .ts ei käivitu → proovi sama kanalit HLS-ina
         if (!triedHls) {

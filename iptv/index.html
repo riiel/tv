@@ -1300,7 +1300,9 @@
             await loadScript('https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js');
             if (tok !== playToken) return finish(false);
             // salvestus/sari: suurem puhver ette (kehva interneti korral vähem kinnijäämist)
-            hls = new Hls(playing && playing.vod ? { lowLatencyMode: false, backBufferLength: 30, maxBufferLength: 90, maxMaxBufferLength: 180, maxBufferSize: 200 * 1000 * 1000 } : { lowLatencyMode: false, backBufferLength: 30 });
+            // jätka vaatamist: algab kohe õigest kohast (muidu võib hls.js hiljem alguse peale tagasi hüpata)
+            const sv0 = playing && playing.vod && playing.vod.k ? vposGet(playing.vod.k) : null;
+            hls = new Hls(playing && playing.vod ? { lowLatencyMode: false, backBufferLength: 30, maxBufferLength: 90, maxMaxBufferLength: 180, maxBufferSize: 200 * 1000 * 1000, startPosition: sv0 && sv0.pos >= 20 ? sv0.pos : -1 } : { lowLatencyMode: false, backBufferLength: 30 });
             hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) finish(false, d.details + (d.response && d.response.code ? ' ' + d.response.code : '') + (d.reason ? ' ' + String(d.reason).slice(0, 50) : '')); });
             hls.on(Hls.Events.MANIFEST_PARSED, applyPrefs);
             hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, applyAud);
@@ -3200,6 +3202,10 @@
   function vposPut(c, t, d) {
     const v = c && c.vod; if (!v || !v.k || !isFinite(d) || d < 60) return;
     if (vMine[v.k] != null && Math.abs(t - vMine[v.k]) < 2) return;   // koht pole muutunud (nt seisev pleier lehe sulgemisel)
+    // Avamise hetkel (enne kui pilt jõuab õigesse kohta hüpata, kehv internet, viga) on koht ~0 → ära kustuta salvestatud kohta.
+    // Kustub alles siis, kui kasutaja valis „Algusest” või vaatas uuesti üle 30 s algusest.
+    const old = vpos.find(x => x.k === v.k);
+    if (old && t < 30 && old.pos > 60 && !c.fromStart) return;
     vMine[v.k] = t;
     vpos = vpos.filter(x => x.k !== v.k);
     const pl = v.e > v.s ? (v.e - v.s) / 1000 : 0;
@@ -3217,7 +3223,7 @@
     if (!sv || sv.pos < 20) return;
     const go = () => { try { video.currentTime = sv.pos; } catch {} };
     if (isFinite(video.duration) && video.duration > 0) go(); else video.addEventListener('loadedmetadata', go, { once: true });
-    toast({ small: 'Salvestus', title: 'Jätkan kohast ' + tfmt(sv.pos), sub: c.vod.t, ms: 7000, btns: [{ t: 'Algusest', f: () => { video.currentTime = 0; } }] });
+    toast({ small: 'Salvestus', title: 'Jätkan kohast ' + tfmt(sv.pos), sub: c.vod.t, ms: 7000, btns: [{ t: 'Algusest', f: () => { c.fromStart = true; video.currentTime = 0; } }] });
   }
   function vodCard(v, c) {
     if (/^(jup|mov|dlf|ser|duo):/.test(v.id)) {

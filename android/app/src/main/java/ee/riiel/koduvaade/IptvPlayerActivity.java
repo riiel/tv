@@ -46,6 +46,7 @@ import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.ui.PlayerView;
+import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.ui.TrackSelectionDialogBuilder;
 
 import org.json.JSONArray;
@@ -341,8 +342,14 @@ public class IptvPlayerActivity extends Activity {
                 .setAllowCrossProtocolRedirects(true)
                 .setConnectTimeoutMs(15000)
                 .setReadTimeoutMs(20000);
+        // Kehv internet: salvestusel kogub rohkem ette (kuni 2 min) ja pärast kinnijäämist ootab 15 s puhvrit enne jätkamist,
+        // et ei jääks iga natukese aja tagant seisma. Otse-kanalil väiksem, et ei jääks liiga palju taha.
+        DefaultLoadControl load = vod
+                ? new DefaultLoadControl.Builder().setBufferDurationsMs(30000, 120000, 2500, 15000).build()
+                : new DefaultLoadControl.Builder().setBufferDurationsMs(15000, 50000, 2500, 8000).build();
         player = new ExoPlayer.Builder(this)
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(this).setDataSourceFactory(http))
+                .setLoadControl(load)
                 .build();
         player.setVolume(muted ? 0f : 1f);
         playerView.setPlayer(player);

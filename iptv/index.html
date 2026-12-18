@@ -628,6 +628,14 @@
   .msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--muted);font-size:17px;line-height:1.5;background:rgba(0,0,0,.6)}
   .msg.show{display:flex}
   .inapp #stage:not(.ytm){display:none}   /* äpis mängib video äpi pleieris; YouTube ja veebimängija lehed (ESTLAT) lehe sees */
+  .rbuf{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;min-width:280px;padding:84px 26px 22px;border-radius:16px;background:rgba(13,17,23,.85);text-align:center;flex-direction:column;gap:6px}
+  .rbuf.show{display:flex}
+  .rbuf .spin{top:42px}
+  .rbuf b{font-size:18px}
+  .rbuf span{color:var(--muted);font-size:15px}
+  .rbuf i{display:block;height:5px;border-radius:3px;background:rgba(240,246,252,.15);overflow:hidden;margin-top:6px}
+  .rbuf em{display:block;height:100%;width:0;background:var(--accent);transition:width .4s}
+  #stage.mini .rbuf{transform:translate(-50%,-50%) scale(.6)}
   .spin{position:absolute;top:50%;left:50%;width:46px;height:46px;margin:-23px;border:4px solid rgba(255,255,255,.15);border-top-color:var(--accent);border-radius:50%;animation:sp 1s linear infinite;display:none}
   .spin.show{display:block}
   @keyframes sp{to{transform:rotate(360deg)}}
@@ -725,6 +733,7 @@
       <video id="v" playsinline></video>
       <iframe id="ytf" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
       <div class="spin" id="spin"></div>
+      <div class="rbuf" id="rbuf"><div class="spin show"></div><b>Internet on aeglane</b><span id="rbMsg">puhverdan…</span><i><em id="rbBar"></em></i></div>
       <div class="msg" id="msg"></div>
       <div class="ovl" id="ovl">
         <div class="oh"><span class="arr" id="ovlPrev">&#9664;</span><span class="gn" id="ovlGroup"></span><span class="arr" id="ovlNext">&#9654;</span></div>
@@ -1137,6 +1146,7 @@
   const pvCache = new Map(); let pvCacheFor = '', pvWant = null, pvScanT = 0, pvScanOn = false, pvCv = null; const pvFail = new Set();
   function stopPlayer() {
     if (ytNow) { ytSave(true); ytNow = null; }
+    try { rbStop(false); rbN = 0; } catch {}
     upHide();
     skSrc = null; pvLowP = null; pvKill();
     if (stage.classList.contains('ytm')) { stage.classList.remove('ytm', 'vodm'); $('ytf').src = 'about:blank'; }
@@ -1289,7 +1299,8 @@
           } else {
             await loadScript('https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js');
             if (tok !== playToken) return finish(false);
-            hls = new Hls({ lowLatencyMode: false, backBufferLength: 30 });
+            // salvestus/sari: suurem puhver ette (kehva interneti korral vähem kinnijäämist)
+            hls = new Hls(playing && playing.vod ? { lowLatencyMode: false, backBufferLength: 30, maxBufferLength: 90, maxMaxBufferLength: 180, maxBufferSize: 200 * 1000 * 1000 } : { lowLatencyMode: false, backBufferLength: 30 });
             hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) finish(false, d.details + (d.response && d.response.code ? ' ' + d.response.code : '') + (d.reason ? ' ' + String(d.reason).slice(0, 50) : '')); });
             hls.on(Hls.Events.MANIFEST_PARSED, applyPrefs);
             hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, applyAud);
@@ -2376,6 +2387,35 @@
   addEventListener('resize', () => { if (homeView === 'channels' && homeOpen && chMode === 'ch' && zone !== 'full') { const was = $('home').classList.contains('lvon'); if (was !== (lvWant() && !$('chQ').value.trim())) renderCh(); else if (was) { lvSize(); syncMini(); } } });
   if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (stage.classList.contains('dock')) syncMini(); }); ro.observe($('lvScr')); ro.observe($('gMini')); }
   video.addEventListener('playing', () => { if (homeOpen && zone !== 'full') syncMini(); });
+  // --- Kehv internet (salvestus/sari/film): kui pilt jääb kinni, pane pausile, kogu puhvrit ja jätka ise ---
+  // Iga järgmine kinnijäämine kogub rohkem (15 → 25 → 35 … 60 s), et ei jääks iga natukese aja tagant seisma.
+  let rb = null, rbT = 0, rbN = 0, rbOwn = false;
+  const rbAhead = () => { const b = video.buffered, t = video.currentTime; for (let i = 0; i < b.length; i++) if (b.start(i) <= t + .5 && b.end(i) > t) return b.end(i) - t; return 0; };
+  function rbStop(resume) { clearTimeout(rbT); if (!rb) return; rb = null; $('rbuf').classList.remove('show'); if (resume) { rbOwn = true; video.play().catch(() => {}); setTimeout(() => { rbOwn = false; }, 300); } }
+  function rbTick() {
+    if (!rb) return;
+    const a = rbAhead(), d = video.duration, end = isFinite(d) && video.currentTime + a >= d - 1.5;
+    $('rbMsg').textContent = `puhverdan ${Math.floor(a)} / ${rb.goal} s – jätkub ise`;
+    $('rbBar').style.width = Math.min(100, a / rb.goal * 100) + '%';
+    if (a >= rb.goal || end) return rbStop(true);
+    rbT = setTimeout(rbTick, 400);
+  }
+  video.addEventListener('waiting', () => {
+    // alles pärast seda, kui pilt on juba mänginud (avamise laadimist ei sega – seal proovib leht ise teist allikat)
+    if (!playing || !playing.vod || playing.yt || !playing.rbOk || video.seeking || rb) return;
+    clearTimeout(rbT);
+    // lühike seisak (alla 2 s) läheb tavaliselt ise üle
+    rbT = setTimeout(() => {
+      if (!playing || !playing.vod || video.readyState >= 3 || video.paused || video.seeking) return;
+      rbN++; rb = { goal: Math.min(60, 5 + rbN * 10) };
+      rbOwn = true; video.pause(); setTimeout(() => { rbOwn = false; }, 300);
+      $('rbuf').classList.add('show'); $('spin').classList.remove('show'); rbTick();
+    }, 2000);
+  });
+  // kasutaja ise vajutab mängi või kerib → puhverdamise ootus katkeb (mängija jätkab kohe)
+  video.addEventListener('play', () => { if (rb && !rbOwn) rbStop(false); });
+  video.addEventListener('timeupdate', () => { if (playing && playing.vod && !playing.rbOk && !video.paused && video.currentTime > 0 && video.readyState >= 3) { if (!playing.rbT0) playing.rbT0 = Date.now(); else if (Date.now() - playing.rbT0 > 3000) playing.rbOk = 1; } });
+  video.addEventListener('seeking', () => { if (rb) { rb.goal = Math.min(rb.goal, 10); } });
   setInterval(() => { if (lvActive() && lvSel) { const st = $('lvPg').scrollTop; lvDraw(false); $('lvPg').scrollTop = st; lvInfo(); markCh(); } }, 60000);
 
   // ================= AVALEHT =================

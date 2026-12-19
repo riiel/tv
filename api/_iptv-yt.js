@@ -45,7 +45,7 @@ async function feed(id) {
   } catch { return null; }
 }
 // Videote kestus: RSS-is seda pole → kanali avalikult videolehelt (/videos, /streams). Kestus ei muutu, hoiame Upstash'is.
-const DUR = 'iptv:ytd2';
+const DUR = 'iptv:ytd3';
 function parseDur(html, want) {
   // Ainult video enda kaardi seest (videoRenderer → lengthText; uuem lockupViewModel → pildi märk),
   // muidu võib kestus tulla naaberkaardilt (05.12: Vaprus „Üks ühele” sai teise video kestuse)
@@ -79,7 +79,7 @@ async function durations(id, vids) {
   for (const v of Object.keys(known)) if (known[v] === 'live' || (/^up:/.test(known[v]) && Date.now() > +known[v].slice(3) - 5 * 60e3)) { known[v + '#'] = known[v]; delete known[v]; }
   const miss = new Set([...want].filter(v => !known[v]));
   // vaid kord 20 minuti jooksul kanali kohta (otseülekanne saab kestuse alles pärast lõppu)
-  if (miss.size && (await kvCmd(['SET', 'iptv:ytdt2:' + id, '1', 'NX', 'EX', '1200'])) === 'OK') {
+  if (miss.size && (await kvCmd(['SET', 'iptv:ytdt3:' + id, '1', 'NX', 'EX', '1200'])) === 'OK') {
     const got = {};
     for (const tab of ['videos', 'streams']) {
       if (![...miss].some(v => !got[v])) break;
@@ -93,7 +93,7 @@ async function durations(id, vids) {
       try {
         const r = await fetch(`https://www.youtube.com/channel/${id}/shorts`, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130 Safari/537.36', 'Accept-Language': 'en', Cookie: 'CONSENT=YES+1' }, signal: AbortSignal.timeout(7000) });
         const t = r.ok ? await r.text() : '';
-        for (const v of miss) if (!got[v] && !known[v + '#'] && t.includes('"' + v + '"')) got[v] = 'short';
+        for (const v of miss) if (!got[v] && !known[v + '#'] && t.includes('/shorts/' + v)) got[v] = 'short';
       } catch {}
     }
     const kv = Object.entries(got).flat();

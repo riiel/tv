@@ -45,7 +45,7 @@ async function feed(id) {
   } catch { return null; }
 }
 // Videote kestus: RSS-is seda pole → kanali avalikult videolehelt (/videos, /streams). Kestus ei muutu, hoiame Upstash'is.
-const DUR = 'iptv:ytd3';
+const DUR = 'iptv:ytd4';
 function parseDur(html, want) {
   // Ainult video enda kaardi seest (videoRenderer → lengthText; uuem lockupViewModel → pildi märk),
   // muidu võib kestus tulla naaberkaardilt (05.12: Vaprus „Üks ühele” sai teise video kestuse)
@@ -65,7 +65,6 @@ function parseDur(html, want) {
     else if (v && want.has(v) && !out[v]) {
       const st = g.match(/"startTime":"(\d{9,11})"/);
       if (st) out[v] = 'up:' + (+st[1] * 1000);
-      else if (/BADGE_STYLE_TYPE_LIVE_NOW|"style":"LIVE"|THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE|"text":"LIVE"/.test(g.slice(0, 8000))) out[v] = 'live';
     }
   }
   return out;
@@ -79,13 +78,24 @@ async function durations(id, vids) {
   for (const v of Object.keys(known)) if (known[v] === 'live' || (/^up:/.test(known[v]) && Date.now() > +known[v].slice(3) - 5 * 60e3)) { known[v + '#'] = known[v]; delete known[v]; }
   const miss = new Set([...want].filter(v => !known[v]));
   // vaid kord 20 minuti jooksul kanali kohta (otseülekanne saab kestuse alles pärast lõppu)
-  if (miss.size && (await kvCmd(['SET', 'iptv:ytdt3:' + id, '1', 'NX', 'EX', '1200'])) === 'OK') {
+  if (miss.size && (await kvCmd(['SET', 'iptv:ytdt4:' + id, '1', 'NX', 'EX', '1200'])) === 'OK') {
     const got = {};
     for (const tab of ['videos', 'streams']) {
       if (![...miss].some(v => !got[v])) break;
       try {
         const r = await fetch(`https://www.youtube.com/channel/${id}/${tab}`, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130 Safari/537.36', 'Accept-Language': 'en', Cookie: 'CONSENT=YES+1' }, signal: AbortSignal.timeout(7000) });
         if (r.ok) Object.assign(got, parseDur(await r.text(), miss));
+      } catch {}
+    }
+    // Ülejäänud: video enda leht (otse praegu / tulev otseülekanne algusajaga / täpne pikkus), kuni 5 tükki
+    for (const v of [...miss].filter(v => !got[v]).slice(0, 5)) {
+      try {
+        const r = await fetch(`https://www.youtube.com/watch?v=${v}`, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130 Safari/537.36', 'Accept-Language': 'en', Cookie: 'CONSENT=YES+1' }, signal: AbortSignal.timeout(7000) });
+        const t = r.ok ? await r.text() : '';
+        const lb = t.match(/"liveBroadcastDetails":\{([^}]*)\}/), len = +((t.match(/"lengthSeconds":"(\d+)"/) || [])[1] || 0);
+        if (lb && /"isLiveNow":true/.test(lb[1])) got[v] = 'live';
+        else if (lb && !/"endTimestamp"/.test(lb[1]) && /"startTimestamp":"([^"]+)"/.test(lb[1])) { const ms = Date.parse(lb[1].match(/"startTimestamp":"([^"]+)"/)[1]); if (ms > Date.now() - 6 * 36e5) got[v] = 'up:' + ms; }
+        if (!got[v] && len > 0 && !/"isUpcoming":true/.test(t)) { const h = Math.floor(len / 3600), m = Math.floor(len % 3600 / 60), sec = len % 60; got[v] = (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0'); }
       } catch {}
     }
     // Shorts'il kestust lehel pole → märgime „short”

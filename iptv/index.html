@@ -270,6 +270,8 @@
   .hero .hlogo .jb{font-weight:800;font-size:15px;padding:4px 10px;border-radius:6px;background:#ffb800;color:#0d1117;letter-spacing:.02em}
   .card .th .pb.yp i{background:#ff0033}
   .card .cs.ypc{color:#ff6b81}
+  .card .th .ydur.yup{background:#1f6feb}
+  .card .th .ydur.ylive{background:#e5484d}
   .card .th .ydur{position:absolute;right:8px;bottom:8px;font-size:13px;font-weight:700;padding:2px 7px;border-radius:5px;background:rgba(0,0,0,.82);color:#fff;font-variant-numeric:tabular-nums;letter-spacing:.02em}
   .card .th .jb{position:absolute;left:10px;top:10px;font-size:11px;font-weight:800;padding:2px 7px;border-radius:5px;background:#ffb800;color:#0d1117}
   @media (max-width:820px){ .jhead{padding:22px 18px 4px} .jhead h1{font-size:26px} }
@@ -4159,8 +4161,9 @@
     const live = `<div class="card" data-yt="${esc(y.id)}|"><div class="th nopic" style="background:linear-gradient(135deg,#3a0610,#0d1117)"><span class="bigt" style="color:#fff;font-size:22px">🔴 OTSE</span><span class="jb yt">YOUTUBE</span></div><div class="ct">${esc(y.name)} – otse</div><div class="cs">Mängib, kui kanalil on otseülekanne</div></div>`;
     return [{ h: live }, ...y.vids.map(v => {
       const r = ytGet(v[0]), dur = (r && r.d) || ytSec(v[3]), part = r && !r.done && r.t > 20;
-      const sub = r && r.done ? '✓ Vaadatud · ' + esc(y.name) : part ? `Pooleli · ${tfmt(r.t)}${dur ? ' / ' + tfmt(dur) : ''}` : esc(y.name) + (v[2] ? ' · ' + dayShort(v[2]) + ' ' + hhmm(v[2]) : '');
-      return { h: `<div class="card${r && r.done ? ' isseen' : ''}" data-yt="${esc(y.id)}|${esc(v[0])}"><div class="th"><img class="pic" src="https://i.ytimg.com/vi/${esc(v[0])}/hqdefault.jpg" alt="" loading="lazy" onerror="this.parentNode.classList.add('nopic');this.remove()"><span class="jb yt">YOUTUBE</span>${r && r.done ? '<span class="seen">✓ Vaadatud</span>' : v[3] ? `<span class="ydur">${v[3] === 'short' ? 'Shorts' : esc(v[3])}</span>` : ''}${part && dur ? `<span class="pb yp"><i style="width:${Math.min(100, Math.round(r.t / dur * 100))}%"></i></span>` : ''}</div><div class="ct">${esc(v[1])}</div><div class="cs${part ? ' ypc' : ''}">${sub}</div></div>` };
+      const up = /^up:\d+$/.test(v[3] || '') ? +v[3].slice(3) : 0;
+      const sub = up ? `Otseülekanne algab ${dayShort(up)} kell ${hhmm(up)}` : v[3] === 'live' ? '● Praegu otse · ' + esc(y.name) : r && r.done ? '✓ Vaadatud · ' + esc(y.name) : part ? `Pooleli · ${tfmt(r.t)}${dur ? ' / ' + tfmt(dur) : ''}` : esc(y.name) + (v[2] ? ' · ' + dayShort(v[2]) + ' ' + hhmm(v[2]) : '');
+      return { h: `<div class="card${r && r.done ? ' isseen' : ''}" data-yt="${esc(y.id)}|${esc(v[0])}"><div class="th"><img class="pic" src="https://i.ytimg.com/vi/${esc(v[0])}/hqdefault.jpg" alt="" loading="lazy" onerror="this.parentNode.classList.add('nopic');this.remove()"><span class="jb yt">YOUTUBE</span>${r && r.done ? '<span class="seen">✓ Vaadatud</span>' : up ? `<span class="ydur yup">OTSE ${esc(dayShort(up) + ' ' + hhmm(up))}</span>` : v[3] === 'live' ? '<span class="ydur ylive">● OTSE</span>' : v[3] ? `<span class="ydur">${v[3] === 'short' ? 'Shorts' : esc(v[3])}</span>` : ''}${part && dur ? `<span class="pb yp"><i style="width:${Math.min(100, Math.round(r.t / dur * 100))}%"></i></span>` : ''}</div><div class="ct">${esc(v[1])}</div><div class="cs${part ? ' ypc' : ''}">${sub}</div></div>` };
     })];
   }
   // YouTube'i vaatamise koht: YouTube'i mängija saadab (enablejsapi) oma aja → salvestame (ytpos, sünkroonitakse veerus y)

@@ -61,6 +61,12 @@ function parseDur(html, want) {
       m = g.match(new RegExp('"thumbnailBadgeViewModel":\\{.{0,300}?"text":"' + D + '"'));
     }
     if (v && m && want.has(v) && !out[v]) out[v] = m[1];
+    // tulev otseülekanne (algusaeg) või praegu otse – kestust veel pole
+    else if (v && want.has(v) && !out[v]) {
+      const st = g.match(/"startTime":"(\d{9,11})"/);
+      if (st) out[v] = 'up:' + (+st[1] * 1000);
+      else if (/BADGE_STYLE_TYPE_LIVE_NOW|"style":"LIVE"|THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE|"text":"LIVE"/.test(g.slice(0, 8000))) out[v] = 'live';
+    }
   }
   return out;
 }
@@ -69,6 +75,8 @@ async function durations(id, vids) {
   if (!want.size) return {};
   const known = {};
   try { const r = await kvCmd(['HMGET', DUR, ...want]); if (Array.isArray(r)) [...want].forEach((v, i) => { if (r[i]) known[v] = r[i]; }); } catch {}
+  // tulev/otse: uuesti vaadata, kui algus on käes (siis tuleb hiljem kestus)
+  for (const v of Object.keys(known)) if (known[v] === 'live' || (/^up:/.test(known[v]) && Date.now() > +known[v].slice(3) - 5 * 60e3)) { known[v + '#'] = known[v]; delete known[v]; }
   const miss = new Set([...want].filter(v => !known[v]));
   // vaid kord 20 minuti jooksul kanali kohta (otseülekanne saab kestuse alles pärast lõppu)
   if (miss.size && (await kvCmd(['SET', 'iptv:ytdt2:' + id, '1', 'NX', 'EX', '1200'])) === 'OK') {
@@ -85,12 +93,14 @@ async function durations(id, vids) {
       try {
         const r = await fetch(`https://www.youtube.com/channel/${id}/shorts`, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130 Safari/537.36', 'Accept-Language': 'en', Cookie: 'CONSENT=YES+1' }, signal: AbortSignal.timeout(7000) });
         const t = r.ok ? await r.text() : '';
-        for (const v of miss) if (!got[v] && t.includes('"' + v + '"')) got[v] = 'short';
+        for (const v of miss) if (!got[v] && !known[v + '#'] && t.includes('"' + v + '"')) got[v] = 'short';
       } catch {}
     }
     const kv = Object.entries(got).flat();
     if (kv.length) { try { await kvCmd(['HSET', DUR, ...kv]); } catch {} Object.assign(known, got); }
   }
+  // kui uut infot ei tulnud, jääb vana (nt „up:…” kuni otse algab)
+  for (const v of want) if (!known[v] && known[v + '#']) known[v] = known[v + '#'] === 'live' || Date.now() < +String(known[v + '#']).slice(3) + 4 * 36e5 ? known[v + '#'] : '';
   return known;
 }
 async function list() {

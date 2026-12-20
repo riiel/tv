@@ -222,7 +222,7 @@ async function geniusLive(events) {
       let pause = '';
       if (last.actionType === 'game' && last.subType === 'end') pause = 'Mäng läbi';
       else if (!per || (a + b === 0 && per === 1 && clock === `${pad(len)}:00`)) pause = 'Algab kohe';
-      else if (clock === '00:00') pause = per === 2 && !ot ? 'Poolaja paus' : per >= 4 || ot ? (a === b ? 'Enne lisaaega' : 'Mäng läbi') : `${period} läbi`;
+      else if (clock === '00:00') pause = per === 2 && !ot ? 'Poolaja paus' : per >= 4 || ot ? (a === b ? 'Enne lisaaega' : 'Mäng läbi') : 'Veerandi paus';
       else if (clock === `${pad(len)}:00` && per > 1 && !ot) pause = per === 3 ? 'Poolaja paus' : 'Veerandi paus';
       if (a + b === 0 && !per) return;
       e.live = { score: `${a}:${b}`, period, clock: pause ? '' : clock, pause };

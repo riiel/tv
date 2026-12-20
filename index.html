@@ -3503,7 +3503,9 @@
       alertIndex %= alertList.length;
       const a = alertList[alertIndex];
       $('alert-pill').style.setProperty('--alert-c', a.color);
-      $('alert-text').innerHTML = `<span class="btn-ico">${ico(a.icon || 'alert')}${a.text.replace(/[<>&]/g, '')}</span>`;
+      let txt = a.text.replace(/[<>&]/g, '');
+      if (a.score && a.scoreColor) txt = txt.replace(a.score, `<b style="color:${a.scoreColor}">${a.score}</b>`);
+      $('alert-text').innerHTML = `<span class="btn-ico">${ico(a.icon || 'alert')}${txt}</span>`;
       $('alert-count').textContent = alertList.length > 1 ? `${alertIndex + 1}/${alertList.length}` : '';
       // Spordihoiatusele saab vajutada (ka puldiga): avab spordilehe
       const pill = $('alert-pill');
@@ -3575,7 +3577,11 @@
         if (e.score) out.push({ prio: 34, color, icon: 'trophy', action: 'sport', text: `Tulemus: ${e.title} ${e.score}` });
         else if (e.live && e.live.score) {
           const L = e.live, st = L.pause || [L.period, L.clock].filter(Boolean).join(' ');
-          out.push({ prio: 88, color, icon: 'trophy', action: 'sport', text: `${L.pause === 'Mäng läbi' ? 'Lõppes' : 'Käib'}: ${e.title} ${L.score.replace(':', '–')}${st && L.pause !== 'Mäng läbi' ? ' · ' + st : ''}${on}`, ...tvx });
+          // Seisu värv meie vaatest: juhime → roheline, jääme taha → punane, viik → tavaline
+          const [x, y] = L.score.split(':').map(Number), sd = e.title.split(' – ');
+          const homeOurs = /BC Pärnu|Vaprus|^Eesti$/.test(sd[0] || ''), us = homeOurs ? x : y, them = homeOurs ? y : x;
+          const scoreColor = us > them ? '#3fb950' : us < them ? '#f85149' : '';
+          out.push({ prio: 88, color, icon: 'trophy', action: 'sport', score: L.score.replace(':', '–'), scoreColor, text: `${L.pause === 'Mäng läbi' ? 'Lõppes' : 'Käib'}: ${e.title} ${L.score.replace(':', '–')}${st && L.pause !== 'Mäng läbi' ? ' · ' + st : ''}${on}`, ...tvx });
         }
         else if (Number.isFinite(start) && now >= start && now < end) out.push({ prio: 88, color, icon: 'trophy', action: 'sport', text: `Käib praegu: ${e.title}${on}`, ...tvx });
         else if (!Number.isFinite(start) || now < start) out.push({ prio: 46, color, icon: 'trophy', action: 'sport', text: `Täna${e.time ? ' kell ' + e.time : ''}: ${e.title}${on}`, ...tvx });

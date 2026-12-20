@@ -201,7 +201,19 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri u = request.getUrl();
-                return u != null && !HOST.equalsIgnoreCase(u.getHost());   // võõrad lingid ei ava midagi
+                if (u == null || HOST.equalsIgnoreCase(u.getHost())) return false;
+                // Võõras link, millele kasutaja vajutas (nt „Statistika otse”, uudis): ava telefoni brauseris.
+                // Muud võõrad laadimised jäävad nagu enne ära.
+                String sc = u.getScheme();
+                if (request.isForMainFrame() && ("https".equals(sc) || "http".equals(sc))) {
+                    try {
+                        startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, u)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                    } catch (Exception e) {
+                        android.widget.Toast.makeText(MainActivity.this, "Seda linki ei saa siin avada", android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                }
+                return true;
             }
 
             @Override

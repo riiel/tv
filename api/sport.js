@@ -202,7 +202,7 @@ async function geniusLive(events) {
       let id = e._ls;
       if (!id && e._gp) {
         const h = await getBasket(e._gp);
-        const m = h.match(/geniussports\.com\/u\/[A-Z]+\/(\d+)/) || h.match(/livestats[^"']*?\/(\d{6,9})\b/i);
+        const m = h.match(/livestats[^"'\s]*?\/u\/[A-Z]+\/(\d+)/i);
         id = m ? m[1] : '';
       }
       if (!id) return;
@@ -211,7 +211,7 @@ async function geniusLive(events) {
       const t1 = j && j.tm && j.tm['1'], t2 = j && j.tm && j.tm['2'];
       if (!t1 || !t2) return;
       let a = Number(t1.score) || 0, b = Number(t2.score) || 0;
-      const isP = t => /p[aä]rnu/i.test(`${t.name} ${t.shortName || ''}`);
+      const isP = t => /p\S{1,2}rnu/i.test(`${t.name} ${t.shortName || ''}`);  // voos võib olla „PÃ¤rnu”
       const homeMe = /^BC Pärnu/.test(e.title);
       if ((homeMe && isP(t2) && !isP(t1)) || (!homeMe && isP(t1) && !isP(t2))) [a, b] = [b, a];
       const per = Number(j.period) || 0, len = Number(j.periodLength) || 10;
@@ -248,8 +248,8 @@ function parseBasket(html) {
     const cp = chunk.match(/class="competition">\s*([^<]*?)\s*</);
     const bc = chunk.split('class="center broadcast"')[1] || '';
     const tv = [...new Set([...bc.matchAll(/title="([^"]+)"/g)].map(m => dec(m[1])))];
-    const ls = chunk.match(/geniussports\.com\/u\/([A-Z]+)\/(\d+)/) || chunk.match(/livestats[^"']*?\/(\d{6,9})\b/i);
-    const gp = chunk.match(/href="((?:https?:\/\/www\.basket\.ee)?\/[^"]*(?:mang|game|match|protokoll)[^"]*)"/i);
+    const ls = chunk.match(/livestats[^"'\s]*?\/u\/[A-Z]+\/(\d+)/i);
+    const gp = chunk.match(/[?&]gid=(\d+)/);  // basket.ee mängu leht, seal on FIBA LiveStatsi link
     const date = `${d[3]}-${d[2]}-${d[1]}`;
     const nm = s => { const x = dec(s); return BASKET_NAMES[x] || x; };
     out.push({
@@ -260,7 +260,7 @@ function parseBasket(html) {
       comp: cp ? dec(cp[1]) : '',
       tv: tv.join(', '),
       lsid: ls ? ls[ls.length - 1] : '',
-      gpage: gp ? dec(gp[1]).replace(/^\//, 'https://www.basket.ee/') : '',
+      gpage: gp ? `${BASKET}?gid=${gp[1]}` : '',
     });
   }
   return out;

@@ -153,7 +153,9 @@ async function league(t) {
     [String(streak), mine[mine.length - 1].result === 'W' ? 'võitu järjest' : 'kaotust järjest'],
   ] };
   const events = mine.map(g => ({ team: 'bcp', date: g.date, time: g.time, title: `${g.home} – ${g.away}`, comp: LG, place: g.place, score: g.score, result: g.result }))
-    .concat(upcoming.map(g => ({ team: 'bcp', date: g.date, time: g.time, title: `${g.home} – ${g.away}`, comp: LG, place: g.place, tv: g.tv })));
+    .concat(upcoming.map(g => ({ team: 'bcp', date: g.date, time: g.time, title: `${g.home} – ${g.away}`, comp: LG, place: g.place, tv: g.tv, _ls: g.lsid, _gp: g.gpage })));
+  await geniusLive(events);
+  for (const e of events) { delete e._ls; delete e._gp; }
   return {
     panels,
     summaries: pos ? { bcp: { headline: `${pos}. koht`, sub: `${me.w} V · ${me.l} K` } } : {},
@@ -186,6 +188,48 @@ function rival(played) {
   };
 }
 
+// Eesti-Läti liiga mänge protokollitakse FIBA LiveStatsiga; selle avalik voog (Genius Sports) uueneb mõne sekundiga.
+// Mängu number tuleb basket.ee mängu realt (või mängu lehelt), seis: fibalivestats…/data/<number>/data.json
+const GENIUS = 'https://fibalivestats.dcd.shared.geniussports.com';
+async function geniusLive(events) {
+  const now = Date.now();
+  const todo = events.filter(e => !e.score && e.time && (e._ls || e._gp) && (() => {
+    const st = Date.parse(`${e.date}T${e.time}:00${tzOff(e.date)}`);
+    return now > st - 10 * 60e3 && now < st + 4 * 3600e3;
+  })());
+  await Promise.all(todo.map(async e => {
+    try {
+      let id = e._ls;
+      if (!id && e._gp) {
+        const h = await getBasket(e._gp);
+        const m = h.match(/geniussports\.com\/u\/[A-Z]+\/(\d+)/) || h.match(/livestats[^"']*?\/(\d{6,9})\b/i);
+        id = m ? m[1] : '';
+      }
+      if (!id) return;
+      e.stats = `${GENIUS}/u/EBF/${id}/index_et_EE.html`;
+      const j = JSON.parse(await get(`${GENIUS}/data/${id}/data.json`, 5000));
+      const t1 = j && j.tm && j.tm['1'], t2 = j && j.tm && j.tm['2'];
+      if (!t1 || !t2) return;
+      let a = Number(t1.score) || 0, b = Number(t2.score) || 0;
+      const isP = t => /p[aä]rnu/i.test(`${t.name} ${t.shortName || ''}`);
+      const homeMe = /^BC Pärnu/.test(e.title);
+      if ((homeMe && isP(t2) && !isP(t1)) || (!homeMe && isP(t1) && !isP(t2))) [a, b] = [b, a];
+      const per = Number(j.period) || 0, len = Number(j.periodLength) || 10;
+      const ot = j.periodType === 'OVERTIME' || Number(j.inOT) > 0;
+      const clock = String(j.clock || '').replace(/^(\d\d:\d\d).*/, '$1');
+      const last = Array.isArray(j.pbp) && j.pbp[0] ? j.pbp[0] : {};
+      const period = ot ? 'lisaaeg' : per ? `${per}. veerand` : '';
+      let pause = '';
+      if (last.actionType === 'game' && last.subType === 'end') pause = 'Mäng läbi';
+      else if (!per || (a + b === 0 && per === 1 && clock === `${pad(len)}:00`)) pause = 'Algab kohe';
+      else if (clock === '00:00') pause = per === 2 && !ot ? 'Poolaja paus' : per >= 4 || ot ? (a === b ? 'Enne lisaaega' : 'Mäng läbi') : `${period} läbi`;
+      else if (clock === `${pad(len)}:00` && per > 1 && !ot) pause = per === 3 ? 'Poolaja paus' : 'Veerandi paus';
+      if (a + b === 0 && !per) return;
+      e.live = { score: `${a}:${b}`, period, clock: pause ? '' : clock, pause };
+    } catch (_) { /* live-seisu pole, jääb „Käib” */ }
+  }));
+}
+
 async function getBasket(url) {
   const html = await get(url);
   if (html.includes('turnstile-guard-form')) throw new Error('basket.ee turvakontroll');
@@ -204,6 +248,8 @@ function parseBasket(html) {
     const cp = chunk.match(/class="competition">\s*([^<]*?)\s*</);
     const bc = chunk.split('class="center broadcast"')[1] || '';
     const tv = [...new Set([...bc.matchAll(/title="([^"]+)"/g)].map(m => dec(m[1])))];
+    const ls = chunk.match(/geniussports\.com\/u\/([A-Z]+)\/(\d+)/) || chunk.match(/livestats[^"']*?\/(\d{6,9})\b/i);
+    const gp = chunk.match(/href="((?:https?:\/\/www\.basket\.ee)?\/[^"]*(?:mang|game|match|protokoll)[^"]*)"/i);
     const date = `${d[3]}-${d[2]}-${d[1]}`;
     const nm = s => { const x = dec(s); return BASKET_NAMES[x] || x; };
     out.push({
@@ -213,6 +259,8 @@ function parseBasket(html) {
       place: ar ? dec(ar[1]) : '',
       comp: cp ? dec(cp[1]) : '',
       tv: tv.join(', '),
+      lsid: ls ? ls[ls.length - 1] : '',
+      gpage: gp ? dec(gp[1]).replace(/^\//, 'https://www.basket.ee/') : '',
     });
   }
   return out;

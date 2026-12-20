@@ -1016,7 +1016,7 @@ function tick(){
     // Kui FIBA andmed (seis ja kell) pole mängu ajal 3 minutit muutunud, on nende andmevoog kinni – ütle seda
     const sig=L.score+"|"+L.period+"|"+L.clock; if(STALE.sig!==sig){STALE.sig=sig;STALE.t=Date.now();}
     const stuck=!L.pause&&L.clock&&Date.now()-STALE.t>3*60e3;
-    C.innerHTML=`<div class="livesc ${liveCls(n)}"><b>${esc(L.score)}</b><span>${esc(L.pause||(L.ended?L.period+" läbi":[L.period,L.clock].filter(Boolean).join(" · "))||"käib")}</span>${stuck?`<small class="stale">FIBA andmed seisavad ${Math.round((Date.now()-STALE.t)/60e3)} min</small>`:""}</div>`;return;}
+    C.innerHTML=`<div class="livesc ${liveCls(n)}"><b>${esc(L.score)}</b><span>${esc(L.pause||(L.ended?L.period+" läbi":[L.period,L.clock].filter(Boolean).join(" · "))||"käib")}</span>${stuck?`<small class="stale">FIBA andmed seisavad ${Math.round((Date.now()-STALE.t)/60e3)} min</small>`:""}${n.stats?`<a class="stl" href="${esc(n.stats)}" target="_blank" rel="noopener">Statistika otse ›</a>`:""}</div>`;return;}
   if(live){C.innerHTML=`<div><b>Käib</b><span>tulemus pärast ${rally?"rallit":"mängu"}</span></div>`;return;}
   if(!n.time){const dd=Math.ceil((dayStart(n)-now)/864e5);C.innerHTML=n.end&&dd>1?`<div><b>${dd}</b><span>päeva</span></div>`:"";return;}
   const ms=Math.max(0,startOf(n)-now), d=Math.floor(ms/864e5),h=Math.floor(ms/36e5)%24,m=Math.floor(ms/6e4)%60;
@@ -1215,6 +1215,7 @@ setInterval(()=>{const lv=LIVE&&LIVE.live, gap=lv?15e3:180e3; if(Date.now()-last
 /* Jooksev skoor */
 .cd .livesc{min-width:150px}
 .cd .livesc b{font-variant-numeric:tabular-nums}
+.cd .livesc .stl{display:block;margin-top:6px;font-size:12px;color:var(--muted);text-decoration:none;text-transform:none;letter-spacing:0}.cd .livesc .stl:hover{color:var(--ink)}
 .cd .livesc .stale{display:block;margin-top:4px;font-size:11px;color:var(--draw);text-transform:none;letter-spacing:0}
 .livesc.lv-W b,.lv-W{color:var(--win)!important}.livesc.lv-L b,.lv-L{color:var(--loss)!important}.livesc.lv-D b,.lv-D{color:var(--ink)!important}
 

@@ -103,12 +103,30 @@ async function league(t) {
     getBasket(`${BASKET}?action=schedule&chid=g23&team=${encodeURIComponent('Pärnu')}&start_date=${today}&end_date=30.06.${seasonYear + 1}`),
     getBasket(`${BASKET}?action=schedule&chid=g23&start_date=${today}&end_date=${end14}`).catch(() => ''),
   ]);
+  // basket.ee kannab tulemuse sisse alles hiljem: tänased/eilsed mängud ilma tulemuseta küsitakse FIBA LiveStatsist.
+  // Lõppenud mängu seis läheb kohe tabelisse ja tulemustesse, käiva mängu seis kavasse.
+  const isoToday = `${t.y}-${pad(t.m)}-${pad(t.d)}`;
+  const key = g => `${g.date}|${g.home}|${g.away}`;
+  const open = new Map();
+  for (const g of [...parseBasket(resHtml), ...parseBasket(allHtml)]) {
+    if (/^\d+:\d+$/.test(g.score) || g.date > isoToday || !(g.lsid || g.gpage)) continue;
+    open.set(key(g), { title: `${g.home} – ${g.away}`, date: g.date, time: g.time, _ls: g.lsid, _gp: g.gpage });
+  }
+  await geniusLive([...open.values()], 36);
+  const fin = new Map(), lv = new Map();
+  for (const [k, e] of open) {
+    if (!e.live) continue;
+    if (e.live.pause === 'Mäng läbi') fin.set(k, e.live.score); else lv.set(k, { live: e.live, stats: e.stats });
+  }
+  const withFin = list => list.map(g => (!/^\d+:\d+$/.test(g.score) && fin.has(key(g)) ? { ...g, score: fin.get(key(g)) } : g));
   // Liiga kava järgmiseks kaheks nädalaks (ka BC Pärnu mängud, märgitud mine: true)
-  const others = parseBasket(allHtml).filter(g => !/^\d+:\d+$/.test(g.score)).sort(bySort)
-    .map(g => ({ date: g.date, time: g.time, home: g.home, away: g.away, place: g.place, tv: g.tv, mine: g.home === ME || g.away === ME }));
-  const played = parseBasket(resHtml).filter(g => /^\d+:\d+$/.test(g.score));
+  const others = withFin(parseBasket(allHtml)).filter(g => !/^\d+:\d+$/.test(g.score)).sort(bySort)
+    .map(g => ({ date: g.date, time: g.time, home: g.home, away: g.away, place: g.place, tv: g.tv, mine: g.home === ME || g.away === ME, ...(lv.get(key(g)) || {}) }));
+  const playedMap = new Map();
+  for (const g of withFin([...parseBasket(resHtml), ...parseBasket(allHtml).filter(x => x.date <= isoToday)])) if (/^\d+:\d+$/.test(g.score)) playedMap.set(key(g), g);
+  const played = [...playedMap.values()];
   if (!played.length) throw new Error('basket.ee: tulemusi ei leitud');
-  const upcoming = parseBasket(schHtml).filter(g => !/^\d+:\d+$/.test(g.score) && (g.home === ME || g.away === ME)).sort(bySort);
+  const upcoming = withFin(parseBasket(schHtml)).filter(g => !/^\d+:\d+$/.test(g.score) && (g.home === ME || g.away === ME)).sort(bySort);
 
   const st = {};
   const row = n => (st[n] = st[n] || { w: 0, l: 0, pf: 0, pa: 0 });
@@ -153,9 +171,7 @@ async function league(t) {
     [String(streak), mine[mine.length - 1].result === 'W' ? 'võitu järjest' : 'kaotust järjest'],
   ] };
   const events = mine.map(g => ({ team: 'bcp', date: g.date, time: g.time, title: `${g.home} – ${g.away}`, comp: LG, place: g.place, score: g.score, result: g.result }))
-    .concat(upcoming.map(g => ({ team: 'bcp', date: g.date, time: g.time, title: `${g.home} – ${g.away}`, comp: LG, place: g.place, tv: g.tv, _ls: g.lsid, _gp: g.gpage })));
-  await geniusLive(events);
-  for (const e of events) { delete e._ls; delete e._gp; }
+    .concat(upcoming.map(g => ({ team: 'bcp', date: g.date, time: g.time, title: `${g.home} – ${g.away}`, comp: LG, place: g.place, tv: g.tv, ...(lv.get(key(g)) || {}) })));
   return {
     panels,
     summaries: pos ? { bcp: { headline: `${pos}. koht`, sub: `${me.w} V · ${me.l} K` } } : {},
@@ -191,19 +207,21 @@ function rival(played) {
 // Eesti-Läti liiga mänge protokollitakse FIBA LiveStatsiga; selle avalik voog (Genius Sports) uueneb mõne sekundiga.
 // Mängu number tuleb basket.ee mängu realt (või mängu lehelt), seis: fibalivestats…/data/<number>/data.json
 const GENIUS = 'https://fibalivestats.dcd.shared.geniussports.com';
-async function geniusLive(events) {
+const LSID = new Map();  // basket.ee mängu leht → LiveStatsi number (soojas funktsioonis meeles)
+async function geniusLive(events, hours = 4) {
   const now = Date.now();
   const todo = events.filter(e => !e.score && e.time && (e._ls || e._gp) && (() => {
     const st = Date.parse(`${e.date}T${e.time}:00${tzOff(e.date)}`);
-    return now > st - 10 * 60e3 && now < st + 4 * 3600e3;
+    return now > st - 10 * 60e3 && now < st + hours * 3600e3;
   })());
   await Promise.all(todo.map(async e => {
     try {
-      let id = e._ls;
+      let id = e._ls || LSID.get(e._gp);
       if (!id && e._gp) {
         const h = await getBasket(e._gp);
         const m = h.match(/livestats[^"'\s]*?\/u\/[A-Z]+\/(\d+)/i);
         id = m ? m[1] : '';
+        if (id) LSID.set(e._gp, id);
       }
       if (!id) return;
       e.stats = `${GENIUS}/u/EBF/${id}/index_et_EE.html`;

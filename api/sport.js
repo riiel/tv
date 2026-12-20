@@ -99,7 +99,7 @@ async function league(t) {
   const in14 = new Date(Date.UTC(t.y, t.m - 1, t.d + 14));
   const end14 = `${pad(in14.getUTCDate())}.${pad(in14.getUTCMonth() + 1)}.${in14.getUTCFullYear()}`;
   const [resHtml, schHtml, allHtml] = await Promise.all([
-    getBasket(`${BASKET}?action=results&chid=g23&start_date=01.08.${seasonYear}&end_date=${today}`),
+    basketAllPages(`${BASKET}?action=results&chid=g23&start_date=01.08.${seasonYear}&end_date=${today}`),
     getBasket(`${BASKET}?action=schedule&chid=g23&team=${encodeURIComponent('Pärnu')}&start_date=${today}&end_date=30.06.${seasonYear + 1}`),
     getBasket(`${BASKET}?action=schedule&chid=g23&start_date=${today}&end_date=${end14}`).catch(() => ''),
   ]);
@@ -246,6 +246,17 @@ async function geniusLive(events, hours = 4) {
       e.live = { score: `${a}:${b}`, period, clock: pause ? '' : clock, pause };
     } catch (_) { /* live-seisu pole, jääb „Käib” */ }
   }));
+}
+
+// basket.ee näitab ühel lehel kuni 100 mängu, ülejäänud on järgmistel lehtedel (&page=1, 2 …)
+async function basketAllPages(url) {
+  let html = '';
+  for (let p = 0; p < 8; p++) {
+    const h = await getBasket(p ? `${url}&page=${p}` : url);
+    html += h;
+    if (parseBasket(h).length < 100) break;
+  }
+  return html;
 }
 
 async function getBasket(url) {
@@ -493,7 +504,7 @@ async function natBasket(t) {
   const [fr, sr, rr] = await Promise.allSettled([
     get(`${FIBA}${WCQ}/standings`, 9000),
     getBasket(`${BASKET}?action=schedule&chid=g12&start_date=${today}&end_date=31.12.${t.y + 1}`),
-    getBasket(`${BASKET}?action=results&chid=g12&start_date=01.08.${seasonYear}&end_date=${today}`),
+    basketAllPages(`${BASKET}?action=results&chid=g12&start_date=01.08.${seasonYear}&end_date=${today}`),
   ]);
   const panels = {}, summaries = {}, logos = {};
   let events = [], fibaOk = false;
@@ -1098,8 +1109,8 @@ async function teamInfo(req, res) {
       const seasonYear = t.m >= 8 ? t.y : t.y - 1;
       const today = `${pad(t.d)}.${pad(t.m)}.${t.y}`;
       const [resHtml, schHtml] = await Promise.all([
-        getBasket(`${BASKET}?action=results&chid=g23&start_date=01.08.${seasonYear}&end_date=${today}`),
-        getBasket(`${BASKET}?action=schedule&chid=g23&start_date=${today}&end_date=30.06.${seasonYear + 1}`).catch(() => ''),
+        basketAllPages(`${BASKET}?action=results&chid=g23&start_date=01.08.${seasonYear}&end_date=${today}`),
+        basketAllPages(`${BASKET}?action=schedule&chid=g23&start_date=${today}&end_date=30.06.${seasonYear + 1}`).catch(() => ''),
       ]);
       const mine = g => g.home === name || g.away === name;
       const done = parseBasket(resHtml).filter(g => /^\d+:\d+$/.test(g.score) && mine(g));

@@ -3541,8 +3541,12 @@
         }
         sportEvents = ev;
         updateAlerts();
+        // Mäng käib: jooksev seis uueneb tihedamini (spordilehe API annab selle ~15 s värskusega)
+        clearTimeout(sportLiveTimer);
+        if (live && live.live) sportLiveTimer = setTimeout(loadSportEvents, 20000);
       } catch (e) {}
     }
+    var sportLiveTimer = 0;
     function sportAlerts() {
       const now = Date.now();
       const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Tallinn' });
@@ -3569,6 +3573,10 @@
         const tvx = m ? { action: 'tv', tv: m.id, icon: 'tv' } : {};
         const on = m ? ` · ${m.name}` : '';
         if (e.score) out.push({ prio: 34, color, icon: 'trophy', action: 'sport', text: `Tulemus: ${e.title} ${e.score}` });
+        else if (e.live && e.live.score) {
+          const L = e.live, st = L.pause || [L.period, L.clock].filter(Boolean).join(' ');
+          out.push({ prio: 88, color, icon: 'trophy', action: 'sport', text: `${L.pause === 'Mäng läbi' ? 'Lõppes' : 'Käib'}: ${e.title} ${L.score.replace(':', '–')}${st && L.pause !== 'Mäng läbi' ? ' · ' + st : ''}${on}`, ...tvx });
+        }
         else if (Number.isFinite(start) && now >= start && now < end) out.push({ prio: 88, color, icon: 'trophy', action: 'sport', text: `Käib praegu: ${e.title}${on}`, ...tvx });
         else if (!Number.isFinite(start) || now < start) out.push({ prio: 46, color, icon: 'trophy', action: 'sport', text: `Täna${e.time ? ' kell ' + e.time : ''}: ${e.title}${on}`, ...tvx });
       }

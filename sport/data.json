@@ -558,6 +558,15 @@
       }
      ],
      "key": "ec-leaders"
+    },
+    {
+     "type": "players",
+     "key": "lg-players",
+     "width": 12,
+     "title": "Mängijad · Eesti-Läti liiga",
+     "players": [],
+     "games": 0,
+     "note": "Mängijate statistika tuleb FIBA LiveStatsi protokollidest."
     }
    ]
   },

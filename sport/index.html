@@ -280,6 +280,14 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute
 td{padding:8px;border-bottom:1px solid var(--line-soft)}
 th.n,td.n{text-align:right}
 tr.me td{background:var(--hi);font-weight:700;color:#fff}
+.plbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.plbar .muted{color:var(--muted);font-size:13px;margin-left:6px}
+.plm{cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:6px 14px;font:inherit;font-weight:700;font-size:13px}
+.plm.on{background:var(--accent);border-color:var(--accent);color:#05080d}
+.pltab th[data-pls]{cursor:pointer;white-space:nowrap}.pltab th.srt{color:var(--accent)}.pltab td.srt{font-weight:700;color:var(--ink)}
+.pltab td{vertical-align:middle;white-space:nowrap}.pltab td small{display:block;color:var(--muted);font-size:11.5px;line-height:1.1}
+.pltab td.pln{display:flex;align-items:center;gap:10px;min-width:190px;position:sticky;left:0;background:var(--card2);z-index:1}
+.pltab td.pln small{display:inline;margin-left:6px}
+.pav{width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:top;flex:none;background:rgba(255,255,255,.08);display:inline-grid;place-items:center;font-size:13px;font-weight:700;color:var(--muted)}
 tr.me td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 tr.cut td{border-bottom:1px dashed rgba(240,246,252,.25)}
 .list{list-style:none;margin:0;padding:0}
@@ -886,6 +894,8 @@ function panelHtml(p,k){
     if(p.scen&&p.scen.length) b+=`<div class="ldg" style="margin-top:4px">Kui esimene mäng lõpeb nii</div><ul class="odds-g scen">${p.scen.map(x=>`<li><span class="dt">${esc(x.pct)}</span><span><b>${esc(x.label)}</b>${x.chance?` <span class="muted">· juhtub ${esc(x.chance)}</span>`:""}<span class="note">${esc(x.text)}</span></span></li>`).join("")}</ul>`;
     if(p.teams&&p.teams.length) b+=`<div class="odds-bars">${p.teams.map(([n,v])=>`<div class="ob${n==="Eesti"?" me":""}"><span class="n">${team(n)}</span><span class="track"><i style="width:${Math.max(v,.5)}%"></i></span><span class="v">${v<1&&v>0?"<1":Math.round(v)}%</span></div>`).join("")}</div>`;
     if(p.games&&p.games.length) b+=`<div class="ldg" style="margin-top:12px">Mis peab juhtuma</div><ul class="odds-g">${p.games.map(g=>`<li><span class="dt">${esc(g.date.slice(8)+"."+g.date.slice(5,7))}</span><span>${teamsTitle(g.title)}<span class="note">${esc(g.homeName)} võidab → Eesti ${esc(g.ifHome)} · ${esc(g.awayName)} võidab → Eesti ${esc(g.ifAway)}</span></span></li>`).join("")}</ul>`;
+  }else if(p.type==="players"){
+    b+=playersHtml(p);
   }else if(p.type==="leaders"){
     b+='<div class="ldgrid">'+p.groups.map(g=>{const mx=Math.max(...g.rows.map(r=>r[1]));return `<div><div class="ldg">${esc(g.label)}</div>`+
       g.rows.map(([n,v])=>`<div class="ld"><span>${esc(n)}</span><div class="track"><div class="fill" style="width:${(v/mx*100).toFixed(1)}%"></div></div><span class="v">${Number(v).toFixed(1).replace(".",",")}</span></div>`).join("")+`</div>`;}).join("")+'</div>';
@@ -894,6 +904,36 @@ function panelHtml(p,k){
   if(p.callout) b+=`<div class="callout">${esc(p.callout)}</div>`;
   return `<div class="box ${w}"><h3>${esc(p.title)}</h3>${b}</div>`;
 }
+// ── Mängijate statistika (BC Pärnu liigas): keskmised / kokku, sorteeritav, fotod ──
+const PL={mode:"avg",sort:"pts"};
+try{Object.assign(PL,JSON.parse(localStorage.getItem("sk-pl")||"{}"))}catch(_){}
+const PLCOLS=[["gp","M","mänge"],["min","Min","minuteid"],["pts","P","punkte"],["s2","2p","kahesed: tabavad/viskeid"],["s3","3p","kolmesed: tabavad/viskeid"],["sft","VV","vabavisked: tabavad/viskeid"],["reb","LP","lauapalle"],["ast","RS","resultatiivseid sööte"],["stl","VS","vaheltlõikeid"],["blk","BL","blokke"],["to","KP","pallikaotusi"],["pf","Vead","isiklikke vigu"]];
+function playersHtml(p){
+  if(!p.players||!p.players.length) return `<p class="note2" style="margin-top:0">Mängijate statistika laeb…</p>`;
+  const avg=PL.mode==="avg", f1=v=>(Math.round(v*10)/10).toFixed(1).replace(".",",");
+  const val=(x,k)=>k==="gp"?x.gp:k==="s2"?(x.a2?x.m2/x.a2:-1):k==="s3"?(x.a3?x.m3/x.a3:-1):k==="sft"?(x.fta?x.ft/x.fta:-1):(avg?x[k]/x.gp:x[k]);
+  const rows=[...p.players].sort((a,b)=>val(b,PL.sort)-val(a,PL.sort)||b.pts-a.pts);
+  const cell=(x,k)=>{
+    if(k==="gp") return x.gp;
+    if(k==="s2"||k==="s3"||k==="sft"){const [m,a]=k==="s2"?[x.m2,x.a2]:k==="s3"?[x.m3,x.a3]:[x.ft,x.fta];
+      const g=avg?x.gp:1, t=avg?`${f1(m/g)}/${f1(a/g)}`:`${m}/${a}`;
+      return `${t}<small>${a?Math.round(m/a*100)+"%":"–"}</small>`;}
+    return avg?f1(x[k]/x.gp):x[k];
+  };
+  const av=x=>{const ini=x.n.split(/\s+/).map(w=>w[0]).slice(0,2).join("");
+    return x.ph?`<img class="pav" src="${esc(x.ph)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=pav>${esc(ini)}</span>'">`:`<span class="pav">${esc(ini)}</span>`;};
+  return `<div class="plbar"><button class="plm${avg?" on":""}" data-plm="avg">Keskmine mängus</button><button class="plm${avg?"":" on"}" data-plm="tot">Kokku</button><span class="muted">${p.games} mängu · vajuta veeru pealkirjale, et järjestada</span></div>
+  <div class="tbl"><table class="pltab"><thead><tr><th>Mängija</th>${PLCOLS.map(([k,l,t])=>`<th class="n${PL.sort===k?" srt":""}" data-pls="${k}" title="${t}">${l}</th>`).join("")}</tr></thead><tbody>`+
+  rows.map(x=>`<tr><td class="pln">${av(x)}<span><b>${esc(x.n)}</b>${x.no?`<small>#${esc(x.no)}</small>`:""}</span></td>${PLCOLS.map(([k])=>`<td class="n${PL.sort===k?" srt":""}">${cell(x,k)}</td>`).join("")}</tr>`).join("")+
+  `</tbody></table></div>`;
+}
+document.addEventListener("click",ev=>{
+  const m=ev.target.closest("[data-plm]"), s=ev.target.closest("[data-pls]");
+  if(!m&&!s) return;
+  if(m) PL.mode=m.dataset.plm; if(s) PL.sort=s.dataset.pls;
+  try{localStorage.setItem("sk-pl",JSON.stringify(PL))}catch(_){}
+  if(sel) renderDetail(sel);
+});
 // Meeskonna enda kalender: kuni 12 järgmist mängu
 function teamCalendar(k){
   const WD=["P","E","T","K","N","R","L"];
@@ -919,6 +959,7 @@ try{Object.assign(SUB,JSON.parse(localStorage.getItem("sk-sub")||"{}"))}catch(_)
 // BC Pärnu: kastid sarja kaupa ja kindlas paigutuses [võti, laius] või ["stack", laius, [võtmed]]
 const LAYOUT={bcp:[
   ["Eesti-Läti liiga",[["lg-stats",12],["lg-table",8],["stack",4,["lg-kml","lg-rival"]],["lg-results",12]]],
+  ["Mängijad",[["lg-players",12]]],
   ["Europe Cup",[["ec-table",4],["ec-results",8],["ec-leaders",12]]]
 ]};
 const MERGE_UP={ekk:"ekk-results",ejk:"ejk-results"};

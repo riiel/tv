@@ -6,6 +6,8 @@
 //   - wikipedia.org    Ralli MM (WRC): sõitjate ja tootjate tabel, Ott Tänaku kohad ja etappide võitjad
 // Iga allikas on eraldi: kui üks ei vasta, tulevad teised ikka ja leht kasutab puuduva osa jaoks faili sport/data.json.
 
+import { kvCmd } from './_kv.js';
+
 const UA = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36',
   'Accept': 'text/html,application/xhtml+xml',
@@ -170,6 +172,7 @@ async function league(t) {
     [c1(me.pa / n), 'lastud punkte mängus'],
     [String(streak), mine[mine.length - 1].result === 'W' ? 'võitu järjest' : 'kaotust järjest'],
   ] };
+  try { const pl = await leaguePlayers(mine); if (pl) panels['lg-players'] = pl; } catch (_) { /* mängijate tabel jääb ära */ }
   const events = mine.map(g => ({ team: 'bcp', date: g.date, time: g.time, title: `${g.home} – ${g.away}`, comp: LG, place: g.place, score: g.score, result: g.result }))
     .concat(upcoming.map(g => ({ team: 'bcp', date: g.date, time: g.time, title: `${g.home} – ${g.away}`, comp: LG, place: g.place, tv: g.tv, ...(lv.get(key(g)) || {}) })));
   return {
@@ -207,6 +210,78 @@ function rival(played) {
 // Eesti-Läti liiga mänge protokollitakse FIBA LiveStatsiga; selle avalik voog (Genius Sports) uueneb mõne sekundiga.
 // Mängu number tuleb basket.ee mängu realt (või mängu lehelt), seis: fibalivestats…/data/<number>/data.json
 const GENIUS = 'https://fibalivestats.dcd.shared.geniussports.com';
+// ── BC Pärnu mängijad liigas: iga mängu protokoll FIBA LiveStatsist, kokku hooaja statistikaks ──
+// Lõppenud mängu protokoll ei muutu → hoitakse Upstash'is (sport:box:<number>), et iga kord 13+ mängu uuesti ei loetaks.
+const pNum = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+const pMin = v => { if (typeof v === 'number') return v; const m = String(v || '').match(/(\d+):(\d+)/); return m ? +m[1] + +m[2] / 60 : 0; };
+const fixCase = x => (x && x === x.toUpperCase() ? x.toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase()) : x || '');
+const fixEnc = x => { try { return /Ã|Ä|Å/.test(x) ? decodeURIComponent(escape(x)) : x; } catch (_) { return x; } };
+function boxOf(j) {
+  const tms = j && j.tm ? [j.tm['1'], j.tm['2']] : [];
+  const t = tms.find(x => x && /p\S{1,2}rnu/i.test(`${x.name} ${x.shortName || ''}`));
+  if (!t || !t.pl) return null;
+  return Object.values(t.pl).map(p => ({
+    n: fixEnc([p.firstName, p.familyName].map(fixCase).filter(Boolean).join(' ') || fixCase(p.name)),
+    no: String(p.shirtNumber ?? ''), ph: p.photoT || p.photoS || '',
+    min: Math.round(pMin(p.sMinutes) * 10) / 10, pts: pNum(p.sPoints),
+    m2: pNum(p.sTwoPointersMade), a2: pNum(p.sTwoPointersAttempted), m3: pNum(p.sThreePointersMade), a3: pNum(p.sThreePointersAttempted),
+    ft: pNum(p.sFreeThrowsMade), fta: pNum(p.sFreeThrowsAttempted), reb: pNum(p.sReboundsTotal), ast: pNum(p.sAssists),
+    stl: pNum(p.sSteals), blk: pNum(p.sBlocks), to: pNum(p.sTurnovers), pf: pNum(p.sFoulsPersonal),
+  })).filter(p => p.n);
+}
+async function gameLsid(gpage) {
+  if (!gpage) return '';
+  let id = LSID.get(gpage);
+  if (id) return id;
+  const k = 'sport:lsid:' + (gpage.match(/gid=(\d+)/) || [, gpage])[1];
+  id = await kvCmd(['GET', k]);
+  if (!id) {
+    const h = await getBasket(gpage);
+    const m = h.match(/livestats[^"'\s]*?\/u\/[A-Z]+\/(\d+)/i);
+    id = m ? m[1] : '';
+    if (id) await kvCmd(['SET', k, id]);
+  }
+  if (id) LSID.set(gpage, id);
+  return id || '';
+}
+async function leaguePlayers(mine) {
+  const games = mine.filter(g => g.gpage);
+  if (!games.length) return null;
+  const boxes = [];
+  for (let i = 0; i < games.length; i += 6) {  // kuni 6 korraga
+    boxes.push(...await Promise.all(games.slice(i, i + 6).map(async g => {
+      try {
+        const id = await gameLsid(g.gpage);
+        if (!id) return null;
+        const k = 'sport:box:' + id;
+        const c = await kvCmd(['GET', k]);
+        if (c) return JSON.parse(c);
+        const b = boxOf(JSON.parse(await get(`${GENIUS}/data/${id}/data.json`, 6000)));
+        if (b && b.some(p => p.min > 0)) await kvCmd(['SET', k, JSON.stringify(b)]);
+        return b;
+      } catch (_) { return null; }
+    })));
+  }
+  const tot = {};
+  let n = 0;
+  for (const b of boxes) {
+    if (!b) continue;
+    n++;
+    for (const p of b) {
+      const t = (tot[p.n] = tot[p.n] || { n: p.n, no: p.no, ph: '', gp: 0, min: 0, pts: 0, m2: 0, a2: 0, m3: 0, a3: 0, ft: 0, fta: 0, reb: 0, ast: 0, stl: 0, blk: 0, to: 0, pf: 0 });
+      if (p.ph) t.ph = p.ph;
+      if (p.no) t.no = p.no;
+      if (!(p.min > 0)) continue;
+      t.gp++;
+      for (const f of ['min', 'pts', 'm2', 'a2', 'm3', 'a3', 'ft', 'fta', 'reb', 'ast', 'stl', 'blk', 'to', 'pf']) t[f] += p[f];
+    }
+  }
+  const players = Object.values(tot).filter(p => p.gp > 0).sort((a, b) => b.pts / b.gp - a.pts / a.gp);
+  if (!players.length) return null;
+  for (const p of players) p.min = Math.round(p.min);
+  return { players, games: n, note: `Hooaja statistika ${n} liigamängu protokollist (FIBA LiveStats). Vaikimisi keskmised mängu kohta.` };
+}
+
 const LSID = new Map();  // basket.ee mängu leht → LiveStatsi number (soojas funktsioonis meeles)
 async function geniusLive(events, hours = 4) {
   const now = Date.now();

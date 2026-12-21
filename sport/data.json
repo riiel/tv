@@ -1053,18 +1053,6 @@
          "note": ""
         },
         {
-         "no": "11",
-         "n": "Kevin Kauber",
-         "tag": "",
-         "note": ""
-        },
-        {
-         "no": "22",
-         "n": "Mark Anders Lepik",
-         "tag": "laen",
-         "note": "2026 laenul Florast"
-        },
-        {
          "no": "74",
          "n": "Kerdo Kutsar",
          "tag": "",
@@ -1091,10 +1079,18 @@
       {
        "n": "Sander Kapper",
        "note": ""
+      },
+      {
+       "n": "Kevin Kauber",
+       "note": ""
+      },
+      {
+       "n": "Mark Anders Lepik",
+       "note": ""
       }
      ],
      "coach": "Taavi Viik",
-     "note": "2026. aasta koosseis (Wikipedia, 30.11), millele on lisatud klubi ja Soccerneti teated kuni 21.12: uued mängijad, lepingupikendused ja lahkujad. Kelle lahkumisest pole teatatud, on nimekirjas. Klubi teatel tuleb veel üks välismaine kaitsja."
+     "note": "2026. aasta koosseis (Wikipedia, 30.11), millele on lisatud klubi ja Soccerneti teated (ka Facebook) kuni 21.12: uued mängijad, lepingupikendused ja lahkujad. Kelle lahkumisest pole teatatud, on nimekirjas. Klubi teatel tuleb veel üks välismaine kaitsja."
     }
    ]
   },

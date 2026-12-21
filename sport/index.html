@@ -282,6 +282,8 @@ th.n,td.n{text-align:right}
 tr.me td{background:var(--hi);font-weight:700;color:#fff}
 .boxbtn{display:block;margin:4px 0 0 auto;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--accent);border-radius:999px;padding:2px 10px;font:inherit;font-size:11.5px;font-weight:700;white-space:nowrap}
 .boxbtn:hover,.boxbtn:focus-visible{background:var(--hi)}
+.pltab tr.plo td{opacity:.55}.pltab tr.plo td.pln{opacity:1}.pltab tr.plo td.pln .pav,.pltab tr.plo td.pln b{opacity:.6}
+.pltab td.pln small.plout{display:block;margin:2px 0 0;color:#f0883e;font-size:11.5px}
 .pltab tr.tot td{font-weight:700;border-top:1px solid var(--line)}
 .tmcard .pltab td.pln{background:var(--card2)}
 .plbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.plbar .muted{color:var(--muted);font-size:13px;margin-left:6px}
@@ -916,7 +918,10 @@ function playersHtml(p){
   if(!p.players||!p.players.length) return `<p class="note2" style="margin-top:0">Mängijate statistika laeb…</p>`;
   const avg=PL.mode==="avg", f1=v=>(Math.round(v*10)/10).toFixed(1).replace(".",",");
   const val=(x,k)=>k==="gp"?x.gp:k==="s2"?(x.a2?x.m2/x.a2:-1):k==="s3"?(x.a3?x.m3/x.a3:-1):k==="sft"?(x.fta?x.ft/x.fta:-1):(avg?x[k]/x.gp:x[k]);
-  const rows=[...p.players].sort((a,b)=>val(b,PL.sort)-val(a,PL.sort)||b.pts-a.pts);
+  // Kes on viimased 3+ mängu vahele jätnud (vigastus vms), läheb nimekirja lõppu ja on tuhmim
+  const out=x=>(x.miss||0)>=3?1:0;
+  const rows=[...p.players].sort((a,b)=>out(a)-out(b)||val(b,PL.sort)-val(a,PL.sort)||b.pts-a.pts);
+  const outTxt=x=>{if(!out(x))return "";const [y,m,d]=(x.last||"").split("-");return `<small class="plout">Pole mänginud${d?` alates ${+d}.${+m}`:""} · ${x.miss} mängu</small>`;};
   const cell=(x,k)=>{
     if(k==="gp") return x.gp;
     if(k==="s2"||k==="s3"||k==="sft"){const [m,a]=k==="s2"?[x.m2,x.a2]:k==="s3"?[x.m3,x.a3]:[x.ft,x.fta];
@@ -928,7 +933,7 @@ function playersHtml(p){
     return x.ph?`<img class="pav" src="${esc(x.ph)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=pav>${esc(ini)}</span>'">`:`<span class="pav">${esc(ini)}</span>`;};
   return `<div class="plbar"><button class="plm${avg?" on":""}" data-plm="avg">Keskmine mängus</button><button class="plm${avg?"":" on"}" data-plm="tot">Kokku</button><span class="muted">${p.games} mängu · vajuta veeru pealkirjale, et järjestada</span></div>
   <div class="tbl"><table class="pltab"><thead><tr><th>Mängija</th>${PLCOLS.map(([k,l,t])=>`<th class="n${PL.sort===k?" srt":""}" data-pls="${k}" title="${t}">${l}</th>`).join("")}</tr></thead><tbody>`+
-  rows.map(x=>`<tr><td class="pln">${av(x)}<span><b>${esc(x.n)}</b>${x.no?`<small>#${esc(x.no)}</small>`:""}</span></td>${PLCOLS.map(([k])=>`<td class="n${PL.sort===k?" srt":""}">${cell(x,k)}</td>`).join("")}</tr>`).join("")+
+  rows.map(x=>`<tr${out(x)?' class="plo"':""}><td class="pln">${av(x)}<span><b>${esc(x.n)}</b>${x.no?`<small>#${esc(x.no)}</small>`:""}${outTxt(x)}</span></td>${PLCOLS.map(([k])=>`<td class="n${PL.sort===k?" srt":""}">${cell(x,k)}</td>`).join("")}</tr>`).join("")+
   `</tbody></table></div>`;
 }
 document.addEventListener("click",ev=>{

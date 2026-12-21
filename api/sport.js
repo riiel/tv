@@ -284,9 +284,10 @@ async function leaguePlayers(mine) {
   }
   const tot = {};
   let n = 0;
-  for (const b of boxes) {
+  for (const [gi, b] of boxes.entries()) {
     if (!b) continue;
     n++;
+    const gdate = games[gi].date;
     for (const p of b) {
       // Sama mängija nimi võib protokollides olla eri kirjapildis (nt Tsirtsidze / Tsartsidze):
       // ühendame särginumbri + eesnime järgi, nimeks jääb uusima mängu kirjapilt.
@@ -296,13 +297,18 @@ async function leaguePlayers(mine) {
       if (p.ph) t.ph = p.ph;
       if (p.no) t.no = p.no;
       if (!(p.min > 0)) continue;
-      t.gp++;
+      t.gp++; t.last = gdate; t.lastN = n;
       for (const f of ['min', 'pts', 'm2', 'a2', 'm3', 'a3', 'ft', 'fta', 'reb', 'ast', 'stl', 'blk', 'to', 'pf']) t[f] += p[f];
     }
   }
   const players = Object.values(tot).filter(p => p.gp > 0).sort((a, b) => b.pts / b.gp - a.pts / a.gp);
   if (!players.length) return null;
-  for (const p of players) p.min = Math.round(p.min);
+  for (const p of players) {
+    p.min = Math.round(p.min);
+    p.miss = n - p.lastN;  // mitu viimast mängu järjest vahele jäänud (vigastus, koosseisust väljas)
+    if (p.miss < 3) delete p.last;
+    delete p.lastN;
+  }
   return { players, games: n, note: `Hooaja statistika ${n} liigamängu protokollist (FIBA LiveStats). Vaikimisi keskmised mängu kohta.` };
 }
 

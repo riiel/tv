@@ -882,6 +882,219 @@
        "result": "W"
       }
      ]
+    },
+    {
+     "type": "squad",
+     "key": "vap-squad",
+     "tab": "Koosseis 2027",
+     "width": 12,
+     "title": "Koosseis 2027 · seis 21.12",
+     "groups": [
+      {
+       "name": "Väravavahid",
+       "players": [
+        {
+         "no": "1",
+         "n": "Hendrik Vainu",
+         "tag": "",
+         "note": ""
+        },
+        {
+         "no": "12",
+         "n": "Markkus Ristimets",
+         "tag": "",
+         "note": ""
+        },
+        {
+         "no": "16",
+         "n": "Ott Nõmm",
+         "tag": "",
+         "note": ""
+        }
+       ]
+      },
+      {
+       "name": "Kaitsjad",
+       "players": [
+        {
+         "no": "",
+         "n": "Daniel Enqvist",
+         "tag": "uus",
+         "note": "Soome · vasakkaitsja, varem Valkeakoski Haka"
+        },
+        {
+         "no": "4",
+         "n": "Magnus Villota",
+         "tag": "pikendas",
+         "note": "kapten · leping 2 aastat"
+        },
+        {
+         "no": "3",
+         "n": "Karl Tristan Rand",
+         "tag": "",
+         "note": ""
+        },
+        {
+         "no": "5",
+         "n": "Siim Aer",
+         "tag": "",
+         "note": ""
+        },
+        {
+         "no": "28",
+         "n": "Marko Lipp",
+         "tag": "",
+         "note": ""
+        },
+        {
+         "no": "64",
+         "n": "Johann Gregor Allas",
+         "tag": "",
+         "note": ""
+        },
+        {
+         "no": "66",
+         "n": "Uku Nõmm",
+         "tag": "",
+         "note": ""
+        },
+        {
+         "no": "88",
+         "n": "Ekke Kesküla",
+         "tag": "",
+         "note": ""
+        },
+        {
+         "no": "90",
+         "n": "Joonas Sild",
+         "tag": "",
+         "note": ""
+        }
+       ]
+      },
+      {
+       "name": "Poolkaitsjad",
+       "players": [
+        {
+         "no": "8",
+         "n": "Tristan Pajo",
+         "tag": "leping",
+         "note": "leping 2028"
+        },
+        {
+         "no": "9",
+         "n": "Joosep Põder",
+         "tag": "",
+         "note": ""
+        },
+        {
+         "no": "10",
+         "n": "Sten Jakob Viidas",
+         "tag": "",
+         "note": ""
+        },
+        {
+         "no": "14",
+         "n": "Rasmus Orm",
+         "tag": "",
+         "note": ""
+        },
+        {
+         "no": "19",
+         "n": "Ako Henno Kõrre",
+         "tag": "",
+         "note": ""
+        },
+        {
+         "no": "20",
+         "n": "Henri Välja",
+         "tag": "",
+         "note": ""
+        },
+        {
+         "no": "24",
+         "n": "Mathias Villota",
+         "tag": "",
+         "note": ""
+        },
+        {
+         "no": "42",
+         "n": "Matthias Limberg",
+         "tag": "",
+         "note": ""
+        },
+        {
+         "no": "47",
+         "n": "Sander Kõlvart",
+         "tag": "",
+         "note": ""
+        },
+        {
+         "no": "86",
+         "n": "Raul Roosson",
+         "tag": "",
+         "note": ""
+        }
+       ]
+      },
+      {
+       "name": "Ründajad",
+       "players": [
+        {
+         "no": "",
+         "n": "Jaron Vicario",
+         "tag": "uus",
+         "note": "Holland · ääreründaja, Feyenoordi kasvandik"
+        },
+        {
+         "no": "7",
+         "n": "Virgo Vallik",
+         "tag": "",
+         "note": ""
+        },
+        {
+         "no": "11",
+         "n": "Kevin Kauber",
+         "tag": "",
+         "note": ""
+        },
+        {
+         "no": "22",
+         "n": "Mark Anders Lepik",
+         "tag": "laen",
+         "note": "2026 laenul Florast"
+        },
+        {
+         "no": "74",
+         "n": "Kerdo Kutsar",
+         "tag": "",
+         "note": ""
+        },
+        {
+         "no": "81",
+         "n": "Emil Dolgov",
+         "tag": "",
+         "note": ""
+        }
+       ]
+      }
+     ],
+     "out": [
+      {
+       "n": "Kevin Aloe",
+       "note": "Tartu Tammeka"
+      },
+      {
+       "n": "Markkus Seppik",
+       "note": ""
+      },
+      {
+       "n": "Sander Kapper",
+       "note": ""
+      }
+     ],
+     "coach": "Taavi Viik",
+     "note": "2026. aasta koosseis (Wikipedia, 30.11), millele on lisatud klubi ja Soccerneti teated kuni 21.12: uued mängijad, lepingupikendused ja lahkujad. Kelle lahkumisest pole teatatud, on nimekirjas. Klubi teatel tuleb veel üks välismaine kaitsja."
     }
    ]
   },

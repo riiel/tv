@@ -286,6 +286,17 @@ tr.me td{background:var(--hi);font-weight:700;color:#fff}
 .pltab td.pln small.plout{display:block;margin:2px 0 0;color:#f0883e;font-size:11.5px}
 .pltab tr.tot td{font-weight:700;border-top:1px solid var(--line)}
 .tmcard .pltab td.pln{background:var(--card2)}
+.sq-sum{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 14px;color:var(--muted);font-size:14px}.sq-sum b{color:var(--ink);font-size:17px}
+.sq-h{margin:16px 0 8px;font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}.sq-h span{opacity:.7;margin-left:4px}
+.sq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+@media (max-width:600px){.sq-grid{grid-template-columns:1fr 1fr;gap:6px}.sq-p{gap:8px;padding:8px}.sq-no{width:28px;height:28px;font-size:12.5px}.sq-nm b{font-size:13.5px}.sq-tag{margin-left:0;display:inline-block;margin-top:2px}}
+.sq-p{display:flex;gap:12px;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02)}
+.sq-p.new{border-color:rgba(63,185,80,.55);background:rgba(63,185,80,.07)}
+.sq-no{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:rgba(255,255,255,.07);color:var(--ink);font-variant-numeric:tabular-nums}
+.sq-nm{min-width:0;line-height:1.25}.sq-nm b{font-size:15px}.sq-nm small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.sq-tag{font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:999px;margin-left:7px;vertical-align:2px}
+.sq-new{background:#3fb950;color:#04140a}.sq-ext{background:rgba(88,166,255,.2);color:#79b8ff}.sq-loan{background:rgba(255,255,255,.1);color:var(--muted)}
+.sq-out{display:flex;flex-wrap:wrap;gap:8px}.sq-out span{padding:6px 12px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(248,81,73,.6)}.sq-out small{text-decoration:none;display:inline-block}
 .plbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.plbar .muted{color:var(--muted);font-size:13px;margin-left:6px}
 .plm{cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:6px 14px;font:inherit;font-weight:700;font-size:13px}
 .plm.on{background:var(--accent);border-color:var(--accent);color:#05080d}
@@ -900,6 +911,15 @@ function panelHtml(p,k){
     if(p.scen&&p.scen.length) b+=`<div class="ldg" style="margin-top:4px">Kui esimene mäng lõpeb nii</div><ul class="odds-g scen">${p.scen.map(x=>`<li><span class="dt">${esc(x.pct)}</span><span><b>${esc(x.label)}</b>${x.chance?` <span class="muted">· juhtub ${esc(x.chance)}</span>`:""}<span class="note">${esc(x.text)}</span></span></li>`).join("")}</ul>`;
     if(p.teams&&p.teams.length) b+=`<div class="odds-bars">${p.teams.map(([n,v])=>`<div class="ob${n==="Eesti"?" me":""}"><span class="n">${team(n)}</span><span class="track"><i style="width:${Math.max(v,.5)}%"></i></span><span class="v">${v<1&&v>0?"<1":Math.round(v)}%</span></div>`).join("")}</div>`;
     if(p.games&&p.games.length) b+=`<div class="ldg" style="margin-top:12px">Mis peab juhtuma</div><ul class="odds-g">${p.games.map(g=>`<li><span class="dt">${esc(g.date.slice(8)+"."+g.date.slice(5,7))}</span><span>${teamsTitle(g.title)}<span class="note">${esc(g.homeName)} võidab → Eesti ${esc(g.ifHome)} · ${esc(g.awayName)} võidab → Eesti ${esc(g.ifAway)}</span></span></li>`).join("")}</ul>`;
+  }else if(p.type==="squad"){
+    const TAG={uus:["Uus","sq-new"],pikendas:["Pikendas","sq-ext"],leping:["Leping","sq-ext"],laen:["Laen","sq-loan"]};
+    const cnt=p.groups.reduce((a,x)=>a+x.players.length,0), nNew=p.groups.reduce((a,x)=>a+x.players.filter(y=>y.tag==="uus").length,0);
+    b+=`<div class="sq-sum"><span><b>${cnt}</b> mängijat</span><span><b>${nNew}</b> uut</span><span><b>${(p.out||[]).length}</b> lahkunut</span>${p.coach?`<span>Peatreener <b>${esc(p.coach)}</b></span>`:""}</div>`;
+    for(const gr of p.groups){
+      b+=`<div class="sq-h">${esc(gr.name)} <span>${gr.players.length}</span></div><div class="sq-grid">`+gr.players.map(x=>{const t=TAG[x.tag];
+        return `<div class="sq-p${x.tag==="uus"?" new":""}"><span class="sq-no">${x.no?esc(x.no):"–"}</span><span class="sq-nm"><b>${esc(x.n)}</b>${t?`<i class="sq-tag ${t[1]}">${t[0]}</i>`:""}${x.note?`<small>${esc(x.note)}</small>`:""}</span></div>`;}).join("")+`</div>`;
+    }
+    if(p.out&&p.out.length) b+=`<div class="sq-h">Lahkunud <span>${p.out.length}</span></div><div class="sq-out">${p.out.map(x=>`<span>${esc(x.n)}${x.note?` <small>→ ${esc(x.note)}</small>`:""}</span>`).join("")}</div>`;
   }else if(p.type==="players"){
     b+=playersHtml(p);
   }else if(p.type==="leaders"){
@@ -992,7 +1012,10 @@ function groupsOf(k){
     g.push([t.summary&&t.summary.competition?String(t.summary.competition).split(" · ")[0]:"Tulemused",fix(t.panels).map(p=>panelHtml(p,k)).join("")]);
     g.push(["Uudised",newsBox(k)]);
     return g;
-  } else g.push([t.summary&&t.summary.competition?String(t.summary.competition).split(" · ")[0]:"Tabelid ja tulemused",(t.panels||[]).map(p=>panelHtml(p,k)).join("")]);
+  } else {
+    g.push([t.summary&&t.summary.competition?String(t.summary.competition).split(" · ")[0]:"Tabelid ja tulemused",(t.panels||[]).filter(p=>p.type!=="squad").map(p=>panelHtml(p,k)).join("")]);
+    for(const p of (t.panels||[]).filter(p=>p.type==="squad")) g.push([p.tab||"Koosseis",panelHtml(p,k)]);
+  }
   if(k!=="wrc") g.push(["Kava",panelHtml(teamCalendar(k),k)]);
   g.push(["Uudised",newsBox(k)]);
   return g;

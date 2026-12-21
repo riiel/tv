@@ -17,6 +17,7 @@ const ME = 'BC Pärnu';
 
 export default async function handler(req, res) {
   if (req.query.team) return teamInfo(req, res);
+  if (req.query.box) return gameBox(req, res);
   const t = tallinnToday();
   const names = ['league', 'ec', 'ekk', 'vap', 'ejk', 'wrc', 'news'];
   const settled = await Promise.allSettled([league(t), fibaEC(t), natBasket(t), vaprus(t), koondis(t), wrc(t), news()]);
@@ -162,7 +163,7 @@ async function league(t) {
     'lg-table': { columns: ['#', 'Meeskond', 'M', 'V', 'K', '%', '+/−'], rows: table },
     'lg-kml': { columns: ['#', 'Meeskond', 'M', 'V', 'K', '%'], rows: kml },
     'lg-rival': rival(played),
-    'lg-results': { items: mine.map(g => ({ date: dm(g.date), title: `${g.home} – ${g.away}`, note: g.place, score: g.score, result: g.result })) },
+    'lg-results': { items: mine.map(g => ({ date: dm(g.date), title: `${g.home} – ${g.away}`, note: g.place, score: g.score, result: g.result, gid: (String(g.gpage || '').match(/gid=(\d+)/) || [])[1] || '' })) },
   };
   if (mine.length) panels['lg-stats'] = { items: [
     [`${me.w}–${me.l}`, 'võidud–kaotused'],
@@ -219,7 +220,25 @@ const fixEnc = x => { try { return /Ã|Ä|Å/.test(x) ? decodeURIComponent(escap
 function boxOf(j) {
   const tms = j && j.tm ? [j.tm['1'], j.tm['2']] : [];
   const t = tms.find(x => x && /p\S{1,2}rnu/i.test(`${x.name} ${x.shortName || ''}`));
-  if (!t || !t.pl) return null;
+  return t && t.pl ? playersOf(t) : null;
+}
+// Ühe mängu protokoll (mõlemad meeskonnad): /api/sport?box=<basket.ee mängu gid>
+async function gameBox(req, res) {
+  const gid = String(req.query.box || '').replace(/\D/g, '');
+  try {
+    const id = gid && await gameLsid(`${BASKET}?gid=${gid}`);
+    if (!id) throw new Error('protokolli ei leitud');
+    const j = JSON.parse(await get(`${GENIUS}/data/${id}/data.json`, 8000));
+    const teams = ['1', '2'].map(k => j.tm && j.tm[k]).filter(Boolean).map(t => ({ name: fixEnc(t.name || ''), score: pNum(t.score), players: t.pl ? playersOf(t) : [] }));
+    const done = Number(j.period) >= 4 && String(j.clock || '').startsWith('00:00');
+    res.setHeader('Cache-Control', done ? 'public, s-maxage=3600, stale-while-revalidate=86400' : 'public, s-maxage=15');
+    res.status(200).json({ ok: true, teams, stats: `${GENIUS}/u/EBF/${id}/index_et_EE.html` });
+  } catch (e) {
+    res.setHeader('Cache-Control', 'public, s-maxage=60');
+    res.status(200).json({ ok: false, error: String(e.message || e) });
+  }
+}
+function playersOf(t) {
   return Object.values(t.pl).map(p => ({
     n: fixEnc([p.firstName, p.familyName].map(fixCase).filter(Boolean).join(' ') || fixCase(p.name)),
     no: String(p.shirtNumber ?? ''), ph: p.photoT || p.photoS || '',
@@ -227,6 +246,7 @@ function boxOf(j) {
     m2: pNum(p.sTwoPointersMade), a2: pNum(p.sTwoPointersAttempted), m3: pNum(p.sThreePointersMade), a3: pNum(p.sThreePointersAttempted),
     ft: pNum(p.sFreeThrowsMade), fta: pNum(p.sFreeThrowsAttempted), reb: pNum(p.sReboundsTotal), ast: pNum(p.sAssists),
     stl: pNum(p.sSteals), blk: pNum(p.sBlocks), to: pNum(p.sTurnovers), pf: pNum(p.sFoulsPersonal),
+    st: p.starter ? 1 : 0,
   })).filter(p => p.n);
 }
 async function gameLsid(gpage) {

@@ -280,6 +280,10 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute
 td{padding:8px;border-bottom:1px solid var(--line-soft)}
 th.n,td.n{text-align:right}
 tr.me td{background:var(--hi);font-weight:700;color:#fff}
+.boxbtn{display:block;margin:4px 0 0 auto;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--accent);border-radius:999px;padding:2px 10px;font:inherit;font-size:11.5px;font-weight:700;white-space:nowrap}
+.boxbtn:hover,.boxbtn:focus-visible{background:var(--hi)}
+.pltab tr.tot td{font-weight:700;border-top:1px solid var(--line)}
+.tmcard .pltab td.pln{background:var(--card2)}
 .plbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.plbar .muted{color:var(--muted);font-size:13px;margin-left:6px}
 .plm{cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:6px 14px;font:inherit;font-weight:700;font-size:13px}
 .plm.on{background:var(--accent);border-color:var(--accent);color:#05080d}
@@ -881,7 +885,7 @@ function panelHtml(p,k){
     b+=`<div class="tbl"><table><thead><tr>${p.columns.map((c,i)=>`<th class="${i>=2?"n":""}">${esc(c)}</th>`).join("")}</tr></thead><tbody>`+
       p.rows.map(r=>`<tr class="${r[1]===p.highlight?"me":""} ${p.cutAfter&&r[0]===p.cutAfter?"cut":""}"${teamAttr(p,r[1])}>${r.map((v,i)=>`<td class="${i>=2?"n":""}">${i===1?team(v):esc(v)}</td>`).join("")}</tr>`).join("")+`</tbody></table></div>`;
   }else if(p.type==="list"){
-    const li=i=>`<li${p.noOpp?"":oppAttr(i.title)}${i.up?' class="upc"':""}><span class="dt">${esc(i.date)}</span><span>${teamsTitle(i.title)}<span class="note">${esc(i.note)}</span></span><span class="sc ${i.result||""}">${esc(i.score)}</span></li>`;
+    const li=i=>`<li${p.noOpp?"":oppAttr(i.title)}${i.up?' class="upc"':""}><span class="dt">${esc(i.date)}</span><span>${teamsTitle(i.title)}<span class="note">${esc(i.note)}</span></span><span class="sc ${i.result||""}">${esc(i.score)}${i.gid?`<button class="boxbtn" data-box="${esc(i.gid)}" data-bt="${esc(i.title)}" data-bd="${esc(i.date)}" data-bs="${esc(i.score)}" title="Mängu protokoll: mängijate statistika">Mängijad</button>`:""}</span></li>`;
     if((p.width===12||p.width===8)&&p.items.length>3){const h=Math.ceil(p.items.length/2);
       b+=`<div class="cols2"><ul class="list">${p.items.slice(0,h).map(li).join("")}</ul><ul class="list">${p.items.slice(h).map(li).join("")}</ul></div>`;}
     else if(!p.items.length) b+=`<p class="note2" style="margin-top:0">${p.title==="Tulevad mängud"?"Tulevaid mänge pole veel teada.":"Mänge pole veel."}</p>`;
@@ -1142,6 +1146,30 @@ setInterval(()=>{const lv=LIVE&&LIVE.live, gap=lv?15e3:180e3; if(Date.now()-last
   // kõigi kaartide tabelid (ka need, mis pole praegu ekraanil)
   const regAll=()=>{try{for(const t of Object.values((typeof DATA!=="undefined"&&DATA&&DATA.teams)||{})) for(const p of walk(t.panels)) if(p.type==="table"&&p.rows) for(const r of p.rows) teamAttr(p,r[1]);}catch(_){}};
   new MutationObserver(()=>{regAll(); document.querySelectorAll("li[data-opp]:not(.op)").forEach(li=>{if(findTeam(li.dataset.opp)) li.classList.add("op");});}).observe(document.body,{childList:true,subtree:true});
+  // Ühe mängu protokoll (tulemuste nimekirjas nupp „Mängijad”)
+  document.addEventListener("click",e=>{
+    const b=e.target.closest("[data-box]"); if(!b) return;
+    e.preventDefault(); e.stopPropagation(); openBox(b);
+  },true);
+  async function openBox(b){
+    lastRow=b;
+    $m("tm-title").innerHTML=teamsTitle(b.dataset.bt);
+    $m("tm-sub").textContent=`${b.dataset.bd} · ${b.dataset.bs} · mängijate statistika`;
+    $m("tm-body").innerHTML='<p class="note2">Laen protokolli…</p>';
+    modal.classList.add("open"); document.documentElement.classList.add("tmopen"); setTimeout(()=>$m("tm-close").focus({preventScroll:true}),30);
+    let d=null; try{d=await (await fetch("/api/sport?box="+encodeURIComponent(b.dataset.box))).json();}catch(_){}
+    if(!d||!d.ok){$m("tm-body").innerHTML='<p class="note2">Protokolli ei saanud kätte. Proovi hiljem uuesti.</p>';return;}
+    const ini=n=>n.split(/\s+/).map(w=>w[0]).slice(0,2).join("");
+    const pc=(m,a)=>a?Math.round(m/a*100)+"%":"–";
+    const tbl=t=>{const ps=t.players.filter(p=>p.min>0).sort((a,b)=>(b.st||0)-(a.st||0)||b.pts-a.pts), dnp=t.players.filter(p=>!(p.min>0));
+      const sum=f=>ps.reduce((x,p)=>x+p[f],0);
+      const row=(p,tot)=>`<tr${tot?' class="tot"':""}><td class="pln">${tot?"":p.ph?`<img class="pav" src="${esc(p.ph)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=pav>${esc(ini(p.n))}</span>'">`:`<span class="pav">${esc(ini(p.n))}</span>`}<span><b>${esc(p.n)}</b>${p.no?`<small>#${esc(p.no)}</small>`:""}</span></td>
+        <td class="n">${tot?"":Math.round(p.min)}</td><td class="n srt">${p.pts}</td><td class="n">${p.m2}/${p.a2}<small>${pc(p.m2,p.a2)}</small></td><td class="n">${p.m3}/${p.a3}<small>${pc(p.m3,p.a3)}</small></td><td class="n">${p.ft}/${p.fta}<small>${pc(p.ft,p.fta)}</small></td><td class="n">${p.reb}</td><td class="n">${p.ast}</td><td class="n">${p.stl}</td><td class="n">${p.blk}</td><td class="n">${p.to}</td><td class="n">${p.pf}</td></tr>`;
+      const T={n:"Kokku",no:"",pts:sum("pts"),m2:sum("m2"),a2:sum("a2"),m3:sum("m3"),a3:sum("a3"),ft:sum("ft"),fta:sum("fta"),reb:sum("reb"),ast:sum("ast"),stl:sum("stl"),blk:sum("blk"),to:sum("to"),pf:sum("pf")};
+      return `<div class="tm-h">${team(regName(t.name))} <span class="muted">${t.score}</span></div><div class="tbl"><table class="pltab"><thead><tr><th>Mängija</th><th class="n">Min</th><th class="n">P</th><th class="n">2p</th><th class="n">3p</th><th class="n">VV</th><th class="n">LP</th><th class="n">RS</th><th class="n">VS</th><th class="n">BL</th><th class="n">KP</th><th class="n">Vead</th></tr></thead><tbody>${ps.map(p=>row(p)).join("")}${row(T,true)}</tbody></table></div>${dnp.length?`<p class="note2">Ei mänginud: ${dnp.map(p=>esc(p.n)).join(", ")}</p>`:""}`;};
+    const own=d.teams.findIndex(t=>/p\S{1,2}rnu/i.test(t.name)); const order=own>0?[d.teams[own],...d.teams.filter((_,i)=>i!==own)]:d.teams;
+    $m("tm-body").innerHTML=order.map(tbl).join("")+`<p class="note2"><a href="${esc(d.stats)}" target="_blank" rel="noopener">Täielik protokoll FIBA LiveStatsis ›</a></p>`;
+  }
   async function openTeam(ref,el){
     if(!ref) return;
     if(el&&el.matches("tr")) lastRow=el;

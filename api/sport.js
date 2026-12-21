@@ -268,7 +268,11 @@ async function leaguePlayers(mine) {
     if (!b) continue;
     n++;
     for (const p of b) {
-      const t = (tot[p.n] = tot[p.n] || { n: p.n, no: p.no, ph: '', gp: 0, min: 0, pts: 0, m2: 0, a2: 0, m3: 0, a3: 0, ft: 0, fta: 0, reb: 0, ast: 0, stl: 0, blk: 0, to: 0, pf: 0 });
+      // Sama mängija nimi võib protokollides olla eri kirjapildis (nt Tsirtsidze / Tsartsidze):
+      // ühendame särginumbri + eesnime järgi, nimeks jääb uusima mängu kirjapilt.
+      const id = p.no ? `${p.no}|${p.n.split(' ')[0].toLowerCase()}` : p.n;
+      const t = (tot[id] = tot[id] || { n: p.n, no: p.no, ph: '', gp: 0, min: 0, pts: 0, m2: 0, a2: 0, m3: 0, a3: 0, ft: 0, fta: 0, reb: 0, ast: 0, stl: 0, blk: 0, to: 0, pf: 0 });
+      t.n = p.n;
       if (p.ph) t.ph = p.ph;
       if (p.no) t.no = p.no;
       if (!(p.min > 0)) continue;

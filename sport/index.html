@@ -432,7 +432,7 @@ footer{padding:14px 0 24px;font-size:12px}
   </div>
   <div class="wrap">
     <h1 class="sr">Pärnu ja Eesti spordikeskus</h1>
-    <div class="next" id="next" aria-live="polite">
+    <div class="next v-tana" id="next" aria-live="polite">
       <div>
         <div class="lbl" id="nextLbl">Järgmine mäng</div>
         <div class="teams" id="nextTeams">–</div>
@@ -446,14 +446,15 @@ footer{padding:14px 0 24px;font-size:12px}
 </header>
 
 <main class="wrap" id="main">
-  <section aria-label="Meeskonnad"><div class="strip" id="cards" role="tablist"></div></section>
-  <div class="twocol">
+  <section aria-label="Meeskonnad" class="v-tana"><div class="strip" id="cards"></div></section>
+  <div class="twocol v-tana">
     <section aria-labelledby="h-cal"><h2 id="h-cal">Meie järgmised mängud</h2><div class="panel" id="upcoming"></div></section>
     <section aria-labelledby="h-fx"><h2 id="h-fx">Liigade kava</h2><div class="fixtures" id="fixtures"></div></section>
   </div>
-  <section aria-labelledby="h-news" hidden><h2 id="h-news">Uudised</h2><div class="panel newsall" id="newsAll"></div></section>
+  <section aria-labelledby="h-news" class="v-tana" hidden><h2 id="h-news">Uudised</h2><div class="panel newsall" id="newsAll"></div></section>
 
-  <section aria-labelledby="h-det" id="detail">
+  <section aria-labelledby="h-det" id="detail" class="v-team">
+    <div class="strip seg" id="seg" role="tablist"></div>
     <h2 id="h-det">Tabelid ja tulemused</h2>
     <div class="tabs" id="tabs" role="tablist"></div>
     <div id="teamDetail"></div>
@@ -472,6 +473,12 @@ footer{padding:14px 0 24px;font-size:12px}
   <div id="sources"></div>
 </div></footer>
 
+<nav class="bnav" id="bnav" aria-label="Spordilehe vaated">
+  <button type="button" data-view="tana"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span>Täna</span></button>
+  <button type="button" data-view="klubid"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg><span>Klubid</span></button>
+  <button type="button" data-view="koondised"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2 4 2 4H5"/></svg><span>Koondised</span></button>
+  <button type="button" data-view="wrc"><svg viewBox="0 0 24 24"><path d="M5 21V4h14v10H5M5 4h3.5v3.3H5zM12 4h3.5v3.3H12zM8.5 7.3H12v3.4H8.5zM15.5 7.3H19v3.4h-3.5zM5 10.7h3.5V14H5zM12 10.7h3.5V14H12z"/></svg><span>WRC</span></button>
+</nav>
 <div id="dim-layer" aria-hidden="true"></div>
 <div class="dimback" id="team-modal" role="dialog" aria-modal="true" aria-label="Klubi mängud">
   <div class="dimcard tmcard">
@@ -847,9 +854,14 @@ function cardBg(k,t){
   return `<img class="card-bg" src="${big}" data-fb="${l.u}" alt="" aria-hidden="true" onerror="if(this.dataset.fb&&this.src!==this.dataset.fb){this.src=this.dataset.fb;this.dataset.fb='';}else this.remove()">`;
 }
 function renderCards(){
-  const now=new Date();
   const keys=CARD_ORDER.filter(k=>DATA.teams[k]).concat(Object.keys(DATA.teams).filter(k=>!CARD_ORDER.includes(k)));
-  document.getElementById("cards").innerHTML=keys.map(k=>[k,DATA.teams[k]]).map(([k,t])=>{
+  document.getElementById("cards").innerHTML=cardsHtml(keys,false);
+  document.querySelectorAll("#cards .card").forEach(b=>b.addEventListener("click",()=>setView(viewOf(b.dataset.k),b.dataset.k)));
+  renderSeg(); renderNav();
+}
+function cardsHtml(keys,tabs){
+  const now=new Date();
+  return keys.filter(k=>DATA.teams[k]).map(k=>[k,DATA.teams[k]]).map(([k,t])=>{
     const s=t.summary||{};
     const n=DATA.events.filter(e=>e.team===k&&isUp(e,now)).sort((a,b)=>startOf(a)-startOf(b))[0];
     let nextV;
@@ -859,13 +871,45 @@ function renderCards(){
       const opp=sd.length===2?(OWN_T.has(regName(sd[0]))?["vs",sd[1]]:["@",sd[0]]):null;
       nextV=`<span class="mw">${when}</span> <span class="mo">${opp?`<i>${opp[0]}</i> ${team(opp[1])}`:teamsTitle(n.title)}</span>`;
     } else nextV=`<span class="mo dim">${esc(s.nextText||"Uut mängu pole veel")}</span>`;
-    return `<button class="card mini" role="tab" aria-selected="${k===sel}" data-k="${k}" style="--c:${COLORS[k]}">${cardBg(k,t)}
+    return `<button class="card mini"${tabs?` role="tab" aria-selected="${k===sel}"`:""} data-k="${k}" style="--c:${COLORS[k]}">${cardBg(k,t)}
       <div class="mh">${tIco(k)}<b>${esc(MINI[k]||SHORT[k]||t.name)}</b>${formHtml(k)}</div>
       <div class="ms">${esc(s.headline)}${s.sub?` <small>· ${esc(s.sub)}</small>`:""}</div>
       <div class="mn">${nextV}</div>
     </button>`;}).join("");
-  document.querySelectorAll(".card").forEach(b=>b.addEventListener("click",()=>{select(b.dataset.k);document.getElementById("detail").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});}));
 }
+// ── Vaated (alumine menüüriba) ──
+const VIEWS={tana:[],klubid:["bcp","vap"],koondised:["ekk","ejk"],wrc:["wrc"]};
+let view="tana", LASTSEL={};
+try{view=localStorage.getItem("sk-view")||"tana"; LASTSEL=JSON.parse(localStorage.getItem("sk-lastsel")||"{}");}catch(_){}
+{const h=location.hash.replace("#",""); if(VIEWS[h]) view=h;}
+if(!VIEWS[view]) view="tana";
+function viewOf(k){for(const v in VIEWS) if(VIEWS[v].includes(k)) return v; return "tana";}
+function setView(v,k){
+  if(!VIEWS[v]) v="tana";
+  view=v; document.body.dataset.view=v;
+  const ks=VIEWS[v].filter(x=>DATA&&DATA.teams[x]);
+  if(ks.length){ sel=(k&&ks.includes(k))?k:(ks.includes(LASTSEL[v])?LASTSEL[v]:ks[0]); LASTSEL[v]=sel; }
+  try{localStorage.setItem("sk-view",v);localStorage.setItem("sk-lastsel",JSON.stringify(LASTSEL));}catch(_){}
+  try{history.replaceState(null,"",v==="tana"?location.pathname+location.search:"#"+v);}catch(_){}
+  if(DATA){ if(ks.length){renderSeg(); select(sel);} renderNav(); }
+  window.scrollTo({top:0});
+}
+function renderSeg(){
+  const el=document.getElementById("seg"), ks=(VIEWS[view]||[]).filter(k=>DATA.teams[k]);
+  el.innerHTML=ks.length?cardsHtml(ks,ks.length>1):"";
+  el.style.gridTemplateColumns=`repeat(${Math.max(1,ks.length)},minmax(0,1fr))`;
+  el.querySelectorAll(".card").forEach(b=>b.addEventListener("click",()=>{ if(b.dataset.k!==sel){LASTSEL[view]=b.dataset.k; try{localStorage.setItem("sk-lastsel",JSON.stringify(LASTSEL))}catch(_){} select(b.dataset.k); renderSeg(); }}));
+}
+function renderNav(){
+  const now=new Date(), liveIn=v=>DATA&&DATA.events.some(e=>isLive(e,now)&&(v==="tana"||VIEWS[v].includes(e.team)));
+  document.querySelectorAll("#bnav button").forEach(b=>{
+    const on=b.dataset.view===view; if(on) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current");
+    let d=b.querySelector(".ldot"); const lv=liveIn(b.dataset.view);
+    if(lv&&!d){d=document.createElement("i");d.className="ldot";d.title="Mäng käib";b.appendChild(d);} else if(!lv&&d) d.remove();
+  });
+}
+document.getElementById("bnav").addEventListener("click",e=>{const b=e.target.closest("button[data-view]"); if(b) setView(b.dataset.view);});
+document.body.dataset.view=view;
 // Telekava: kui mäng/ralli on mõnes IPTV kanalis, näita linki "Vaata: kanal"
 let TVE=null;
 function tvLink(e){
@@ -976,9 +1020,8 @@ function select(k){
   sel=k; try{localStorage.setItem("sk-team",k)}catch(_){}
   const t=DATA.teams[k];
   document.getElementById("h-det").innerHTML=`${tIco(k)}${esc(t.name)}`;
-  document.getElementById("tabs").innerHTML=`<span class="keyhint">← → vahetab meeskonda</span><button class="tab auto" id="autoBtn" aria-pressed="${auto}">${auto?"Vahetub ise · peata":"Vaheta ise"}</button>`;
+  document.getElementById("tabs").innerHTML="";
   document.querySelectorAll(".tab[data-k]").forEach(b=>b.addEventListener("click",()=>select(b.dataset.k)));
-  document.getElementById("autoBtn").addEventListener("click",()=>setAuto(!auto));
   document.querySelectorAll(".card").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.k===k)));
   renderDetail(k);
 }
@@ -1046,7 +1089,7 @@ function renderDetail(k){
   document.querySelectorAll(".subtab").forEach(b=>b.addEventListener("click",()=>{SUB[k]=b.dataset.sub;try{localStorage.setItem("sk-sub",JSON.stringify(SUB))}catch(_){}
     renderDetail(k); const nb=document.querySelector(`.subtab[data-sub="${CSS.escape(b.dataset.sub)}"]`); if(nb) nb.focus({preventScroll:true});}));
 }
-function step(dir){const ks=Object.keys(DATA.teams);select(ks[(ks.indexOf(sel)+dir+ks.length)%ks.length]);}
+function step(dir){const ks=(VIEWS[view]||[]).filter(k=>DATA.teams[k]); if(ks.length<2) return; sel=ks[(ks.indexOf(sel)+dir+ks.length)%ks.length]; LASTSEL[view]=sel; select(sel); renderSeg();}
 function setAuto(on){
   auto=on; try{localStorage.setItem("sk-auto",on?"1":"0")}catch(_){}
   clearInterval(autoTimer); autoTimer=on?setInterval(()=>step(1),20000):null;
@@ -1076,9 +1119,9 @@ function tick(){
   if(!DATA) return; const now=new Date();
   const n=DATA.events.filter(e=>!e.score&&endOf(e)>now.getTime()).sort((a,b)=>startOf(a)-startOf(b))[0];
   const box=document.getElementById("next"),Lb=document.getElementById("nextLbl"),T=document.getElementById("nextTeams"),M=document.getElementById("nextMeta"),H=document.getElementById("nextH2H"),C=document.getElementById("countdown");
-  if(!n){box.className="next";Lb.textContent="Järgmine mäng";T.textContent="Kalender on tühi";M.textContent="";H.innerHTML="";C.innerHTML="";return;}
+  if(!n){box.className="next v-tana";Lb.textContent="Järgmine mäng";T.textContent="Kalender on tühi";M.textContent="";H.innerHTML="";C.innerHTML="";return;}
   const rel=relDay(n), live=isLive(n,now);
-  box.className="next"+(live?" live":rel==="täna"?" today":"");
+  box.className="next v-tana"+(live?" live":rel==="täna"?" today":"");
   const rally=n.team==="wrc";
   Lb.textContent=live?"Käib praegu":rel==="täna"?(rally?"Täna algab":"Täna mängib"):(rally?"Järgmine ralli":"Järgmine mäng");
   const key=n.team+n.date+n.title;
@@ -1124,6 +1167,7 @@ function renderFixtures(){
 function renderAll(){
   renderStamp(); renderFixtures(); renderNews();
   document.getElementById("nextTeams").dataset.k="";
+  if(VIEWS[view].length&&!VIEWS[view].includes(sel)) sel=VIEWS[view].find(k=>DATA.teams[k])||sel;
   renderCards(); renderUpcoming(); select(sel); tick();
   document.getElementById("srcNote").textContent=(DATA.note||"")+" Kellaajad on Eesti aja järgi.";
   document.getElementById("sources").innerHTML="Allikad: "+(DATA.sources||[]).map(([n,u])=>`<a href="${esc(u)}">${esc(n)}</a>`).join("");
@@ -1146,7 +1190,7 @@ async function load(first){
     else {if(ok) LIVE=L; renderStamp();renderCards();renderUpcoming();tick();}
   }catch(e){ if(!DATA) document.getElementById("main").insertAdjacentHTML("afterbegin",'<div class="err">Andmeid ei saanud laadida. Proovi lehte värskendada.</div>'); }
 }
-load(true).then(()=>{if(auto) setAuto(true);});
+load(true);
 setInterval(tick,30000);
 // Tavaliselt iga 3 minuti järel; kui mõni mäng käib (jooksev skoor), iga 15 sekundi järel
 let lastLoad=Date.now();
@@ -1293,6 +1337,28 @@ setInterval(()=>{const lv=LIVE&&LIVE.live, gap=lv?15e3:180e3; if(Date.now()-last
 .twocol section:has(.fixtures:empty){display:none}
 .twocol:has(.fixtures:empty){grid-template-columns:1fr}
 #detail{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px}
+#detail>#seg{grid-column:1/-1;margin:0 0 14px}
+#tabs:empty{display:none}
+/* Vaated: Täna · Klubid · Koondised · WRC (alumine menüüriba) */
+body:not([data-view="tana"]) .v-tana{display:none!important}
+body[data-view="tana"] .v-team{display:none!important}
+body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+.seg{grid-template-columns:repeat(auto-fit,minmax(0,1fr))!important;grid-auto-flow:row!important;grid-auto-columns:auto!important;overflow:visible!important}
+.seg .card.mini[aria-selected="false"]{opacity:.62}
+@media (max-width:600px){.seg{gap:8px!important}.seg .card.mini .mh .form,.seg .card.mini .mn{display:none!important}.seg .card.mini{padding:8px 10px 8px 13px}}
+.seg .card.mini[aria-selected="true"]{box-shadow:0 0 0 2px var(--c) inset,0 8px 28px rgba(0,0,0,.35)}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;gap:6px;
+  padding:8px max(12px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));
+  background:var(--card2);border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.35);backdrop-filter:blur(14px)}
+.bnav button{flex:1;max-width:210px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px 6px;border:0;border-radius:14px;
+  background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;letter-spacing:.02em;cursor:pointer;position:relative;transition:color .15s,background .15s}
+.bnav button svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+.bnav button:hover{color:var(--ink)}
+.bnav button[aria-current="page"]{color:var(--accent);background:var(--hi)}
+.bnav button[aria-current="page"] svg{fill:color-mix(in srgb,var(--accent) 22%,transparent)}
+.bnav .ldot{position:absolute;top:7px;left:calc(50% + 10px);width:9px;height:9px;border-radius:50%;background:var(--loss);box-shadow:0 0 10px var(--loss);animation:ldp 1.6s infinite}
+@keyframes ldp{50%{opacity:.35}}
+@media (min-width:900px){.bnav{gap:14px}.bnav button{flex-direction:row;justify-content:center;gap:10px;font-size:15px;padding:11px 14px}.bnav .ldot{top:9px;left:auto;right:12px}body{padding-bottom:88px}}
 #detail>#teamDetail{grid-column:1/-1}
 #detail>#tabs{margin:0 0 8px}
 @media (max-width:700px){#upcoming .tag{display:none}#upcoming .ev{grid-template-columns:72px 1fr}}

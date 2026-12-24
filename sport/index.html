@@ -848,6 +848,7 @@ const SPORTBG={
   wrc:'<path d="M14 92V8"/><path d="M14 10h72v48H14z"/><path fill="currentColor" stroke="none" d="M14 10h18v12H14zM50 10h18v12H50zM32 22h18v12H32zM68 22h18v12H68zM14 34h18v12H14zM50 34h18v12H50zM32 46h18v12H32zM68 46h18v12H68z"/>'};
 const CARD_ORDER=["bcp","ekk","vap","ejk","wrc"];
 function cardBg(k,t){
+  if(k==="wrc") return `<img class="card-bg wrclogo" src="/sport/wrc.png" alt="" aria-hidden="true" onerror="this.remove()">`;
   if(SPORTBG[k]) return `<svg class="card-bg sportbg" viewBox="0 0 100 100" aria-hidden="true">${SPORTBG[k]}</svg>`;
   const l=logoUrl(OWN[k]&&NATIONAL[k]?"Eesti":t.name)||logoUrl((OWN[k]||[])[0]||"");
   if(!l) return "";
@@ -1319,6 +1320,7 @@ setInterval(()=>{const lv=LIVE&&LIVE.live, gap=lv?15e3:180e3; if(Date.now()-last
 .card.mini .card-bg.flagwrap img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .card.mini .card-bg.flagwrap img.flagbrand{inset:auto;left:auto;right:10%;top:50%;transform:translateY(-50%);width:auto;height:62%;object-fit:contain}
 .card.mini .card-bg.flagwrap{opacity:.42}
+.card.mini .card-bg.wrclogo{right:5%;height:46%;width:auto;aspect-ratio:auto;max-width:58%;object-fit:contain;opacity:.22;filter:none}
 .card.mini .card-bg.sportbg{right:2%;height:150%;width:auto;aspect-ratio:1;opacity:.16;fill:none;stroke:var(--c);stroke-width:3;stroke-linejoin:round;color:var(--c)}
 .card.mini .mh{display:flex;align-items:center;gap:7px;font-size:15px;min-width:0}
 .card.mini .mh b{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}

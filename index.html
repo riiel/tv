@@ -826,7 +826,7 @@
 
     footer { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: clamp(10px, 0.82vw, 13px); font-weight: 500; padding: 0 0.2vw; }
     .theme-btn { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); color: var(--text); font-size: clamp(10px, 0.8vw, 12px); font-weight: 600; }
-    @media (max-width: 760px) { footer > div:last-child { flex-wrap: wrap; flex-shrink: 1 !important; justify-content: center; } }
+    @media (max-width: 760px) { footer { flex-wrap: wrap; gap: 8px; justify-content: center; } footer .ticker { flex: 1 0 100%; } footer > div:last-child { flex-wrap: wrap; flex-shrink: 1 !important; justify-content: center; } }
     .theme-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-grad); }
 
     /* --- 3D VIRMALISTE MAAKERA MODAL --- */

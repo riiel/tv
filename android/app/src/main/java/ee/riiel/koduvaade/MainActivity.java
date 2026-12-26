@@ -113,6 +113,90 @@ public class MainActivity extends Activity {
         public void tvRow(String json) {
             TvRow.publish(MainActivity.this, json);
         }
+
+        /** Äpi versioon (sama number mis GitHubi väljalaskel koduvaade-N). */
+        @JavascriptInterface
+        public int appVersion() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; }
+        }
+
+        /** Uuenda äppi: laeb uue APK alla ja avab Androidi paigaldusakna. */
+        @JavascriptInterface
+        public void updateApp(String url) {
+            handler.post(() -> startUpdate(url));
+        }
+    }
+
+    // ---------- Äpi uuendamine koduvaate lehelt ----------
+    private volatile boolean updating;
+
+    private void updJs(String state, String arg) {
+        String js = "window.koduUpdate && koduUpdate(" + org.json.JSONObject.quote(state) + "," + org.json.JSONObject.quote(arg == null ? "" : arg) + ")";
+        runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
+    }
+
+    private void startUpdate(String url) {
+        if (updating) return;
+        if (url == null || !url.startsWith("https://")) url = "https://github.com/riiel/tv/releases/latest/download/koduvaade.apk";
+        // Android 8+: Koduvaade peab saama rakendusi paigaldada (üks kord seadetes lubada)
+        if (android.os.Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            updJs("perm", "");
+            try {
+                startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName())));
+            } catch (Exception e) {
+                android.widget.Toast.makeText(this, "Luba seadetes: Rakendused → Koduvaade → Tundmatute rakenduste installimine", android.widget.Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+        updating = true;
+        final String src = url;
+        new Thread(() -> {
+            java.io.File dir = new java.io.File(getCacheDir(), "update");
+            java.io.File out = new java.io.File(dir, "koduvaade.apk");
+            try {
+                dir.mkdirs();
+                java.net.HttpURLConnection c = null;
+                String u = src;
+                for (int hop = 0; hop < 6; hop++) {   // GitHub suunab failiserverisse edasi
+                    c = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
+                    c.setInstanceFollowRedirects(false);
+                    c.setConnectTimeout(15000); c.setReadTimeout(30000);
+                    c.setRequestProperty("User-Agent", "Koduvaade");
+                    int code = c.getResponseCode();
+                    if (code >= 300 && code < 400 && c.getHeaderField("Location") != null) { u = new java.net.URL(new java.net.URL(u), c.getHeaderField("Location")).toString(); c.disconnect(); continue; }
+                    if (code != 200) throw new java.io.IOException("HTTP " + code);
+                    break;
+                }
+                long total = c.getContentLengthLong(), done = 0; int last = -1;
+                try (java.io.InputStream in = c.getInputStream(); java.io.FileOutputStream fo = new java.io.FileOutputStream(out)) {
+                    byte[] buf = new byte[64 * 1024]; int n;
+                    while ((n = in.read(buf)) > 0) {
+                        fo.write(buf, 0, n); done += n;
+                        int pct = total > 0 ? (int) (done * 100 / total) : -1;
+                        if (pct != last && pct % 5 == 0) { last = pct; updJs("progress", String.valueOf(pct)); }
+                    }
+                }
+                updJs("install", "");
+                runOnUiThread(() -> installApk(out));
+            } catch (Exception e) {
+                updJs("error", e.getMessage());
+            } finally {
+                updating = false;
+            }
+        }).start();
+    }
+
+    private void installApk(java.io.File f) {
+        try {
+            Uri u = androidx.core.content.FileProvider.getUriForFile(this, getPackageName() + ".files", f);
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW)
+                    .setDataAndType(u, "application/vnd.android.package-archive")
+                    .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception e) {
+            updJs("error", e.getMessage());
+        }
     }
 
     private static final int REQ_IPTV = 3;
@@ -178,6 +262,11 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new AppBridge(), "KoduvaadeApp");
         RadioService.onToggle = () -> handler.post(() ->
                 web.evaluateJavascript("window.koduRadio && koduRadio.state().playing && koduRadio.toggle()", null));
+
+        // APK lingile vajutamine (nt koduvaate "Uuenda äppi") → äpp laeb ja paigaldab ise
+        web.setDownloadListener((url, ua, cd, mime, len) -> {
+            if ((url != null && url.contains(".apk")) || "application/vnd.android.package-archive".equals(mime)) startUpdate(url);
+        });
 
         web.setWebChromeClient(new WebChromeClient() {
             @Override

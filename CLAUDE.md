@@ -38,6 +38,7 @@ Kõigil kolmel lehel on üleval sama lehevahetaja **Koduvaade · Sport · IPTV**
 ## Android-äpp
 - Push `main`-i, mis muudab `android/`, ehitab GitHub Actionsis APK (`.github/workflows/android.yml`) → GitHubi release „latest” → `koduvaade.apk`.
 - Kontroll: `gh run list -R riiel/tv -L 1 --workflow android.yml`.
+- Uuendamine: koduvaate jaluses nupp „Äpp v… / Uuenda äpp” (ainult Androidis). Uusim versioon = GitHubi viimane väljalase `koduvaade-N`, äpi versioon = `KoduvaadeApp.appVersion()` (sama N, `versionCode` = run_number). `KoduvaadeApp.updateApp(url)` laeb APK alla ja avab paigaldusakna (FileProvider, `REQUEST_INSTALL_PACKAGES`). Lühiaadress `tv-riiel.vercel.app/apk` (vercel.json redirect) → uusim APK.
 - Äpp näitab veebilehti (WebView); IPTV pleier on oma Java-tegevus (`IptvPlayerActivity`, Media3).
 
 ## Kontrollimine enne pushi

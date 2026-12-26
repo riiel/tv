@@ -312,6 +312,13 @@
     .on-me { font-size: 11px; font-weight: 750; padding: 1px 8px; border-radius: 999px; background: var(--cyan); color: #001018; margin-left: 6px; }
     .on-time { color: var(--muted); font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .on-empty { color: var(--muted); padding: 10px; }
+    /* --- ÄPI UUENDUS (ainult Androidis) --- */
+    .app-btn .app-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+    .app-btn.upd { border-color: #1db954; color: #fff; background: rgba(29,185,84,.18); }
+    .app-btn.upd .app-dot { background: #1db954; box-shadow: 0 0 10px #1db954; animation: pulseDot 1.4s infinite ease-in-out; }
+    .app-btn.busy .app-dot { background: var(--cyan); animation: pulseDot .8s infinite ease-in-out; }
+    .app-btn[hidden] { display: none; }
+
     /* --- HELEDUS / ÖINE TUMENDUS --- */
     #dim-layer { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 9999; transition: opacity 3s ease; }
     .globe-modal-card.dim-card { width: min(520px, 94vw); height: auto; grid-template-rows: auto auto auto; gap: 14px; }
@@ -1339,6 +1346,7 @@
           <span style="width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 10px #10b981;"></span>
           <span id="online-count">1 lehel</span>
         </button>
+        <button id="app-button" class="theme-btn app-btn" hidden title="Koduvaate Android-äpp"><span class="app-dot"></span><span id="app-text">Äpp</span></button>
         <button id="dim-button" class="theme-btn btn-ico" data-icon="sun" title="Ekraani heledus päeval ja öösel"><span>Heledus: <strong id="dim-name">100%</strong></span></button>
         <button id="theme-button" class="theme-btn">
           <span class="theme-dot"></span>
@@ -1379,6 +1387,17 @@
         <div class="wx-days sp-tr-tabs" id="sp-tr-tabs"></div>
         <div class="sp-tr-list" id="sp-tr-list"></div>
       </div>
+    </div>
+  </div>
+
+  <div class="globe-modal-backdrop" id="app-modal" role="dialog" aria-modal="true" aria-label="Äpi uuendamine">
+    <div class="globe-modal-card dim-card">
+      <div class="globe-modal-head">
+        <div class="globe-title-box"><h3 class="btn-ico" data-icon="tv">Koduvaate äpp</h3><p id="app-sub"></p></div>
+        <div class="globe-controls"><button class="globe-btn btn-ico" id="app-close" data-icon="x" style="border-color:rgba(244,63,94,0.5);color:#fda4af;">Sulge</button></div>
+      </div>
+      <div class="dim-rows" id="app-body"></div>
+      <div class="globe-modal-foot"><span id="app-foot"></span><button class="globe-btn" id="app-go">Uuenda</button></div>
     </div>
   </div>
 
@@ -1490,6 +1509,7 @@
       music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
       sunset: '<path d="M12 10V2M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M16 6l-4 4-4-4M16 18a4 4 0 0 0-8 0"/>',
       tv: '<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M8 2l4 4 4-4M10 10l4 2.5-4 2.5z"/>',
+      download: '<path d="M12 3v12M7 10l5 5 5-5M4 19h16"/>',
       trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
       alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>'
     };
@@ -1531,6 +1551,80 @@
       if (savedTheme) applyTheme(savedTheme);
     } catch(e) {}
 
+
+
+    // --- ÄPI UUENDAMINE (Android: Shield, telefon) ---
+    // Uusim versioon = GitHubi viimane väljalase "koduvaade-N"; äpi versioon = KoduvaadeApp.appVersion() (sama N).
+    // Uus äpp laeb APK ise alla ja avab Androidi paigaldusakna; vanem äpp seda ei oska → näitame aadressi.
+    const APK_URL = 'https://github.com/riiel/tv/releases/latest/download/koduvaade.apk';
+    const inApp = !!window.KoduvaadeApp;
+    const canSelfUpdate = inApp && typeof KoduvaadeApp.updateApp === 'function';
+    const appVer = inApp && typeof KoduvaadeApp.appVersion === 'function' ? Number(KoduvaadeApp.appVersion()) || 0 : 0;
+    let latestVer = 0, latestDate = '';
+    async function checkAppUpdate(force) {
+      if (!inApp && !/Android/i.test(navigator.userAgent)) return;   // arvutis pole vaja
+      $('app-button').hidden = false;
+      let cached = null;
+      try { cached = JSON.parse(localStorage.getItem('koduvaade_rel') || 'null'); } catch (e) {}
+      if (!force && cached && Date.now() - cached.t < 3 * 3600 * 1000) { latestVer = cached.v; latestDate = cached.d; }
+      else {
+        try {
+          const r = await fetch('https://api.github.com/repos/riiel/tv/releases/latest', { cache: 'no-store' });
+          const j = await r.json();
+          latestVer = Number(String(j.tag_name || '').replace(/\D+/g, '')) || 0;
+          latestDate = j.published_at || '';
+          try { localStorage.setItem('koduvaade_rel', JSON.stringify({ t: Date.now(), v: latestVer, d: latestDate })); } catch (e) {}
+        } catch (e) {}
+      }
+      renderAppBtn();
+    }
+    function renderAppBtn(text, mode) {
+      const b = $('app-button');
+      const upd = !inApp || !appVer || latestVer > appVer;
+      b.classList.toggle('upd', !mode && upd);
+      if (!text && !mode) try { updateAlerts(); } catch (e) {}
+      b.classList.toggle('busy', mode === 'busy');
+      $('app-text').textContent = text || (!inApp ? 'Laadi äpp' : !appVer ? 'Uuenda äpp' : latestVer > appVer ? `Uuenda äpp → v${latestVer}` : `Äpp v${appVer} ✓`);
+    }
+    window.koduUpdate = (state, arg) => {
+      if (state === 'progress') renderAppBtn(`Laen äppi… ${arg >= 0 ? arg + '%' : ''}`, 'busy');
+      else if (state === 'install') { renderAppBtn('Paigalda avanenud aknas', 'busy'); closeAppModal(); }
+      else if (state === 'perm') { renderAppBtn('Luba paigaldamine, siis uuesti', 'busy'); }
+      else if (state === 'error') { renderAppBtn('Uuendus ebaõnnestus', ''); setTimeout(() => renderAppBtn(), 6000); try { KoduvaadeApp.toast('Uuendus ebaõnnestus: ' + arg); } catch (e) {} }
+    };
+    function openAppModal() {
+      const d = latestDate ? new Date(latestDate).toLocaleDateString('et-EE', { day: 'numeric', month: 'long' }) : '';
+      $('app-sub').textContent = inApp ? (appVer ? `Sul on versioon ${appVer}` : 'Sul on vanem versioon') + (latestVer ? ` · uusim ${latestVer}${d ? ' (' + d + ')' : ''}` : '') : 'Androidi äpp teleri ja telefoni jaoks';
+      let body = '';
+      if (canSelfUpdate) {
+        body = latestVer > appVer
+          ? `<div>Vajuta <b>Uuenda</b>: äpp laeb uue versiooni alla ja avab Androidi paigaldusakna. Seal vali <b>Installi</b> / <b>Uuenda</b>. Seaded jäävad alles.</div>
+             <div style="color:var(--muted);font-size:.9em">Esimesel korral küsib Android luba, et Koduvaade tohiks rakendusi paigaldada. Luba see ja vajuta siis uuesti Uuenda.</div>`
+          : `<div>Sul on uusim versioon. Kui tahad, saad selle uuesti paigaldada.</div>`;
+        $('app-go').textContent = latestVer > appVer ? 'Uuenda' : 'Paigalda uuesti';
+        $('app-go').hidden = false;
+      } else {
+        body = `<div>${inApp ? 'See äpi versioon ei oska end veel ise uuendada. Paigalda uus versioon <b>üks kord</b> nagu varem, edaspidi saad uuendada siit ühe nupuga.' : 'Laadi äpp alla ja paigalda.'}</div>
+          <div>Aadress (nt Shieldi <b>Downloader</b> äppi):<br><code style="font-size:1.25em;color:#86efac;user-select:all">tv-riiel.vercel.app/apk</code></div>`;
+        $('app-go').textContent = 'Laadi alla';
+        $('app-go').hidden = inApp;   // vana äpp ei oska allalaadimist
+      }
+      $('app-body').innerHTML = `<div style="color:var(--muted);font-weight:650">${$('app-sub').textContent}</div>` + body;
+      $('app-foot').textContent = '';
+      $('app-modal').classList.add('open');
+      setTimeout(() => ($('app-go').hidden ? $('app-close') : $('app-go')).focus({ preventScroll: true }), 40);
+    }
+    function closeAppModal() { $('app-modal').classList.remove('open'); if (document.documentElement.classList.contains('kbd-nav')) $('app-button').focus({ preventScroll: true }); }
+    $('app-button').addEventListener('click', () => { checkAppUpdate(true).then(openAppModal); });
+    $('app-close').addEventListener('click', closeAppModal);
+    $('app-modal').addEventListener('click', e => { if (e.target === $('app-modal')) closeAppModal(); });
+    $('app-go').addEventListener('click', () => {
+      if (canSelfUpdate) { KoduvaadeApp.updateApp(APK_URL); renderAppBtn('Laen äppi…', 'busy'); $('app-foot').textContent = 'Laen alla…'; }
+      else location.href = APK_URL;
+    });
+    document.addEventListener('keydown', e => { if ($('app-modal').classList.contains('open') && (e.key === 'Escape' || e.key === 'Backspace')) { e.preventDefault(); closeAppModal(); } });
+    checkAppUpdate(false);
+    setInterval(() => checkAppUpdate(false), 3 * 3600 * 1000);
 
     // --- NIMEPÄEVAD JA PÜHAD (kella all) ---
     const NAMEDAYS = {"0101":"Algo, Alo, Esmo","0102":"Algi, Esme, Esmi","0103":"Gerhard, Gert, Keerdo","0104":"Ruth, Rutt","0105":"Lea, Leana, Liia","0106":"Aabel, Aabi, Aabo","0107":"Kanut, Nuut, Susi","0108":"Gunnar, Kunnar, Kunder","0109":"Veli, Veljo, Vello","0110":"Talva, Talve, Talvi","0111":"Osvald, Ove","0112":"Antonia, Ande, Tooni","0113":"Hillar, Hillo, Illar","0114":"Feliks, Õnneleid","0115":"Salve, Salvi, Solmi","0116":"Ilmar, Ilmo, Illimar","0117":"Anton, Tõnis, Tõnu","0118":"Laura, Lauli","0119":"Hendrik, Henrik, Heino","0120":"Hendrika, Henna, Henni","0121":"Agnes, Agne, Aune","0122":"Luule, Luuli","0123":"Rene, Reeno, Räni","0124":"Naima, Naimi","0125":"Paul, Paavel, Paavo","0126":"Ulve, Ulvi","0127":"Vilja, Vilje","0128":"Kaarel, Karel, Karl","0129":"Valter, Valmo","0130":"Irja, Irje, Jürja","0131":"Meelis, Meelit, Meelik","0201":"Birgit, Piret, Pirje","0202":"Säde, Leegi","0203":"Hubert, Hugo, Huko","0204":"Armiida, Arma, Armi","0205":"Agaate, Aet, Ita","0206":"Dorotea, Doris, Thea","0207":"Richard, Riho, Riko","0208":"Taalo, Tali, Talvo","0209":"Mehis, Mehto","0210":"Ella, Elle, Ellen","0211":"Teri, Terje","0212":"Alma, Elma, Elmi","0213":"Eke, Ike, Iko","0214":"Valentin, Vallo, Valjo","0215":"Tiina, Neidi","0216":"Miranda, Alda, Valda","0217":"Väino, Väinu, Salmo","0218":"Karmen, Karita, Rita","0219":"Ülle, Ülla, Ülvi","0220":"Meinhard, Ardi, Hardo","0221":"Aavo, Auvo, Avo","0222":"Heli, Helin, Helina","0223":"Leho, Lehto, Lehar","0224":"Madis, Mati, Mait","0225":"Tuule, Tuuli, Tormi","0226":"Ingmar, Ingvar, Ingo","0227":"Helbe, Helve, Helvi","0228":"Vilmar, Vilmer, Vilmo","0301":"Albo, Albin, Armin","0302":"Virve, Virvi, Virge","0303":"Egle, Haili, Helliki","0304":"Elmar, Elmo, Almar","0305":"Laila, Leila, Leili","0306":"Tarmo, Tarmu","0307":"Rudolf, Ralf, Raul","0308":"Viilup, Vilbo, Lepo","0309":"Edvin, Heido, Heivo","0310":"Helda, Helde, Heldi","0311":"Ain, Ainar, Aigar","0312":"Rego, Reio","0313":"Ernst, Erni, Erno","0314":"Matilde, Milda, Tilde","0315":"Valev, Valvo, Valvik","0316":"Herbert, Herbi, Heero","0317":"Gertrud, Gerda, Kertu","0318":"Eduard, Edi, Eedu","0319":"Joosep, Joosu","0320":"Malviine, Malvi, Malve","0321":"Pent, Pendo, Küllo","0322":"Viktor, Viktoria","0323":"Aksel, Ailo","0324":"Albina, Albi, Albe","0325":"Maria, Maarja, Mari","0326":"Immo, Imand, Imant","0327":"Leida, Leidi, Leia","0328":"Armas, Armo, Kallis","0329":"Joonas, Joakim, Kimmo","0330":"Pille, Sibülle","0331":"Irma, Irmi, Hermi","0401":"Harald, Harri, Harro","0402":"Ene, Enel, Eneli","0403":"Uku, Uko","0404":"Ambrus, Arbo, Arp","0405":"Irene, Reena, Renate","0406":"Villem, Villi, Villu","0407":"Allan, Allo","0408":"Julia, Juuli, Liana","0409":"Kaire, Kairi, Iiris","0410":"Indrek, Hindrek, Imre","0411":"Hurme, Hurmi, Urmi","0412":"Julius, Ulrik, Udo","0413":"Tarvo, Tarvi","0414":"Lehe, Lehte, Lehti","0415":"Verner, Uljas, Uljo","0416":"Olivia, Olvi, Olve","0417":"Ege, Eike, Hiie","0418":"Valdemar, Valdo, Valdur","0419":"Aleksandra, Andra, Sandra","0420":"Urve, Urvi, Orvi","0421":"Aimar, Aimer, Aimo","0422":"Meeri, Merje, Merike","0423":"Jüri, Georg, Jürgen","0424":"Vanda, Vaida, Iida","0425":"Markus, Margus, Marko","0426":"Tereese, Teesi, Reesi","0427":"Haldi, Haldja, Halja","0428":"Lagle, Luige","0429":"Kalmer, Kalmo","0430":"Mirjam, Mirje, Miia","0501":"Volber, Valba, Valli","0502":"Mai, Maia, Maie","0503":"Endel, Endo","0504":"Rosalie, Roosi, Saale","0505":"Loit, Loomet","0506":"Aasa, Aase, Asse","0507":"Helme, Helmi, Helma","0508":"Timmo, Timmu, Timo","0509":"Otto, Ott, Kahru","0510":"Aino, Aina, Aini","0511":"Liivar, Liivo, Leevo","0512":"Vootele, Tapper, Rünno","0513":"Oie, Oile, Oili","0514":"Edith, Eedit, Eede","0515":"Sofia, Viia, Viiu","0516":"Ester, Esta, Esti","0517":"Taimo, Taimar, Taivo","0518":"Eerik, Erik, Erki","0519":"Emilie, Emma, Milla","0520":"Lilian, Liili, Lilli","0521":"Konstantin, Tiino, Kindel","0522":"Oliver, Leivo","0523":"Lydia, Liidia, Ly","0524":"Alar, Alari, Allar","0525":"Urban, Urbo, Urve","0526":"Vilma, Valmi, Miina","0527":"Kalvi, Klaudia","0528":"Roman, Roomet, Roomo","0529":"Laido, Leido, Luulik","0530":"Argo, Arro","0531":"Helga, Helgi, Olga","0601":"Sirle, Sirli, Sireli","0602":"Vivian, Viive, Viivi","0603":"Kanni, Viola, Jolanta","0604":"Toivo, Toivu","0605":"Viljar, Viljo, Vilju","0606":"Piibe, Pärle","0607":"Robert, Robi","0608":"Enda, Endla, Enna","0609":"Hellar, Helari, Elar","0610":"Amalie, Maili, Mailis","0611":"Imbi, Imme","0612":"Eskel, Esko","0613":"Monika, Moonika, Mooni","0614":"Leina, Leine, Leini","0615":"Viit, Guido, Kuido","0616":"Päive, Päivi, Heelia","0617":"Eugen, Kenno","0618":"Aurelia, Reili, Reelika","0619":"Sigrid, Siiri, Siivi","0620":"Karola, Karolin, Kaari","0621":"Aht, Ahto","0622":"Paula, Liina, Liine","0623":"Kalev, Malev, Malvo","0624":"Jaan, Juhan, Hannes","0625":"Linda, Lenna, Inna","0626":"Manivald, Vaino, Vane","0627":"Elviira, Elvi, Elfi","0628":"Leo, Leopold","0629":"Peeter, Peet, Peep","0630":"Päivo, Päivu, Helend","0701":"Eha, Ehala, Hämarik","0702":"Milvi, Milve","0703":"Arvo, Aulik","0704":"Virgo, Virmo, Virvo","0705":"Kaja, Kajar","0706":"Sulev, Sulo","0707":"Koidu, Koidula","0708":"Eleonoora, Loore, Nora","0709":"Aive, Aivi","0710":"Saima, Saime, Saimi","0711":"Asko, Askur","0712":"Hermann, Herman, Hermo","0713":"Margit, Maret, Reet","0714":"Joel, Joosua","0715":"Ragne, Raina, Raini","0716":"Rein, Reino, Ronald","0717":"Meeme, Meemo","0718":"Eerika, Erika","0719":"Saara, Saare, Salli","0720":"Elias, Liias, Erland","0721":"Tambet, Tulev","0722":"Magdaleena, Malle, Leena","0723":"Senta, Saida, Siina","0724":"Kristiina, Krista, Kersti","0725":"Jakob, Jaagup, Jaak","0726":"Anna, Anne, Anu","0727":"Marta, Marve, Marvi","0728":"Maasika, Vaarika","0729":"Olev, Olav, Olavi","0730":"Kerman, Kermo","0731":"Ave, Meevi","0801":"Maire, Mairi, Maris","0802":"Helger, Helgo, Holger","0803":"Kalju, Kaljo","0804":"Veera, Veronika","0805":"Salme, Salmi","0806":"Laine, Laini, Laivi","0807":"Vaido, Vaiko, Hiljar","0808":"Silvia, Silvi, Silva","0809":"Deboora, Imma, Mesike","0810":"Lauri, Laur, Laurits","0811":"Susanna, Sanna, Sanne","0812":"Klaara, Klaarika","0813":"Teet, Teedo, Teedu","0814":"Gisela, Svea","0815":"Johanna, Hanna, Jaana","0816":"Aurel, Kuldar, Kullo","0817":"Saamuel, Saamo, Saamu","0818":"Helena, Helen, Helle","0819":"Magnus, Mauno, Mango","0820":"Bernhard, Pearu, Pärn","0821":"Sven, Sveno","0822":"Ivo, Ivar, Ivari","0823":"Signe, Singe","0824":"Pärtel, Pärt, Albert","0825":"Tauno, Tunne","0826":"Ilmatar, Ilme, Hilma","0827":"Maimu, Maime, Maimo","0828":"Gustav, Kustas, Kusti","0829":"Õnne, Õnnela","0830":"Emil, Mello, Miljo","0831":"Arved, Arvid, Arvi","0901":"Ülo, Ülari, Üllar","0902":"Maive, Maivi, Taivi","0903":"Solveig, Veegi","0904":"Priidika, Priida, Priide","0905":"Priit, Priidu, Reedik","0906":"Angela, Angelika, Aiki","0907":"Regiina, Reina","0908":"Mariann, Marianna, Marianne","0909":"Taima, Taimi, Taidi","0910":"Lembe, Lembi, Lemmi","0911":"Aleksander, Sander, Sass","0912":"Melanie, Meeli, Mella","0913":"Ervin, Ervi, Ervo","0914":"Raimond, Raimo, Reimo","0915":"Kulmo, Kulno, Kuulo","0916":"Alice, Aile, Aili","0917":"Hilda, Hille, Ille","0918":"Tiit, Tiido, Tiidu","0919":"Erna, Marna","0920":"Kaupo, Kaubi","0921":"Lembit, Lembitu, Lemmo","0922":"Maurits, Mauri, Marvo","0923":"Tekla, Diana, Dolores","0924":"Alvar, Alver, Alvo","0925":"Ago, Agu, Koit","0926":"Valve, Valvi, Vilve","0927":"Elo, Loone, Orne","0928":"Lennart, Linnar, Lenno","0929":"Mihkel, Mikk, Miko","0930":"Kaur, Kauri, Tauri","1001":"Rainer, Rain, Ragnar","1002":"Leelo, Leela, Leeli","1003":"Evald, Eevo, Evert","1004":"Rando, Ranno, Randel","1005":"Ingrid, Inga, Inge","1006":"Bruno, Edmund","1007":"Ats, Atso, Hasso","1008":"Hilja, Hilje, Hilju","1009":"Riin, Riina, Mariina","1010":"Karmo, Varmo, Voso","1011":"Heldur, Haldur, Aldo","1012":"Aare, Aaro, Are","1013":"Ebba, Ebe, Epp","1014":"Kai, Kaidi, Kaisa","1015":"Hedvig, Heidi, Eda","1016":"Sirje, Sirja, Siret","1017":"Vesta, Veste","1018":"Luukas, Ludvig, Lui","1019":"Tähte, Tähti, Stella","1020":"Kaspar, Kasper, Jasper","1021":"Ursula, Ulla, Ulrika","1022":"Jaanus, Hannus, Hanno","1023":"Liivia, Liivi, Leevi","1024":"Rasmus, Ermo, Asmo","1025":"Raivo, Riivo, Viivo","1026":"Amanda, Manda, Aime","1027":"Eila, Eili, Heili","1028":"Siim, Siimon, Siimu","1029":"Alfred, Alf, Fred","1030":"Urmas, Urmo, Urmet","1031":"Artur, Ardo, Arto","1101":"Tiia, Tiiu","1102":"Hinge, Hingi","1103":"Kaido, Kaimo, Kaimar","1104":"Herta, Erla, Erle","1105":"Vahur, Vaho, Vahto","1106":"Adolf, Ado, Aadu","1107":"Kiira, Kiiri, Kirke","1108":"Nele, Nelli, Nella","1109":"Teo, Teodor, Tuudur","1110":"Martin, Mart, Märt","1111":"Alev, Elev, Elvo","1112":"Konrad, Kuno, Kuuno","1113":"Kristjan, Kristo, Risto","1114":"Alviine, Alvi, Alve","1115":"Vaike, Vaige, Vaiki","1116":"Arnold, Arno, Aarne","1117":"Einar, Egon, Egil","1118":"Ilo, Ilu","1119":"Eliisabet, Liisa, Elsa","1120":"Helmut, Helmer, Helmo","1121":"Pilvi, Pilve","1122":"Cecilia, Silja, Sille","1123":"Kleemet, Leemet, Leemo","1124":"Ustav, Ustus","1125":"Katariina, Katrin, Kadi","1126":"Dagmar, Tamaara, Maare","1127":"Asta, Astra, Astrid","1128":"Laima, Raima, Niina","1129":"Edgar, Egert","1130":"Andres, Andrus, Andre","1201":"Oskar, Osmar, Oss","1202":"Aira, Aire, Airi","1203":"Leiger, Leino","1204":"Barbara, Barba, Varje","1205":"Selma, Selme","1206":"Nikolai, Nigul, Klaus","1207":"Sabiine, Piine","1208":"Külli, Küllike, Külvi","1209":"Raido, Raigo, Rait","1210":"Juudit, Juta","1211":"Taaniel, Tanel, Tanno","1212":"Aivar, Aivo, Aiver","1213":"Lucia, Luise, Ele","1214":"Eho, Hengo, Hingo","1215":"Kalli, Kelli, Killu","1216":"Adeele, Teele, Aliide","1217":"Rahel, Raili","1218":"Neeme, Neemo","1219":"Maarius, Mario, Mairo","1220":"Pärja, Pärje","1221":"Toomas, Toom, Tom","1222":"Vambola, Vambo","1223":"Eugenia, Senna, Senni","1224":"Aadam, Eeva, Eve","1225":"Natalie, Neida, Taali","1226":"Tehvan, Tahvo, Sten","1227":"Sulve, Sulvi, Sula","1228":"Piia, Piiu","1229":"Merle, Merli, Merili","1230":"Taavet, Taavi, Taavo","1231":"Silvester, Silver, Silvo"};
@@ -3509,15 +3603,23 @@
       $('alert-count').textContent = alertList.length > 1 ? `${alertIndex + 1}/${alertList.length}` : '';
       // Spordihoiatusele saab vajutada (ka puldiga): avab spordilehe
       const pill = $('alert-pill');
-      pill.classList.toggle('clickable', a.action === 'sport' || a.action === 'tv');
-      if (a.action === 'sport' || a.action === 'tv') { pill.setAttribute('role', 'button'); pill.tabIndex = 0; }
+      pill.classList.toggle('clickable', a.action === 'sport' || a.action === 'tv' || a.action === 'app');
+      if (a.action === 'sport' || a.action === 'tv' || a.action === 'app') { pill.setAttribute('role', 'button'); pill.tabIndex = 0; }
       else { pill.removeAttribute('role'); pill.removeAttribute('tabindex'); }
     }
     $('alert-pill').addEventListener('click', () => {
       const a = alertList[alertIndex % Math.max(1, alertList.length)];
       if (a && a.action === 'tv' && a.tv && window.TVMatch) { location.href = TVMatch.link(a.tv); return; }
       if (a && a.action === 'sport' && typeof showSport === 'function') showSport(true);
+      if (a && a.action === 'app') openAppModal();
     });
+    // Äpis: uus versioon saadaval → teade ülal ribal (vajutades avaneb uuendamise aken)
+    function appAlerts() {
+      try {
+        if (canSelfUpdate && latestVer > appVer) return [{ prio: 30, color: '#1db954', icon: 'download', action: 'app', text: `Koduvaate äpi uuendus saadaval (v${latestVer}) • vajuta, et uuendada` }];
+      } catch (e) {}
+      return [];
+    }
 
     // --- MÄNGUPÄEVA MEELDETULETUS (andmed spordilehelt) ---
     let sportEvents = [];
@@ -3609,7 +3711,7 @@
     }
 
     function updateAlerts() {
-      alertList = [...sportAlerts(), ...auroraAlerts(), ...weatherAlerts, ...electricityAlerts(), ...tvAlerts()].sort((a, b) => b.prio - a.prio);
+      alertList = [...sportAlerts(), ...auroraAlerts(), ...weatherAlerts, ...electricityAlerts(), ...tvAlerts(), ...appAlerts()].sort((a, b) => b.prio - a.prio);
       showAlert();
     }
 

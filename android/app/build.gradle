@@ -51,4 +51,6 @@ dependencies {
     implementation 'androidx.annotation:annotation-experimental:1.4.1'
     // Android TV avalehe rida
     implementation 'androidx.tvprovider:tvprovider:1.0.0'
+    // Äpi uuendamine: FileProvider (APK fail paigaldusaknale)
+    implementation 'androidx.core:core:1.13.1'
 }

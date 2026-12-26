@@ -826,6 +826,7 @@
 
     footer { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: clamp(10px, 0.82vw, 13px); font-weight: 500; padding: 0 0.2vw; }
     .theme-btn { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); color: var(--text); font-size: clamp(10px, 0.8vw, 12px); font-weight: 600; }
+    @media (max-width: 760px) { footer > div:last-child { flex-wrap: wrap; flex-shrink: 1 !important; justify-content: center; } }
     .theme-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-grad); }
 
     /* --- 3D VIRMALISTE MAAKERA MODAL --- */
@@ -1345,6 +1346,7 @@
     <footer>
       <div id="ticker" class="ticker" aria-label="Turuinfo"><div id="ticker-track" class="ticker-track"><span class="tk"><span class="tk-name">Laen turuinfot…</span></span></div></div>
       <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;white-space:nowrap;">
+        <a href="/kaart/" class="theme-btn btn-ico" data-icon="pin" title="Uue avalehe proov: Eesti kaart" style="text-decoration:none"><span>Kaart <strong>(proov)</strong></span></a>
         <button id="online-button" class="theme-btn" title="Kes hetkel lehel on">
           <span style="width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 10px #10b981;"></span>
           <span id="online-count">1 lehel</span>

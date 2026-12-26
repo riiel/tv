@@ -16,6 +16,7 @@ Seda faili loeb Claude igas vestluses, mis selle hoidlaga töötab. Siin on reeg
 | Leht | Aadress | Fail(id) |
 |---|---|---|
 | Koduvaade (avaleht) | `/` | `index.html` |
+| Kaardivaade (uue avalehe PROOV, 26.12) | `/kaart` | `kaart/index.html` (iseseisev leht: Eesti kaart, kihid ilm/tuul/rand/virmalised/homme, elekter, raadio, sport; link koduvaate jaluses „Kaart (proov)”) |
 | Spordileht | `/sport` | `sport/index.html`, `sport/data.json` |
 | IPTV | `/iptv` | `iptv/index.html` (üks suur leht), logod `iptv/logos/` |
 | Android-äpp „Koduvaade” (Shield + telefon) | – | `android/` |

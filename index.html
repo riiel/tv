@@ -259,7 +259,9 @@
     .wx-click:hover { background: rgba(255,255,255,0.04); }
     .forecast-day.wx-click { padding-top: 4px; padding-bottom: 4px; }
     .kbd-nav .wx-click:focus { outline: 3px solid var(--cyan); outline-offset: 2px; }
-    .wx-hint { color: var(--muted); font-size: clamp(9px, 0.7vw, 11px); font-weight: 650; text-align: right; margin-top: 4px; opacity: .8; }
+    .wx-hint { color: var(--muted); font-size: clamp(9px, 0.7vw, 11px); font-weight: 650; margin-left: auto; opacity: .8; }
+    /* Alumine rida: kuu info vasakul (mahub alati täies pikkuses), vihje paremal */
+    .wx-foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin-top: 4px; }
     .globe-modal-card.wx-card { width: min(1240px, 96vw); height: min(720px, 92vh); }
     .wx-days { display: flex; gap: 8px; margin: 12px 0 10px; overflow-x: auto; scrollbar-width: none; }
     .wx-days::-webkit-scrollbar { display: none; }
@@ -429,7 +431,7 @@
     }
     /* Kuu ilmakaardi taustal (nagu raadio lained): suur, poolläbipaistev, sisu jääb peale */
     .moon-bg { position: absolute; right: 1%; top: 50%; transform: translateY(-54%); width: 40%; aspect-ratio: 1; z-index: 1; opacity: 0.15; pointer-events: none; }
-    .moon-label { font-size: clamp(10px, 0.8vw, 13px); font-weight: 600; color: var(--muted); white-space: nowrap; margin-left: auto; margin-right: 0.6vw; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .moon-label { font-size: clamp(10px, 0.8vw, 13px); font-weight: 600; color: var(--muted); white-space: nowrap; }
     .weather-card .card-head .label { white-space: nowrap; flex-shrink: 0; }
     .moon-label b { color: #e2e8f0; font-weight: 700; }
     .weather-main-temp { display: flex; align-items: center; gap: 0.8vw; padding-right: 0.6vw; }
@@ -1007,7 +1009,6 @@
       /* Kaartide päised murduvad, mitte ei lõika teksti */
       .card-head { flex-wrap: wrap; row-gap: 8px; }
       .weather-card .card-head .label { white-space: normal; flex-shrink: 1; }
-      .moon-label { order: 3; flex: 1 0 100%; margin: 0; white-space: normal; }
       .loc-controls { margin-left: auto; }
       .place-select { max-width: 40vw; }
 
@@ -1084,7 +1085,6 @@
         <canvas id="moon-canvas" class="moon-bg" aria-hidden="true"></canvas>
         <div class="card-head">
           <span class="label">Ilm & Prognoos • <span id="location" class="location-badge">Tuvastan asukohta…</span></span>
-          <span class="moon-label" id="moon-label"></span>
           <div class="loc-controls">
             <select id="place-select" class="pill-btn place-select" aria-label="Vali asukoht"></select>
             <button id="location-button" class="pill-btn btn-ico" data-icon="pin">Uuenda</button>
@@ -1127,7 +1127,10 @@
         </div>
 
         <div id="forecast" class="forecast" aria-label="Viie päeva ilmaennustus"></div>
-        <div class="wx-hint">Vajuta päevale või kraadidele → ilm tund-tunnilt</div>
+        <div class="wx-foot">
+          <span class="moon-label" id="moon-label"></span>
+          <span class="wx-hint">Vajuta päevale või kraadidele → ilm tund-tunnilt</span>
+        </div>
       </section>
 
       <!-- 3. VIRMALISED & RANNAINFO + 3D KAART (ALL VASAKUL) -->

@@ -1064,6 +1064,10 @@ const LAYOUT={bcp:[
 ]};
 const MERGE_UP={ekk:"ekk-results",ejk:"ejk-results"};
 function flatPanels(t){const m={};const go=ps=>{for(const p of ps||[]){if(p.type==="stack")go(p.panels);else if(p.key)m[p.key]=p;}};go(t.panels);return m;}
+// Hooaja numbrid kõige üles ühte ritta üle kogu laiuse (nagu BC Pärnul)
+const STATS_UP={vap:"vap-stats",ejk:"ejk-stats"};
+function statsUp(ps,k){let st=null;const go=a=>(a||[]).map(p=>p.type==="stack"?Object.assign({},p,{panels:go(p.panels)}):p).filter(p=>p.key===STATS_UP[k]?(st=p,false):p.type!=="stack"||p.panels.length);
+  const rest=STATS_UP[k]?go(ps):ps||[];return st?[Object.assign({},st,{width:12})].concat(rest):rest;}
 function groupsOf(k){
   const t=DATA.teams[k], g=[];
   if(LAYOUT[k]){
@@ -1080,11 +1084,11 @@ function groupsOf(k){
     const up=upcoming(new Date()).filter(e=>e.team===k).map(e=>{const [y,m,d]=e.date.split("-").map(Number);
       return {up:true,date:`${WD[wdOf(e)]} ${d}.${String(m).padStart(2,"0")}`,title:e.title,note:[e.comp,e.place,e.tv?"Ülekanne: "+e.tv:""].filter(Boolean).join(" · "),score:e.time||"",result:""};});
     const fix=ps=>(ps||[]).map(p=>p.type==="stack"?Object.assign({},p,{panels:fix(p.panels)}):p.key===MERGE_UP[k]?Object.assign({},p,{title:up.length?"Tulevad mängud ja tulemused":p.title,items:up.concat((p.items||[]).slice().reverse())}):p);
-    g.push([t.summary&&t.summary.competition?String(t.summary.competition).split(" · ")[0]:"Tulemused",fix(t.panels).map(p=>panelHtml(p,k)).join("")]);
+    g.push([t.summary&&t.summary.competition?String(t.summary.competition).split(" · ")[0]:"Tulemused",statsUp(fix(t.panels),k).map(p=>panelHtml(p,k)).join("")]);
     g.push(["Uudised",newsBox(k)]);
     return g;
   } else {
-    g.push([t.summary&&t.summary.competition?String(t.summary.competition).split(" · ")[0]:"Tabelid ja tulemused",(t.panels||[]).filter(p=>p.type!=="squad").map(p=>panelHtml(p,k)).join("")]);
+    g.push([t.summary&&t.summary.competition?String(t.summary.competition).split(" · ")[0]:"Tabelid ja tulemused",statsUp(t.panels,k).filter(p=>p.type!=="squad").map(p=>panelHtml(p,k)).join("")]);
     for(const p of (t.panels||[]).filter(p=>p.type==="squad")) g.push([p.tab||"Koosseis",panelHtml(p,k)]);
   }
   if(k!=="wrc") g.push(["Kava",panelHtml(teamCalendar(k),k)]);

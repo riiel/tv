@@ -98,3 +98,5 @@ html.uus{--card:rgba(0,0,0,.22);--card2:rgba(0,0,0,.22);--ink:#fff;--muted:rgba(
 /* Telefon: tabelid mahuvad ekraanile ilma külgsuunas kerimata */
 .uus.tel #kerija{padding-left:12px;padding-right:12px}.uus.tel .box{padding:12px 11px}.uus.tel table:not(.pltab){font-size:13px}.uus.tel table:not(.pltab) td{padding:7px 3px}.uus.tel table:not(.pltab) th{padding:4px 3px;font-size:12px}.uus.tel table:not(.pltab) .tn-team{white-space:normal}.uus.tel table:not(.pltab) td.n{white-space:nowrap}.uus.tel table:not(.pltab) .lg{margin-right:.3em}
 .uus.tel #cards .card.mini .ms{white-space:normal}
+/* Kaldkirja viimane täht ei jää kaardil poolikuks */
+.uus .card.mini .mn{padding-right:4px}

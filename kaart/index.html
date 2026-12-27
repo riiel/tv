@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="only dark" />
   <meta name="theme-color" content="#1D4A8C" />
   <meta name="robots" content="noindex" />
   <title>Koduvaade · Kaart</title>
@@ -12,6 +13,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700;800;900&display=swap" />
   <style>
     /* Mõõdud on rem-ides: 1rem = 1/192 ekraani laiusest (1920 laiusel = 10 px). Teler, arvuti ja telefon kasutavad sama kujundust. */
+    :root { color-scheme: only dark; }   /* muidu muudab telefoni tume režiim lehe värvid ise ära */
     html { font-size: min(calc(100vw / 192), calc(100vh / 108)); --m: .1rem; -webkit-text-size-adjust: 100%; }
     * { box-sizing: border-box; }
     body { margin: 0; background: #0A1622; color: #fff; font: 500 2.6rem/1.25 'Red Hat Display', system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden; }
@@ -74,10 +76,12 @@
     #app:not([data-layer="virmalised"]) .sub { display: none; }
     @media (min-width: 761px) { #app[data-layer="virmalised"] .hours { top: 19rem; } }
     .world { display: none; }
-    #app.ilmavaade .world { display: block; } #app.ilmavaade .map { display: none; }
-    .world canvas { position: absolute; border-radius: 50%; display: block; }
-    #w-n { left: calc(54rem + (100vw - 192rem) / 3); top: calc((100vh - 27.8rem - 75rem) / 2 + .6rem); width: 75rem; height: 75rem; }
-    #w-s { right: 6rem; bottom: 30rem; width: 27rem; height: 27rem; }
+    /* Öö on lehe enda taustavärv, päev on heledam: kaart sulab servades lehe sisse */
+    #app.ilmavaade { --sea: #0C3A44; --far: #2A5A63; --ink: #06242C; }
+    .side { z-index: 1; } #app.ilmavaade .world { display: block; } #app.ilmavaade .map { display: none; }
+    .world canvas { position: absolute; display: block; pointer-events: none; }
+    #w-n { left: calc(43rem + (100vw - 192rem) / 3); top: calc((100vh - 27.8rem - 98rem) / 2); width: 98rem; height: 98rem; }
+    #w-s { right: 3.5rem; bottom: 27.8rem; width: 31rem; height: 31rem; }
     .key { position: absolute; right: 35.5rem; bottom: 32rem; width: 18rem; font-size: 2.4rem; font-weight: 600; line-height: 1.25; }
     .key i { display: block; height: 1.6rem; border-radius: .8rem; margin-bottom: .5rem; background: linear-gradient(90deg, #1FA873, #4DFFA6 40%, #FFE45C 72%, #FF6B5B); }
     .key span { display: flex; justify-content: space-between; } .key p { margin-top: 1.2rem; }
@@ -119,15 +123,15 @@
       .side { display: contents; }
       .top { order: 1; padding: 2.4rem 3rem 0; position: relative; z-index: 1; } .tabs { order: 2; } .map { order: 3; } .info { order: 4; } .hours { order: 5; } .bar { order: 6; }
       .pages { gap: 2.4rem; } .clock { font-size: 15rem; margin-top: 1.6rem; }
-      .tabs { position: relative; right: auto; top: auto; z-index: 1; padding: 2.4rem 3rem 0; flex-wrap: wrap; gap: 1rem; }
-      .tabs button { height: 6.4rem; padding: 0 2rem; font-size: 2.5rem; }
+      .tabs { position: relative; right: auto; top: auto; z-index: 1; padding: 2.4rem 3rem 0; flex-wrap: wrap; gap: .8rem; }
+      .tabs button { height: 6.4rem; padding: 0 1.55rem; font-size: 2.4rem; }
       .map { position: relative; left: calc(-160 * var(--m)); top: 0; height: calc(840 * var(--m)); margin-top: calc(-70 * var(--m)); flex: none; }
       .map svg.land { height: calc(1080 * var(--m)); }
       .town { padding: .3rem .5rem; } .town b { font-size: 2.9rem; gap: .3rem; } .town b .ico { font-size: 2.4rem; } .town span { font-size: 1.9rem; }
       .town.on { padding: .6rem 1.2rem .8rem; border-radius: 1.4rem; } .town.on b { font-size: 4rem; } .town.on b .ico { font-size: 3.2rem; } .town.on span { font-size: 2.1rem; }
       .sub { position: relative; right: auto; top: auto; order: 2; align-self: flex-start; margin: 1.6rem 3rem 0; z-index: 1; }
-      .world { order: 3; position: relative; height: 92rem; flex: none; }
-      #w-n { left: 2rem; top: 2rem; width: 58rem; height: 58rem; } #w-s { right: 3rem; top: 62rem; bottom: auto; width: 28rem; height: 28rem; } .key { left: 3rem; right: auto; top: 68rem; bottom: auto; width: 24rem; }
+      .world { order: 3; position: relative; height: 94rem; flex: none; }
+      #w-n { left: -6rem; top: -5rem; width: 74rem; height: 74rem; } #w-s { right: 1rem; top: 63rem; bottom: auto; width: 31rem; height: 31rem; } .key { left: 3rem; right: auto; top: 71rem; bottom: auto; width: 24rem; }
       #app.ilmavaade .hours { width: auto; display: block; } #app.ilmavaade .hours div { display: grid; font-size: 2.8rem; padding: 1rem 0; }
       .info { margin: 0; padding: 1rem 3rem 2.4rem; position: relative; background: var(--sea); } .rows div { padding: 1.1rem 0; }
       .hours { position: relative; right: auto; top: auto; width: auto; padding: 0 3rem 3rem; background: var(--sea); display: grid; grid-template-columns: repeat(8, 1fr); }
@@ -165,7 +169,7 @@
   <div class="world" id="world">
     <canvas id="w-n" role="img" aria-label="Põhjapoolkera: kus praegu virmalised on"></canvas>
     <canvas id="w-s" role="img" aria-label="Lõunapoolkera: kus praegu virmalised on"></canvas>
-    <div class="key"><i></i><span><b>nõrk</b><b>tugev</b></span><p>Tume ala on praegu öö. Väike kaart on lõunapoolus.</p></div>
+    <div class="key"><i></i><span><b>nõrk</b><b>tugev</b></span><p>Heledal alal on päev. Väike kaart on lõunapoolus.</p></div>
   </div>
   <section class="hours" id="hours" aria-label="Tunnid"></section>
 
@@ -324,18 +328,19 @@
   function drawPole(id, s, lon0, lim, land) {
     const cv = $(id), W = Math.round(cv.clientWidth * Math.min(2, devicePixelRatio || 1)); if (!W) return; cv.width = cv.height = W;
     const g = cv.getContext('2d'), R = W / 2, u = R / (lim * 10), r = Math.PI / 180, now = Date.now(), M = 180;
-    g.fillStyle = '#1B6470'; g.fillRect(0, 0, W, W);
-    g.save(); g.translate(R, R); g.scale(u, u); g.fillStyle = '#5E9C97'; g.fill(new Path2D(land));
-    g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 1.2 / u; for (const la of [80, 70, 60, 50]) { g.beginPath(); g.arc(0, 0, (90 - la) * 10, 0, 7); g.stroke(); } g.restore();
+    g.save(); g.translate(R, R); g.scale(u, u); g.fillStyle = '#2B6670'; g.fill(new Path2D(land));
+    g.strokeStyle = 'rgba(255,255,255,.1)'; g.lineWidth = 1.2 / u; for (const la of [80, 70, 60, 50]) { g.beginPath(); g.arc(0, 0, (90 - la) * 10, 0, 7); g.stroke(); } g.restore();
     const off = document.createElement('canvas'), o2 = document.createElement('canvas'); off.width = off.height = o2.width = o2.height = M;
     const c1 = off.getContext('2d'), c2 = o2.getContext('2d'), a = c1.createImageData(M, M), b = c2.createImageData(M, M);
     for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) {
       const dx = (x + .5) / M * 2 - 1, dy = (y + .5) / M * 2 - 1, d = Math.hypot(dx, dy) * lim, i = (y * M + x) * 4; if (d > lim * 1.03) continue;
       const lat = s * (90 - d), lon = lon0 + Math.atan2(dx, s * dy) / r, alt = sunAlt({ lat, lon }, now);
-      a.data[i] = 3; a.data[i + 1] = 16; a.data[i + 2] = 30; a.data[i + 3] = 178 * Math.max(0, Math.min(1, (2 - alt) / 14));
-      const v = ovAt(lat, lon); if (v > 2) { const m = mix(v); b.data[i] = m[0]; b.data[i + 1] = m[1]; b.data[i + 2] = m[2]; b.data[i + 3] = 255 * Math.min(.95, (v - 2) / 26); }
+      a.data[i] = 150; a.data[i + 1] = 222; a.data[i + 2] = 214; a.data[i + 3] = 78 * Math.max(0, Math.min(1, (alt + 12) / 14));
+      const v = ovAt(lat, lon); if (v > 2) { const m = mix(v); b.data[i] = m[0]; b.data[i + 1] = m[1]; b.data[i + 2] = m[2]; b.data[i + 3] = 255 * Math.min(.95, (v - 2) / 18); }
     }
     c1.putImageData(a, 0, 0); c2.putImageData(b, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(off, 0, 0, W, W); g.drawImage(o2, 0, 0, W, W);
+    const fade = g.createRadialGradient(R, R, R * .62, R, R, R * .99); fade.addColorStop(0, '#000'); fade.addColorStop(.5, 'rgba(0,0,0,.55)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
+    g.globalCompositeOperation = 'destination-in'; g.fillStyle = fade; g.fillRect(0, 0, W, W); g.globalCompositeOperation = 'source-over';
     const fs = W / cv.clientWidth * parseFloat(getComputedStyle(document.documentElement).fontSize) * 2.4;
     const put = (lat, lon, txt, me) => { const q = (90 - s * lat) * 10 * u, an = (lon - lon0) * r, x = R + q * Math.sin(an), y = R + s * q * Math.cos(an), z = me ? fs * .38 : fs * .2;
       g.beginPath(); g.arc(x, y, z, 0, 7); g.fillStyle = me ? '#FFD166' : '#fff'; g.fill(); if (me) { g.lineWidth = fs * .14; g.strokeStyle = '#083138'; g.stroke(); }
@@ -344,7 +349,7 @@
     for (const p of PLACES) if (p.lab && Math.sign(p.lat) === s) put(p.lat, p.lon, p.n);
     if (s > 0) put(TOWNS[sel].lat, TOWNS[sel].lon, TOWNS[sel].n, true);
   }
-  function drawWorld() { if (!$('app').classList.contains('ilmavaade')) return; drawPole('w-n', 1, 25, 52, N_LAND); drawPole('w-s', -1, 0, 52, S_LAND); }
+  function drawWorld() { if (!$('app').classList.contains('ilmavaade')) return; drawPole('w-n', 1, 25, 64, N_LAND); drawPole('w-s', -1, 0, 58, S_LAND); }
   async function loadOvation() {
     if (Date.now() - OV.at < 4 * 60000) return;
     try { const d = await getJson('/api/ovation', 15000); if (d.points && d.points.length) { OV.n = grid(d.points); OV.s = grid(d.south); OV.at = Date.now(); OV.time = d.forecast ? Date.parse(d.forecast) : null; } } catch (e) {}
@@ -409,7 +414,7 @@
     const wv = layer === 'virmalised' && world;
     $('app').dataset.layer = layer; $('app').classList.toggle('ilmavaade', wv);
     for (const b of $('sub').children) b.setAttribute('aria-pressed', (b.dataset.w === '1') === world);
-    document.querySelector('meta[name="theme-color"]').content = SEA[layer];
+    document.querySelector('meta[name="theme-color"]').content = wv ? '#0C3A44' : SEA[layer];
     for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.k === layer);
     // Rannakihil on ainult mereäärsed linnad; sisemaa linna valik jääb meelde, aga näitame Pärnut
     const cur = layer === 'rand' && !TOWNS[sel].b ? 0 : sel;

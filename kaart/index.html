@@ -102,13 +102,14 @@
     /* Alumine riba */
     .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 27.8rem; background: #0A1622; padding: 2.4rem 6rem 1.6rem; display: grid; grid-template-columns: 78rem minmax(0, 1fr) 40rem; column-gap: 4rem; grid-template-rows: 18.4rem 1fr; }
     .lab { font-size: 2.6rem; font-weight: 700; }
-    .el { display: grid; grid-template-columns: 24rem 1fr; gap: 2.4rem; align-items: end; min-width: 0; }
+    .el { display: grid; grid-template-columns: 26rem 1fr; gap: 1.6rem; align-items: end; min-width: 0; }
     .el .lab { color: #8FE3BC; } .el .now { font-size: 8.4rem; font-weight: 800; letter-spacing: -.035em; line-height: 1; }
-    .el small { display: block; font-size: 2.4rem; font-weight: 600; line-height: 1.3; }
+    .el small { display: block; white-space: nowrap; font-size: 2.4rem; font-weight: 600; line-height: 1.3; }
     .bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; align-items: end; height: 18.4rem; }
     .bars div { text-align: center; font-size: 2.4rem; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
     .bars i { display: block; background: #4FB58D; border-radius: .4rem; margin: .3rem 0; min-height: .3rem; }
-    .bars .n i { background: #fff; } .bars .c i { background: #FFD166; } .bars .k i { background: #FF9C7A; } .bars span { font-weight: 500; }
+    .bars .t1 i { background: #FFD166; } .bars .t2 i { background: #FF8A6B; } .bars span { font-weight: 500; }
+    .bars .n span { display: block; font-weight: 800; background: #fff; color: #0A1622; border-radius: .8rem; }
     .ra { display: flex; align-items: center; gap: 2.2rem; min-width: 0; }
     .ra .play { flex: none; width: 10.4rem; height: 10.4rem; border-radius: 50%; background: #FF9CC8; color: #0A1622; display: grid; place-items: center; }
     .ra .play svg { width: 4.6rem; height: 4.6rem; fill: currentColor; }
@@ -569,9 +570,12 @@
     $('e-now').textContent = f(cur.p);
     $('e-cheap').textContent = c ? `odavaim ${c.s <= now ? 'praegu' : (c.s >= dayStart(1) ? 'homme ' : '') + hh(c.s) + '–' + hh(c.s + 3 * H)}` : '';
     const show = up.slice(0, 13), top = show.reduce((a, x) => x.p > a.p ? x : a);
-    $('e-avg').textContent = top.t === cur.t ? 'praegu kalleim' : `kalleim ${top.t >= dayStart(1) ? 'homme ' : 'kell '}${hh(top.t)}`;
-    const mx = Math.max(1, ...show.map(x => x.p));
-    $('e-bars').innerHTML = show.map(x => `<div class="${x.t === cur.t ? 'n' : c && x.t >= c.s && x.t < c.s + 3 * H ? 'c' : x === top ? 'k' : ''}">${num(x.p, x.p >= 9.95 ? 0 : 1).replace('-', '−')}<i style="height:${(Math.max(0, x.p) / mx * 11.4).toFixed(2)}rem"></i><span>${hh(x.t)}</span></div>`).join('');
+    // Värv: sama reegel mis avalehel. Alla 3 s on alati soodne (roheline); muidu odavam kolmandik soodne, kallim kolmandik üle 8 s kallis; vahe alla 2 s = keskmine.
+    const sp = show.map(x => x.p).sort((a, b) => a - b), n = sp.length - 1, lo = sp[Math.floor(n / 3)], hi = sp[Math.ceil(n * 2 / 3)], flat = sp[n] - sp[0] < 2;
+    const tier = v => v <= 3 ? 0 : flat ? 1 : v <= lo ? 0 : v >= hi && v > 8 ? 2 : 1;
+    $('e-avg').textContent = top.p <= 3 ? 'kõik tunnid soodsad' : top.t === cur.t ? 'praegu kalleim' : `kalleim ${top.t >= dayStart(1) ? 'homme ' : 'kell '}${hh(top.t)}`;
+    const mx = Math.max(3, ...show.map(x => x.p));
+    $('e-bars').innerHTML = show.map(x => `<div class="t${tier(x.p)}${x.t === cur.t ? ' n' : ''}">${num(x.p, x.p >= 9.95 ? 0 : 1).replace('-', '−')}<i style="height:${(Math.max(0, x.p) / mx * 11.4).toFixed(2)}rem"></i><span>${hh(x.t)}</span></div>`).join('');
   }
   function elTomorrow() { const l = prices.filter(x => x.t >= dayStart(1)); return l.length > 12 ? `keskm ${num(l.reduce((s, x) => s + x.p, 0) / l.length, 1)} s` : 'selgub kell 14'; }
 

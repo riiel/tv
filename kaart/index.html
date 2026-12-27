@@ -141,8 +141,12 @@
     .ra .st .menu { width: auto; min-width: 0; height: 4.8rem; padding: 0 1.6rem 0 2rem; border-radius: 2.4rem; background: #23303D; color: #FFB5D6; display: flex; gap: .8rem; align-items: center; } .ra .st .menu span { flex: 0 1 auto; } .ra .st .menu .ico { font-size: 2.4rem; }
 
     /* Teade */
-    .teade { position: absolute; left: 56rem; top: 3.4rem; max-width: calc(100vw - 140rem); height: 6.6rem; padding: 0 2.6rem 0 2rem; border-radius: 3.3rem; background: var(--ink); display: flex; align-items: center; gap: 1.2rem; font-size: 2.6rem; font-weight: 700; white-space: nowrap; z-index: 2; box-shadow: inset 0 0 0 .3rem var(--c); }
-    .teade[hidden] { display: none; } .teade .ico { font-size: 3.4rem; color: var(--c); } .teade span { overflow: hidden; text-overflow: ellipsis; } .teade small { font-size: 2.2rem; font-weight: 600; opacity: .75; }
+    /* Teade: sama kirjapilt mis alumise riba plokkidel (värviline pealkiri, all paks tekst), ilma kastita */
+    .teade { position: absolute; left: 58rem; top: 2.9rem; max-width: calc(100vw - 142rem); padding: .4rem 1rem; border-radius: 1.4rem; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 1.5rem; text-align: left; white-space: nowrap; z-index: 2; }
+    .teade[hidden] { display: none; } .teade > .ico { font-size: 5.6rem; color: var(--c); }
+    .teade .lab { display: flex; align-items: center; gap: 1.3rem; font-size: 2.4rem; line-height: 1.2; color: var(--c); }
+    .teade .big { display: block; font-size: 3.1rem; font-weight: 800; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; }
+    .teade .tp { display: flex; gap: .6rem; } .teade .tp i { width: .9rem; height: .9rem; border-radius: 50%; background: currentColor; opacity: .35; } .teade .tp .on { opacity: 1; }
 
     /* Aken: muusika, külastajad, heledus */
     .modal { position: fixed; inset: 0; z-index: 60; background: rgba(4,12,20,.72); display: grid; place-items: center; } .modal[hidden] { display: none; }
@@ -198,7 +202,7 @@
       #app.sportis { height: 100dvh; min-height: 0; } #app.sportis .top { display: grid; grid-template-columns: 1fr auto; align-items: center; padding-top: 1.6rem; } #app.sportis .pages { font-size: 2.7rem; gap: 2rem; } #app.sportis .clock { font-size: 3.4rem; margin: 0; letter-spacing: -.02em; } #app.sportis .date, #app.sportis .day, #app.sportis .info, #app.sportis .bar > :not(.ra), #app.sportis .teade { display: none; }
       #app.sportis #sport-frame { position: relative; left: auto; width: 100%; height: auto; flex: 1; min-height: 0; order: 3; } #app.sportis .bar { padding: 1.6rem 3rem calc(1.6rem + env(safe-area-inset-bottom)); flex: none; }
       #app.sportis .ra .play, #app.sportis .ra .play.art { width: 9rem; height: 9rem; } #app.sportis .ra .play.art svg { width: 5.4rem; height: 5.4rem; padding: 1.3rem; } #app.sportis .ra .song { font-size: 2.8rem; -webkit-line-clamp: 1; margin-top: .4rem; } #app.sportis .ra .art { font-size: 2.3rem; }
-      .teade { position: relative; left: auto; top: auto; order: 1; margin: 2rem 3rem 0; max-width: none; height: auto; min-height: 6.4rem; padding: 1rem 2rem; border-radius: 2.4rem; white-space: normal; text-align: left; font-size: 2.5rem; }
+      .teade { position: relative; left: auto; top: auto; order: 1; margin: 1.8rem 2rem 0; max-width: none; } .teade .lab { font-size: 2.5rem; } .teade .big { font-size: 3.2rem; white-space: normal; }
       .ft #mk { height: auto; } .ft button { height: 6rem; border-radius: 3rem; font-size: 2.5rem; }
       .card, .card.m-muusika, .card.m-heledus { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; } .card header { padding: calc(2rem + env(safe-area-inset-top)) 3rem 1.4rem; } .card .body { padding: .6rem 3rem calc(3rem + env(safe-area-inset-bottom)); }
       .jaamad { grid-template-columns: 1fr 1fr; gap: 1.4rem; } .jaamad button { height: 21rem; } .jaamad svg { width: 8rem; height: 8rem; } .m-muusika .body { display: block; } .s2 { display: block; } .pilt { width: 22rem; height: 22rem; margin: 0 auto; } #s-l { text-align: center; } .nupud { justify-content: center; } #s-r { display: block; margin-top: 3rem; } .lood { overflow: visible; } .hrida { grid-template-columns: 1fr 7rem 12rem 7rem; font-size: 2.9rem; } .kes { gap: 1.6rem; } .seg button { padding: 0 2.4rem; font-size: 2.5rem; }
@@ -1039,25 +1043,25 @@
   let alerts = [], aI = 0, TVE = {};
   const go = (k, ms) => () => { setLayer(k); if (ms > Date.now()) setAt(ms); };
   function buildAlerts() {
-    const t = TOWNS[sel], now = Date.now(), nx = (t.wx || []).filter(r => r.t >= now - H && r.t <= now + 12 * H), out = [], at0 = r => r.t <= now ? 'praegu' : `kell ${hh(r.t)}`, add = (p, c, i, x, f) => out.push({ p, c, i, x, f });
+    const t = TOWNS[sel], now = Date.now(), nx = (t.wx || []).filter(r => r.t >= now - H && r.t <= now + 12 * H), out = [], at0 = r => r.t <= now ? 'praegu' : `kell ${hh(r.t)}`, add = (p, c, i, h, x, f) => out.push({ p, c, i, h, x, f });
     if (nx.length) {
       const w = nx.reduce((a, r) => r.w > a.w ? r : a), th = nx.slice(0, 8).find(r => (r.sym || '').includes('thunder')), icy = nx.find(r => r.p1 >= .1 && r.T <= 1 && r.T >= -4 && /rain|sleet/.test(r.sym || ''));
       const sn = nx.slice(0, 6).filter(r => r.T <= 1).reduce((s, r) => s + (r.p1 || 0), 0), ra = nx.slice(0, 3).reduce((s, r) => s + (r.p1 || 0), 0);
-      if (w.w >= 12) add(w.w >= 15 ? 90 : 60, w.w >= 15 ? '#FF7B7B' : '#FFD166', 'wind', `${t.n}: ${w.w >= 15 ? 'tormine' : 'tugev'} tuul ${at0(w)}, ${Math.round(w.w)} m/s`, go('tuul', w.t));
-      if (th) add(85, '#FFB020', 'cloudLightning', `${t.n}: äike ${at0(th)}`, go('ilm', th.t));
-      if (icy) add(80, '#8FD0FF', 'snowflake', `${t.n}: libedusoht ${at0(icy)}`, go('ilm', icy.t));
-      if (sn >= 4) add(70, '#fff', 'cloudSnow', `${t.n}: tugev lumesadu, ${num(sn)} mm 6 tunniga`, go('ilm', 0)); else if (ra >= 8) add(65, '#8FD0FF', 'cloudRain', `${t.n}: tugev vihm, ${num(ra)} mm 3 tunniga`, go('ilm', 0));
+      if (w.w >= 12) add(w.w >= 15 ? 90 : 60, w.w >= 15 ? '#FF7B7B' : '#FFD166', 'wind', `${w.w >= 15 ? 'Tormine' : 'Tugev'} tuul`, `${t.n} ${at0(w)}, ${Math.round(w.w)} m/s`, go('tuul', w.t));
+      if (th) add(85, '#FFB020', 'cloudLightning', 'Äike', `${t.n} ${at0(th)}`, go('ilm', th.t));
+      if (icy) add(80, '#8FD0FF', 'snowflake', 'Libedusoht', `${t.n} ${at0(icy)}`, go('ilm', icy.t));
+      if (sn >= 4) add(70, '#fff', 'cloudSnow', 'Tugev lumesadu', `${t.n}, ${num(sn)} mm 6 tunniga`, go('ilm', 0)); else if (ra >= 8) add(65, '#8FD0FF', 'cloudRain', 'Tugev vihm', `${t.n}, ${num(ra)} mm 3 tunniga`, go('ilm', 0));
     }
-    const b = bestNight(t); if (b && b.p >= 30) add(95, '#7DF0BE', 'sparkles', `Virmalised kell ${hh(b.ms)}, võimalus ${Math.round(b.p)}%`, go('virmalised', b.ms));
+    const b = bestNight(t); if (b && b.p >= 30) add(95, '#7DF0BE', 'sparkles', 'Virmalised', `${t.n} kell ${hh(b.ms)}, võimalus ${Math.round(b.p)}%`, go('virmalised', b.ms));
     const c = prices.find(x => x.t <= now && now < x.t + H);
-    if (c && c.p < 0) add(75, '#8FE3BC', 'zap', `Elektri hind on miinuses: ${num(c.p, 2).replace('-', '−')} s/kWh`);
-    else if (c && c.p >= 30) { const l = prices.filter(x => x.t > c.t && x.t <= c.t + 12 * H).sort((x, y) => x.p - y.p)[0]; add(78, '#FF8A6B', 'zap', `Elekter on kallis: ${num(c.p, 1)} s${l && l.p < c.p * .6 ? `, kell ${hh(l.t)} on ${num(l.p, 1)} s` : ''}`); }
-    if (window.TVMatch) for (const e of nextEvents().slice(0, 3)) { const s = e.end ? now : start(e); if (e.date > iso(now) || (e.end && e.end < iso(now))) continue; const m = TVMatch.find(e, s, TVE); if (m) add(72, '#FFC794', 'tv', e.end ? `Ralli praegu telekas: ${m.name}` : `Mäng ${s <= now ? 'praegu' : `kell ${e.time}`} telekas: ${m.name}`, () => { location.href = TVMatch.link(m.id); }); }
+    if (c && c.p < 0) add(75, '#8FE3BC', 'zap', 'Elektri hind on miinuses', `${num(c.p, 2).replace('-', '−')} s/kWh`);
+    else if (c && c.p >= 30) { const l = prices.filter(x => x.t > c.t && x.t <= c.t + 12 * H).sort((x, y) => x.p - y.p)[0]; add(78, '#FF8A6B', 'zap', 'Elekter on kallis', `${num(c.p, 1)} s${l && l.p < c.p * .6 ? `, kell ${hh(l.t)} on ${num(l.p, 1)} s` : ''}`); }
+    if (window.TVMatch) for (const e of nextEvents().slice(0, 3)) { const s = e.end ? now : start(e); if (e.date > iso(now) || (e.end && e.end < iso(now))) continue; const m = TVMatch.find(e, s, TVE); if (m) add(72, '#FFC794', 'tv', e.end ? 'Ralli praegu telekas' : s <= now ? 'Mäng praegu telekas' : 'Mäng telekas', e.end || s <= now ? m.name : `Kell ${e.time}, ${m.name}`, () => { location.href = TVMatch.link(m.id); }); }
     alerts = out.sort((x, y) => y.p - x.p); drawAlert();
   }
   function drawAlert() {
-    const el = $('teade'); el.hidden = !alerts.length; if (!alerts.length) return; aI %= alerts.length; const a = alerts[aI], k = aI + '|' + a.x + alerts.length; if (el.dataset.k === k) return; el.dataset.k = k;
-    el.style.setProperty('--c', a.c); el.innerHTML = `${ico(a.i)}<span>${esc(a.x)}</span>${alerts.length > 1 ? `<small>${aI + 1}/${alerts.length}</small>` : ''}`; el.tabIndex = a.f ? 0 : -1;
+    const el = $('teade'); el.hidden = !alerts.length; if (!alerts.length) return; aI %= alerts.length; const a = alerts[aI], k = aI + '|' + a.h + a.x + alerts.length; if (el.dataset.k === k) return; el.dataset.k = k;
+    el.style.setProperty('--c', a.c); el.innerHTML = `${ico(a.i)}<span><span class="lab">${esc(a.h)}${alerts.length > 1 ? `<span class="tp" aria-hidden="true">${alerts.map((_, i) => `<i${i === aI ? ' class="on"' : ''}></i>`).join('')}</span>` : ''}</span><span class="big">${esc(a.x)}</span></span>`; el.tabIndex = a.f ? 0 : -1;
   }
   $('teade').onclick = () => { const a = alerts[aI]; if (a && a.f) a.f(); };
   setInterval(() => { if (alerts.length > 1 && document.activeElement !== $('teade')) { aI++; drawAlert(); } }, 8000); setInterval(buildAlerts, 60000);

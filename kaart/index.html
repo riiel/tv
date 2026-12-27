@@ -67,6 +67,7 @@
     .info p { font-size: 2.7rem; font-weight: 600; }
     .rows { margin-top: .8rem; }
     .rows div { display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding: .62rem 0 .68rem; border-bottom: .2rem solid var(--far); font-size: 2.8rem; white-space: nowrap; }
+    .ala { font-size: 1.05em; stroke-width: 1.9; } .sp .lab { display: flex; align-items: center; gap: .9rem; } .sp .nx .ala { display: inline-block; vertical-align: -.16em; margin-right: .3em; }
     .rows b { font-weight: 800; display: flex; align-items: center; gap: 1rem; }
 
     /* Kihid ja tunnid */
@@ -133,7 +134,7 @@
     .sp .nx { font-size: 2.5rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sp .cnt { font-size: 2.6rem; font-weight: 700; }
     .sp .sc { font-size: 7.4rem; font-weight: 800; line-height: 1; letter-spacing: -.03em; } .sp .sc + .big { font-size: 2.9rem; }
-    .sp .live::before { content: ''; display: inline-block; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #FF5B5B; margin-right: 1rem; }
+    .sp .live::before { content: ''; display: inline-block; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #FF5B5B; flex: none; }
     .ft { grid-column: 1 / -1; align-self: end; display: flex; justify-content: space-between; gap: 3rem; font-size: 2.4rem; font-weight: 600; color: #B4C3D2; white-space: nowrap; overflow: hidden; }
     .ft div { display: flex; gap: 3.4rem; } .ft .up { color: #7FE3AE; } .ft .dn { color: #FF9C8F; }
     .ft #mk { flex: 1; min-width: 0; flex-wrap: wrap; height: 1.3em; overflow: hidden; } .ft { align-items: center; }
@@ -169,7 +170,7 @@
     /* Spordivaade: päis, kell ja alumine riba jäävad paigale, kaardi asemel on spordileht */
     #sport-frame { position: absolute; left: 53.5rem; top: 0; width: calc(100vw - 53.5rem); height: calc(100vh - 27.8rem); z-index: 1; background: transparent; color-scheme: only dark; }
     #app.sportis .map, #app.sportis .world, #app.sportis .tabs, #app.sportis .sub, #app.sportis .hours { display: none !important; }
-    #app.sportis .rows span { overflow: hidden; text-overflow: ellipsis; } #app.sportis .rows b { flex: none; }
+    #app.sportis .rows div { gap: 1.2rem; } #app.sportis .rows span { flex: 1; overflow: hidden; text-overflow: ellipsis; } #app.sportis .rows b { flex: none; }
     .sp .ilmake { display: flex; align-items: center; gap: 1.2rem; font-size: 7rem; font-weight: 800; line-height: 1.05; letter-spacing: -.03em; } .sp .ilmake .ico { font-size: 6rem; }
     #dim { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 99; transition: opacity .6s; }
 
@@ -523,7 +524,7 @@
         rows: [at ? [`Kp kell ${hh(at)}`, kpAt(at) === null ? '–' : num(kpAt(at), 1)] : ['Kp praegu', AU.kp === null ? '–' : num(AU.kp, 1)], ['Siin on vaja', `Kp ${num(need, 1)}`], ['Bz', AU.bz === null ? '–' : `${AU.bz < 0 ? '−' : '+'}${num(Math.abs(AU.bz), 1)} nT`], ['Päikesetuul', AU.speed === null ? '–' : `${Math.round(AU.speed)} km/s`], ['Pilvi', `${Math.round((at || b ? rowAt(t, at || b.ms)?.c : null) ?? r.c)}%`], ['Kuu', `${m.p}%, ${m.up ? 'kasvab' : 'kahaneb'}`]] }; }
     const d = dayInfo(t, 1), s1 = sunTimes(t, 1), ev = nextEvents().find(e => e.date === iso(dayStart(1)));
     if (!d) return { h: t.n, p: '', rows };
-    return { h: `${t.n} ${at ? deg(r.T) : range(d)}`, p: at ? `${kl} ${wxText(r.sym)}, tuul ${Math.round(r.w)} m/s` : `homme ${wxText(d.sym)}`, rows: [['Tuul kuni', `${Math.round(d.wind)} m/s`], ['Sademeid', `${num(d.rain, 1)} mm`], ['Päike', s1 ? `${s1.rise}–${s1.set}` : '–'], ['Elekter', elTomorrow()], ['Mäng', ev ? (ev.time || 'jah') : 'ei ole'], ...days.slice(1, 2)] };
+    return { h: `${t.n} ${at ? deg(r.T) : range(d)}`, p: at ? `${kl} ${wxText(r.sym)}, tuul ${Math.round(r.w)} m/s` : `homme ${wxText(d.sym)}`, rows: [['Tuul kuni', `${Math.round(d.wind)} m/s`], ['Sademeid', `${num(d.rain, 1)} mm`], ['Päike', s1 ? `${s1.rise}–${s1.set}` : '–'], ['Elekter', elTomorrow()], ['Mäng', ev ? alaIco(ev) + (ev.time || 'jah') : 'ei ole'], ...days.slice(1, 2)] };
   }
   function hourRows(t) {
     let list, f, head = 'Tunnid', first = 'Nüüd'; const pick = layer !== 'rand';
@@ -712,6 +713,13 @@
   let events = [], spTimer = 0;
   const iso = ms => new Date(ms).toLocaleDateString('sv-SE');
   const start = e => Date.parse(`${e.date}T${e.time || '00:00'}:00`);
+  // Spordiala ikoon mängu ees (samad joonised mis spordilehel), et oleks näha, kas korvpall, jalgpall või ralli
+  const ALA = { bcp: 'k', ekk: 'k', vap: 'j', ejk: 'j', wrc: 'r' }, ALAD = {
+    k: ['Korvpall', '#FFC794', '<circle cx="12" cy="12" r="10"/><path d="M12 2v20M2 12h20M5.2 4.8c3.3 3.2 3.3 11.2 0 14.4M18.8 4.8c-3.3 3.2-3.3 11.2 0 14.4"/>'],
+    j: ['Jalgpall', '#8FE3BC', '<circle cx="12" cy="12" r="10"/><path d="m12 7.2 4.3 3.1-1.6 5H9.3l-1.6-5z"/><path d="M12 7.2V2.3M16.3 10.3l4.6-1.5M14.7 15.3l2.9 4M9.3 15.3l-2.9 4M7.7 10.3 3.1 8.8"/>'],
+    r: ['Ralli', '#FFB3AB', '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2.6"/><path d="M2.6 10.5c3-1.4 6-2 9.4-2s6.4.6 9.4 2M10 14.3 6.2 21M14 14.3l3.8 6.7"/>'] };
+  const ala = e => ALAD[ALA[e.team]] || ALAD.k, alaIco = e => { const a = ala(e); return `<svg class="ico ala" viewBox="0 0 24 24" role="img" aria-label="${a[0]}" style="color:${a[1]}"><title>${a[0]}</title>${a[2]}</svg>`; };
+  const luhike = t => t.replace('Bigbank/Kalev', 'Kalev').replace('Tartu Ülikool Maks & Moorits', 'Tartu Ülikool').replace('TalTech/ALEXELA', 'TalTech').replace('Valmiera Glass VIA', 'Valmiera').replace('Rīgas Ekselences Juniori', 'Rīgas Juniori');
   const nextEvents = () => events.filter(e => e.title && !e.score && (e.live || (e.end || e.date) >= iso(Date.now())) && !(e.time && !e.end && start(e) < Date.now() - 2.5 * H)).sort((a, b) => start(a) - start(b));
   function when(e) {
     if (e.end) return e.date <= iso(Date.now()) ? 'Käib praegu' : `${+e.date.slice(8)}.–${+e.end.slice(8)}.${e.end.slice(5, 7)}`;
@@ -723,12 +731,12 @@
     const up = nextEvents(), today = iso(Date.now()), done = events.filter(e => e.score && e.date === today && e.title).sort((x, y) => start(y) - start(x))[0], n = up[0], el = $('sport');
     el.setAttribute('href', sportOpen ? '/kaart/' : '/sport/');
     if (sportOpen) { const t = TOWNS[sel], r = nowRow(t); sportInfo(); el.innerHTML = `<div class="lab">${t.n} praegu</div>` + (r ? `<div class="ilmake">${wxIcon(r.sym)}${deg(r.T)}</div><div class="cnt">${wxText(r.sym)}, tuul ${Math.round(r.w)} m/s</div>` : ''); return; }
-    const nx = e => e ? `<div class="nx">${esc(when(e))}: ${esc(e.title)}</div>` : '', big = e => `<div class="big">${esc(e.title)}</div>`, sc = v => `<div class="sc">${esc(String(v).replace(':', '–'))}</div>`;
-    if (n && n.live && n.live.score) { const l = n.live; el.innerHTML = `<div class="lab live">${esc(l.pause || [l.period, l.clock].filter(Boolean).join(', ') || 'Mäng käib')}</div>${sc(l.score)}${big(n)}`; return; }
-    if (done && !(n && n.date === today)) { el.innerHTML = `<div class="lab">${done.result === 'W' ? 'Võit!' : 'Lõppes'}</div>${sc(done.score)}${big(done)}${nx(n)}`; return; }
+    const nx = e => e ? `<div class="nx">${alaIco(e)}${esc(when(e))}: ${esc(e.title)}</div>` : '', big = e => `<div class="big">${esc(e.title)}</div>`, sc = v => `<div class="sc">${esc(String(v).replace(':', '–'))}</div>`;
+    if (n && n.live && n.live.score) { const l = n.live; el.innerHTML = `<div class="lab live">${alaIco(n)}${esc(l.pause || [l.period, l.clock].filter(Boolean).join(', ') || 'Mäng käib')}</div>${sc(l.score)}${big(n)}`; return; }
+    if (done && !(n && n.date === today)) { el.innerHTML = `<div class="lab">${alaIco(done)}${done.result === 'W' ? 'Võit!' : 'Lõppes'}</div>${sc(done.score)}${big(done)}${nx(n)}`; return; }
     if (!n) { el.innerHTML = '<div class="lab">Sport</div><div class="big">Mänge ei ole</div>'; return; }
     const min = n.time && !n.end ? Math.ceil((start(n) - Date.now()) / 60000) : -1, h = Math.floor(min / 60);
-    el.innerHTML = `<div class="lab">${esc(when(n))}</div>${big(n)}${min > 0 && min < 12 * 60 ? `<div class="cnt">algab ${h ? `${h} t ` : ''}${min % 60 ? `${min % 60} min ` : ''}pärast</div>` : nx(up[1])}`;
+    el.innerHTML = `<div class="lab">${alaIco(n)}${esc(when(n))}</div>${big(n)}${min > 0 && min < 12 * 60 ? `<div class="cnt">algab ${h ? `${h} t ` : ''}${min % 60 ? `${min % 60} min ` : ''}pärast</div>` : nx(up[1])}`;
   }
   async function loadSport() {
     try {
@@ -818,7 +826,7 @@
   function sportInfo() {
     const per = {}, l = nextEvents().filter(e => (per[e.team] = (per[e.team] || 0) + 1) <= 3).slice(0, 6), d = e => e.live && e.live.score ? e.live.score.replace(':', '–') : when(e).replace(' kell ', ' ');
     $('i-title').textContent = 'Järgmised mängud'; $('i-sub').textContent = l.length ? '' : 'Kalender on praegu tühi';
-    $('i-rows').innerHTML = l.map(e => `<div><span>${esc(e.title)}</span><b>${esc(d(e))}</b></div>`).join('');
+    $('i-rows').innerHTML = l.map(e => `<div>${alaIco(e)}<span>${esc(luhike(e.title))}</span><b>${esc(d(e))}</b></div>`).join('');
   }
   window.koduDimReload = () => applyDim();
   const startSport = /[?&]v=sport/.test(location.search), startHash = location.hash;
@@ -1056,7 +1064,7 @@
     const c = prices.find(x => x.t <= now && now < x.t + H);
     if (c && c.p < 0) add(75, '#8FE3BC', 'zap', 'Elektri hind on miinuses', `${num(c.p, 2).replace('-', '−')} s/kWh`);
     else if (c && c.p >= 30) { const l = prices.filter(x => x.t > c.t && x.t <= c.t + 12 * H).sort((x, y) => x.p - y.p)[0]; add(78, '#FF8A6B', 'zap', 'Elekter on kallis', `${num(c.p, 1)} s${l && l.p < c.p * .6 ? `, kell ${hh(l.t)} on ${num(l.p, 1)} s` : ''}`); }
-    if (window.TVMatch) for (const e of nextEvents().slice(0, 3)) { const s = e.end ? now : start(e); if (e.date > iso(now) || (e.end && e.end < iso(now))) continue; const m = TVMatch.find(e, s, TVE); if (m) add(72, '#FFC794', 'tv', e.end ? 'Ralli praegu telekas' : s <= now ? 'Mäng praegu telekas' : 'Mäng telekas', e.end || s <= now ? m.name : `Kell ${e.time}, ${m.name}`, () => { location.href = TVMatch.link(m.id); }); }
+    if (window.TVMatch) for (const e of nextEvents().slice(0, 3)) { const s = e.end ? now : start(e); if (e.date > iso(now) || (e.end && e.end < iso(now))) continue; const m = TVMatch.find(e, s, TVE); if (m) add(72, '#FFC794', 'tv', `${ala(e)[0]} ${e.end || s <= now ? 'praegu ' : ''}telekas`, e.end || s <= now ? m.name : `Kell ${e.time}, ${m.name}`, () => { location.href = TVMatch.link(m.id); }); }
     alerts = out.sort((x, y) => y.p - x.p); drawAlert();
   }
   function drawAlert() {

@@ -6,6 +6,11 @@
 <meta name="theme-color" content="#0d1117">
 <title>Pärnu ja Eesti spordikeskus</title>
 <link rel="icon" href="/koduvaade-favicon.svg" type="image/svg+xml">
+<script>
+// Kaardivaate sees (parent.koduKaart) saab leht kaardilehe kujunduse. Eraldi avatud /sport/ läheb kaardivaatesse. Vana koduvaate iframe'is jääb vana kujundus.
+var uusHost=null;try{if(window.parent!==window){if(window.parent.koduKaart)uusHost=window.parent.koduKaart;}else if(!/[?&]vana/.test(location.search))location.replace('/kaart/?v=sport'+location.hash);}catch(e){}
+if(uusHost)document.documentElement.classList.add('uus');
+</script>
 <style>
 /* Kujundus: Grafiit Pro (sama mis koduvaate teema "pro") – rahulik, tasane, üks sinine aktsent. */
 :root{
@@ -503,6 +508,19 @@ footer{padding:14px 0 24px;font-size:12px}
   </div>
 </div>
 <script>
+if(uusHost)(function(){
+  // Kogu sisu omaette keritavasse kasti, vaadete nupud jäävad üles paigale
+  var k=document.createElement('div');k.id='kerija';document.body.insertBefore(k,document.body.firstChild);
+  ['header','main','footer'].forEach(function(t){var e=document.querySelector('body>'+t);if(e)k.appendChild(e);});
+  window.scrollTo=function(o){k.scrollTo(o);};window.scrollBy=function(o){k.scrollBy(o);};
+  // Kaardileht kutsub: värvid ja suurus
+  window.koduStiil=function(c,z,tel){var d=document.documentElement;d.style.setProperty('--k-sea',c[0]);d.style.setProperty('--k-far',c[1]);d.style.setProperty('--k-ink',c[3]);d.style.setProperty('--z',z);d.classList.toggle('tel',!!tel);};
+  // Puldiga kaardilehelt siia: alt tulles alumine nähtav nupp, muidu valitud vaade
+  window.koduSisse=function(dir){document.documentElement.classList.add('kbd-nav');var b=document.querySelector('.bnav [aria-current]'),q=null;
+    if(dir==='up'){var m=-1;k.querySelectorAll('a[href],button,[tabindex="0"]').forEach(function(e){var r=e.getBoundingClientRect();if(r.width>2&&r.bottom<=innerHeight&&r.top>=0&&r.bottom>m){m=r.bottom;q=e;}});}
+    window.focus();(q||b).focus({preventScroll:true});};
+  uusHost.valmis();
+})();
 // --- TEEMA, HELEDUS JA VAATAJAD (ühised koduvaatega; seaded on samas brauseri mälus) ---
 (function () {
   const $ = id => document.getElementById(id);
@@ -652,6 +670,7 @@ footer{padding:14px 0 24px;font-size:12px}
         main = dir === 'right' ? b.left - a.right : a.left - b.right;
         if ((dir === 'right' ? b.left + b.width / 2 - (a.left + a.width / 2) : (a.left + a.width / 2) - (b.left + b.width / 2)) <= 2) continue;
         const overlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (uusHost && overlap <= 0) continue;   // kaardi sees: kõrvale ainult samal real, muidu vasakusse veergu
         cross = overlap > 0 ? 0 : Math.abs((b.top + b.height / 2) - (a.top + a.height / 2));
       } else {
         main = dir === 'down' ? b.top - a.bottom : a.top - b.bottom;
@@ -675,6 +694,8 @@ footer{padding:14px 0 24px;font-size:12px}
     if (el) {
       el.focus({ preventScroll: true });
       el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    } else if (uusHost && !document.querySelector('.dimback.open') && (() => { const k = document.getElementById('kerija'); return dir === 'left' || dir === 'right' || (dir === 'down' ? k.scrollTop + k.clientHeight >= k.scrollHeight - 4 : k.scrollTop < 4); })()) {
+      uusHost.valja(dir);
     } else if (dir === 'down' || dir === 'up') {
       window.scrollBy({ top: (dir === 'down' ? 1 : -1) * innerHeight * 0.6 });   // lehe lõpus/alguses keri edasi
     }
@@ -880,7 +901,7 @@ function cardsHtml(keys,tabs){
     } else nextV=`<span class="mo dim">${esc(s.nextText||"Uut mängu pole veel")}</span>`;
     return `<button class="card mini"${tabs?` role="tab" aria-selected="${k===sel}"`:""} data-k="${k}" style="--c:${COLORS[k]}">${cardBg(k,t)}
       <div class="mh">${tIco(k)}<b>${esc(MINI[k]||SHORT[k]||t.name)}</b>${formHtml(k)}</div>
-      <div class="ms">${esc(s.headline)}${s.sub?` <small>· ${esc(s.sub)}</small>`:""}</div>
+      <div class="ms">${esc(s.headline)}${s.sub?` <small><i class="pt" style="font-style:normal">· </i>${esc(s.sub)}</small>`:""}</div>
       <div class="mn">${nextV}</div>
     </button>`;}).join("");
 }
@@ -893,7 +914,7 @@ if(!VIEWS[view]) view="tana";
 function viewOf(k){for(const v in VIEWS) if(VIEWS[v].includes(k)) return v; return "tana";}
 function setView(v,k){
   if(!VIEWS[v]) v="tana";
-  view=v; document.body.dataset.view=v;
+  view=v; document.body.dataset.view=v; if(uusHost) uusHost.vaade(v);
   const ks=VIEWS[v].filter(x=>DATA&&DATA.teams[x]);
   if(ks.length){ sel=(k&&ks.includes(k))?k:(ks.includes(LASTSEL[v])?LASTSEL[v]:ks[0]); LASTSEL[v]=sel; }
   try{localStorage.setItem("sk-view",v);localStorage.setItem("sk-lastsel",JSON.stringify(LASTSEL));}catch(_){}
@@ -916,7 +937,7 @@ function renderNav(){
   });
 }
 document.getElementById("bnav").addEventListener("click",e=>{const b=e.target.closest("button[data-view]"); if(b) setView(b.dataset.view);});
-document.body.dataset.view=view;
+document.body.dataset.view=view; if(uusHost) uusHost.vaade(view);
 // Telekava: kui mäng/ralli on mõnes IPTV kanalis, näita linki "Vaata: kanal"
 let TVE=null;
 function tvLink(e){
@@ -1421,6 +1442,7 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 .news small .tico{width:14px;height:14px;vertical-align:-2px;margin-right:3px}
 .newsall{padding:6px 14px}
 </style>
+<script>if(uusHost)document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700;800;900&display=swap"><link rel="stylesheet" href="/sport/kaart.css">');</script>
 <script>
 // Külastuste ajalugu „Hetkel lehel” aknas (viimased 7 / 30 päeva)
 (function () {

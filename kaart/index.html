@@ -155,7 +155,12 @@
     .lood { flex: 1; min-height: 0; overflow-y: auto; padding: .6rem; margin: 0 -.6rem; } .lugu { width: 100%; display: grid; grid-template-columns: 7rem minmax(0, 1fr) auto; gap: 1.8rem; align-items: center; text-align: left; padding: .9rem 1.4rem .9rem .9rem; border-radius: 1.6rem; } .lugu.on { background: #1E4A38; } .lugu img, .lugu > i { width: 7rem; height: 7rem; border-radius: 1rem; background: #22384D; object-fit: cover; display: grid; place-items: center; font-size: 3.6rem; } .lugu b, .lugu small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .lugu b { font-weight: 700; } .lugu small { font-size: 2.4rem; color: #C3D2E0; } .lugu em { font-style: normal; font-size: 2.4rem; color: #C3D2E0; } .lood .nupp { margin: 1.4rem 1rem 0 0; }
     .kes { display: grid; grid-template-columns: 6.4rem minmax(0, 1fr) auto; gap: 2.2rem; align-items: center; padding: 1.3rem 0; border-bottom: .2rem solid #22384D; } .kes.bot { opacity: .65; } .lipp { width: 6.4rem; height: 4.4rem; object-fit: cover; border-radius: .7rem; background: #22384D; display: block; } .kes b { font-size: 3rem; font-weight: 800; } .kes small { display: block; font-size: 2.4rem; color: #C3D2E0; } .kes.mina b::after { content: ''; display: inline-block; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #7DF0BE; margin-left: 1.2rem; } .kes em { font-style: normal; font-weight: 700; } #k-h { margin: 2.6rem 0 0; } #k-a > .nupp { margin-top: 1.4rem; }
     .hrida { display: grid; grid-template-columns: 1fr 7rem 14rem 7rem; align-items: center; text-align: center; padding: 1.1rem 0; font-size: 3.2rem; font-weight: 700; } .hrida span { text-align: left; } .hrida button { width: 7rem; height: 7rem; border-radius: 50%; background: #22384D; font-size: 4rem; font-weight: 700; } .hrida + p { margin-top: 1.6rem; }
-    #sport-frame { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 50; background: #0d1117; display: none; } #sport-frame.open { display: block; } body.sport-open { overflow: hidden; }
+    #sport-frame { border: 0; display: none; } #sport-frame.open { display: block; } body.sport-open { overflow: hidden; }
+    /* Spordivaade: päis, kell ja alumine riba jäävad paigale, kaardi asemel on spordileht */
+    #sport-frame { position: absolute; left: 53.5rem; top: 0; width: calc(100vw - 53.5rem); height: calc(100vh - 27.8rem); z-index: 1; background: transparent; color-scheme: only dark; }
+    #app.sportis .map, #app.sportis .world, #app.sportis .tabs, #app.sportis .sub, #app.sportis .hours { display: none !important; }
+    #app.sportis .rows span { overflow: hidden; text-overflow: ellipsis; } #app.sportis .rows b { flex: none; }
+    .sp .ilmake { display: flex; align-items: center; gap: 1.2rem; font-size: 7rem; font-weight: 800; line-height: 1.05; letter-spacing: -.03em; } .sp .ilmake .ico { font-size: 6rem; }
     #dim { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 99; transition: opacity .6s; }
 
     /* Telefon: sama sisu üksteise all */
@@ -184,6 +189,9 @@
       .hours .h { display: flex; flex-direction: column; gap: .5rem; font-size: 2.4rem; padding: .9rem 0; } .hours .h > :first-child { justify-self: auto; }
       .bar { position: relative; height: auto; display: flex; flex-direction: column; gap: 3.4rem; padding: 3rem 3rem calc(3rem + env(safe-area-inset-bottom)); }
       .el { grid-template-columns: 1fr; gap: 1.4rem; } .bars div { font-size: 2rem; } .bars { gap: .35rem; } .sp { align-self: stretch; }
+      #app.sportis { height: 100dvh; min-height: 0; } #app.sportis .top { display: grid; grid-template-columns: 1fr auto; align-items: center; padding-top: 1.6rem; } #app.sportis .pages { font-size: 2.7rem; gap: 2rem; } #app.sportis .clock { font-size: 3.4rem; margin: 0; letter-spacing: -.02em; } #app.sportis .date, #app.sportis .day, #app.sportis .info, #app.sportis .bar > :not(.ra), #app.sportis .teade { display: none; }
+      #app.sportis #sport-frame { position: relative; left: auto; width: 100%; height: auto; flex: 1; min-height: 0; order: 3; } #app.sportis .bar { padding: 1.6rem 3rem calc(1.6rem + env(safe-area-inset-bottom)); flex: none; }
+      #app.sportis .ra .play, #app.sportis .ra .play.art { width: 9rem; height: 9rem; } #app.sportis .ra .play.art svg { width: 5.4rem; height: 5.4rem; padding: 1.3rem; } #app.sportis .ra .song { font-size: 2.8rem; -webkit-line-clamp: 1; margin-top: .4rem; } #app.sportis .ra .art { font-size: 2.3rem; }
       .teade { position: relative; left: auto; top: auto; order: 1; margin: 2rem 3rem 0; max-width: none; height: auto; min-height: 6.4rem; padding: 1rem 2rem; border-radius: 2.4rem; white-space: normal; text-align: left; font-size: 2.5rem; }
       .ft #mk { height: auto; } .ft button { height: 6rem; border-radius: 3rem; font-size: 2.5rem; }
       .card, .card.m-muusika, .card.m-heledus { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; } .card header { padding: calc(2rem + env(safe-area-inset-top)) 3rem 1.4rem; } .card .body { padding: .6rem 3rem calc(3rem + env(safe-area-inset-bottom)); }
@@ -306,16 +314,19 @@
   for (const t of TOWNS) { t.x = Math.round(MX(t.lon)); t.y = Math.round(MY(t.lat)); }
   const LAYERS = { ilm: 'Ilm', tuul: 'Tuul', rand: 'Rand', virmalised: 'Virmalised', homme: 'Homme' };
   // Värvid: [meri, naabermaad, Eesti, tekst]. Ilmakihil hommik/päev/õhtu/öö, teised kihid lähevad öösel tumedamaks.
-  const PAL = { ilm: ['#1D4A8C', '#315D9E', '#C9DDFB', '#0D2A57'], tuul: ['#3F3B7C', '#55518F', '#D9D5FA', '#262255'], rand: ['#0B5C7A', '#2A7190', '#F3E3BE', '#0A3346'], virmalised: ['#0F4C55', '#29636C', '#B9EBDB', '#083138'], homme: ['#7A340E', '#8D4A26', '#FBDCC0', '#4A1E06'] };
+  const PAL = { ilm: ['#1D4A8C', '#315D9E', '#C9DDFB', '#0D2A57'], tuul: ['#3F3B7C', '#55518F', '#D9D5FA', '#262255'], rand: ['#0B5C7A', '#2A7190', '#F3E3BE', '#0A3346'], virmalised: ['#0F4C55', '#29636C', '#B9EBDB', '#083138'], homme: ['#7A340E', '#8D4A26', '#FBDCC0', '#4A1E06'],
+    's-tana': ['#7A340E', '#8D4A26', '#FBDCC0', '#421A04'], 's-klubid': ['#14523B', '#2A6850', '#B9EBDB', '#07291B'], 's-koondised': ['#1D4A8C', '#315D9E', '#C9DDFB', '#0B2550'], 's-wrc': ['#7B1E2E', '#903545', '#FBD0D4', '#400B16'] };
   const DUSK = ['#4B3C78', '#655391', '#F6D2BC', '#2B1D4E'], NIGHT = ['#0E1D3C', '#1B2E56', '#93ABD6', '#081429'];
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), blend = (a, b, f) => '#' + rgb(a).map((v, i) => Math.round(v + (rgb(b)[i] - v) * f).toString(16).padStart(2, '0')).join('');
+  let sportOpen = false, sportView = 'tana', sportCol = null, sportFrame = null;
   const lim01 = v => Math.max(0, Math.min(1, v));
   function palette(ms, wv) {
-    const alt = sunAlt(TOWNS[0], ms), P = PAL[layer]; let c = P;
-    if (layer === 'ilm') c = alt >= -1 ? DUSK.map((d, i) => blend(d, P[i], lim01((alt + 1) / 5))) : NIGHT.map((n, i) => blend(n, DUSK[i], lim01((alt + 8) / 7)));
+    const alt = sunAlt(TOWNS[0], ms), P = PAL[sportOpen ? 's-' + sportView : layer]; let c = P;
+    if (sportOpen) { const n = lim01((2 - alt) / 10); c = P.map((v, i) => blend(v, '#000000', n * [.36, .32, .2, .3][i])); }
+    else if (layer === 'ilm') c = alt >= -1 ? DUSK.map((d, i) => blend(d, P[i], lim01((alt + 1) / 5))) : NIGHT.map((n, i) => blend(n, DUSK[i], lim01((alt + 8) / 7)));
     else if (layer !== 'virmalised') { const n = lim01((2 - alt) / 10); c = P.map((v, i) => blend(v, '#000000', n * [.36, .32, .2, .3][i])); }
     ['--sea', '--far', '--land', '--ink'].forEach((k, i) => wv ? $('app').style.removeProperty(k) : $('app').style.setProperty(k, c[i]));
-    document.querySelector('meta[name="theme-color"]').content = wv ? '#0C3A44' : c[0];
+    document.querySelector('meta[name="theme-color"]').content = wv ? '#0C3A44' : c[0]; sportCol = c; if (sportOpen) sportStyle();
   }
   let layer = LAYERS[store.get('kaart_kiht')] ? store.get('kaart_kiht') : 'ilm';
   let sel = Math.max(0, TOWNS.findIndex(t => t.n === (store.get('kaart_linn') || homeTown())));
@@ -503,15 +514,16 @@
   }
   function draw() { drawMap(); buildAlerts(); }
   function drawMap() {
-    const wv = layer === 'virmalised' && world;
+    const wv = layer === 'virmalised' && world && !sportOpen;
     $('app').dataset.layer = layer; $('app').classList.toggle('ilmavaade', wv);
     for (const b of $('sub').children) b.setAttribute('aria-pressed', (b.dataset.w === '1') === world);
-    const shown = at ?? (layer === 'homme' ? dayStart(1) + 13 * H : Date.now()); palette(layer === 'virmalised' ? Date.now() : shown, wv); drawRain(layer === 'ilm' || layer === 'homme' ? shown : null);
+    const shown = sportOpen ? Date.now() : at ?? (layer === 'homme' ? dayStart(1) + 13 * H : Date.now()); palette(layer === 'virmalised' ? Date.now() : shown, wv); drawRain(layer === 'ilm' || layer === 'homme' ? shown : null);
     for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.k === layer);
     // Rannakihil on ainult mereäärsed linnad; sisemaa linna valik jääb meelde, aga näitame Pärnut
     const cur = layer === 'rand' && !TOWNS[sel].b ? 0 : sel;
     TOWNS.forEach((t, i) => { const el = townEls[i]; el.hidden = layer === 'rand' && !t.b; el.classList.toggle('on', i === cur); el.setAttribute('aria-pressed', i === cur); dotEls[i].hidden = el.hidden; dotEls[i].classList.toggle('on', i === cur); el.firstElementChild.innerHTML = value(t); });
     const t = TOWNS[cur], x = wv ? worldInfo(t) : info(t);
+    if (sportOpen) return sportInfo();
     $('i-title').textContent = x.h; $('i-sub').textContent = x.p;
     $('i-rows').innerHTML = x.rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
     const ft = document.activeElement && document.activeElement.closest('button.h') ? document.activeElement.dataset.t : null;
@@ -683,6 +695,8 @@
   }
   function drawSport() {
     const up = nextEvents(), today = iso(Date.now()), done = events.filter(e => e.score && e.date === today && e.title).sort((x, y) => start(y) - start(x))[0], n = up[0], el = $('sport');
+    el.setAttribute('href', sportOpen ? '/kaart/' : '/sport/');
+    if (sportOpen) { const t = TOWNS[sel], r = nowRow(t); sportInfo(); el.innerHTML = `<div class="lab">${t.n} praegu</div>` + (r ? `<div class="ilmake">${wxIcon(r.sym)}${deg(r.T)}</div><div class="cnt">${wxText(r.sym)}, tuul ${Math.round(r.w)} m/s</div>` : ''); return; }
     const nx = e => e ? `<div class="nx">${esc(when(e))}: ${esc(e.title)}</div>` : '', big = e => `<div class="big">${esc(e.title)}</div>`, sc = v => `<div class="sc">${esc(String(v).replace(':', '–'))}</div>`;
     if (n && n.live && n.live.score) { const l = n.live; el.innerHTML = `<div class="lab live">${esc(l.pause || [l.period, l.clock].filter(Boolean).join(', ') || 'Mäng käib')}</div>${sc(l.score)}${big(n)}`; return; }
     if (done && !(n && n.date === today)) { el.innerHTML = `<div class="lab">${done.result === 'W' ? 'Võit!' : 'Lõppes'}</div>${sc(done.score)}${big(done)}${nx(n)}`; return; }
@@ -753,20 +767,37 @@
   document.addEventListener('keydown', e => { if (mType && (e.key === 'Escape' || (e.key === 'Backspace' && e.target.tagName !== 'INPUT'))) { e.preventDefault(); closeModal(); } });
 
   // ================= SPORDILEHT KAARDI PEAL (raadio ja Spotify ei katke) =================
-  let sportFrame = null, sportOpen = false;
-  function showSport(push) {
+  const phone = matchMedia('(max-width: 760px)');
+  function sportStyle() { try { sportFrame.contentWindow.koduStiil(sportCol, phone.matches ? 1 : parseFloat(getComputedStyle(document.documentElement).fontSize) / 5, phone.matches); } catch (e) {} }
+  addEventListener('resize', () => { if (sportOpen) sportStyle(); });
+  // Spordileht (sport/index.html) räägib kaardilehega selle kaudu
+  window.koduKaart = {
+    valmis: () => sportStyle(), vaade: v => { sportView = v; if (sportOpen) drawMap(); },
+    valja: dir => { const el = dir === 'left' ? document.querySelector('.pages [aria-current]') : dir === 'down' ? $('r-play') : dir === 'up' && !$('teade').hidden ? $('teade') : null; if (el) { document.documentElement.classList.add('kbd-nav'); window.focus(); el.focus({ preventScroll: true }); } }
+  };
+  const navMark = () => { for (const a of document.querySelectorAll('.pages a')) { const on = a.getAttribute('href') === (sportOpen ? '/sport/' : '/kaart/'); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); } };
+  function showSport(push, hash = '') {
     const fresh = !sportFrame;
-    if (fresh) { sportFrame = document.createElement('iframe'); sportFrame.id = 'sport-frame'; sportFrame.title = 'Sport'; sportFrame.src = '/sport/'; document.body.appendChild(sportFrame); }
-    sportFrame.classList.add('open'); document.body.classList.add('sport-open'); sportOpen = true;
+    if (fresh) { sportFrame = document.createElement('iframe'); sportFrame.id = 'sport-frame'; sportFrame.title = 'Sport'; sportFrame.src = '/sport/' + hash; $('app').insertBefore(sportFrame, $('app').querySelector('.bar')); }
+    sportOpen = true; sportFrame.classList.add('open'); document.body.classList.add('sport-open'); $('app').classList.add('sportis'); navMark(); scrollTo(0, 0); draw(); drawSport(); sportStyle();
     if (push) { const f = () => history.pushState({ page: 'sport' }, '', '/sport/'); if (fresh) sportFrame.addEventListener('load', f, { once: true }); else f(); }
-    setTimeout(() => { try { sportFrame.contentWindow.focus(); } catch (e) {} }, 60); ping();
+    const foc = () => { try { sportFrame.contentWindow.focus(); if (document.documentElement.classList.contains('kbd-nav')) sportFrame.contentWindow.koduSisse('right'); } catch (e) {} };
+    if (fresh) sportFrame.addEventListener('load', () => { sportStyle(); setTimeout(foc, 60); }, { once: true }); else setTimeout(foc, 60);
+    ping();
   }
-  function hideSport() { if (!sportOpen) return; sportFrame.classList.remove('open'); document.body.classList.remove('sport-open'); sportOpen = false; const a = document.querySelector('.pages a[href="/sport/"]'); a.focus({ preventScroll: true }); drawWorld(); ping(); }
-  window.closeSport = () => { if (history.state && history.state.page === 'sport') history.back(); else { hideSport(); history.pushState({ page: 'map' }, '', '/kaart/'); } };
+  function hideSport() { if (!sportOpen) return; sportOpen = false; sportFrame.classList.remove('open'); document.body.classList.remove('sport-open'); $('app').classList.remove('sportis'); navMark(); draw(); drawWorld(); drawSport(); document.querySelector('.pages a[href="/kaart/"]').focus({ preventScroll: true }); ping(); }
+  window.closeSport = () => { if (history.state && history.state.page === 'sport' && history.state.kaart !== 0) history.back(); else { hideSport(); history.pushState({ page: 'map' }, '', '/kaart/'); } };
+  // Vasak veerg spordivaates: meie järgmised mängud (kuni 3 ühelt meeskonnalt)
+  function sportInfo() {
+    const per = {}, l = nextEvents().filter(e => (per[e.team] = (per[e.team] || 0) + 1) <= 3).slice(0, 6), d = e => e.live && e.live.score ? e.live.score.replace(':', '–') : when(e).replace(' kell ', ' ');
+    $('i-title').textContent = 'Järgmised mängud'; $('i-sub').textContent = l.length ? '' : 'Kalender on praegu tühi';
+    $('i-rows').innerHTML = l.map(e => `<div><span>${esc(e.title)}</span><b>${esc(d(e))}</b></div>`).join('');
+  }
   window.koduDimReload = () => applyDim();
-  history.replaceState({ page: 'map' }, '', location.pathname);
+  const startSport = /[?&]v=sport/.test(location.search), startHash = location.hash;
+  history.replaceState(startSport ? { page: 'sport', kaart: 0 } : { page: 'map' }, '', startSport ? '/sport/' : location.pathname);
   addEventListener('popstate', e => { const p = e.state && e.state.page; if (p === 'sport') return showSport(false); hideSport(); if (p !== 'modal') hideModal(); });
-  document.addEventListener('click', e => { const a = e.target.closest('a[href="/sport/"]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); showSport(true); });
+  document.addEventListener('click', e => { const a = e.target.closest('a[href="/sport/"], a[href="/kaart/"]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); if (a.getAttribute('href') === '/kaart/') { if (sportOpen) closeSport(); } else if (!sportOpen) showSport(true); });
 
   // ================= SPOTIFY (server: /api/radio?sp=…, sama mis avalehel) =================
   let src = (store.get('kaart_allikas') || store.get('koduvaade_src')) === 'spotify' ? 'spotify' : 'radio';
@@ -1013,19 +1044,21 @@
   const DIR = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
   document.addEventListener('keydown', e => {
     const d = DIR[e.key]; if (!d || e.ctrlKey || e.altKey || e.metaKey) return; e.preventDefault(); document.documentElement.classList.add('kbd-nav');
-    if (sportOpen) { try { sportFrame.contentWindow.focus(); } catch (x) {} return; }
-    const all = [...(mType ? $('m-card') : document).querySelectorAll('a[href], button')].filter(x => x.tabIndex >= 0 && x.getClientRects().length), cur = document.activeElement;
-    if (!all.includes(cur)) return (mType ? all[0] : townEls[sel].getClientRects().length ? townEls[sel] : $('sub').lastElementChild).focus({ preventScroll: true });
+    if (sportOpen && !mType && (document.activeElement === sportFrame || document.activeElement === document.body)) { try { sportFrame.contentWindow.koduSisse('right'); } catch (x) {} return; }
+    const all = [...(mType ? $('m-card') : document).querySelectorAll('a[href], button')].filter(x => x.tabIndex >= 0 && x.getClientRects().length).concat(sportOpen && !mType ? [sportFrame] : []), cur = document.activeElement;
+    if (!all.includes(cur)) return (mType ? all[0] : townEls[sel].getClientRects().length ? townEls[sel] : $('sub').getClientRects().length ? $('sub').lastElementChild : document.querySelector('.pages [aria-current]')).focus({ preventScroll: true });
     const a = cur.getBoundingClientRect(), mid = r => [r.left + r.width / 2, r.top + r.height / 2], [ax, ay] = mid(a); let best = null, bs = 1e9;
     for (const x of all) { if (x === cur) continue; const b = x.getBoundingClientRect(), [bx, by] = mid(b), fw = (bx - ax) * d[0] + (by - ay) * d[1]; if (fw <= 2) continue;
       const lap = d[0] > 0 ? a.right - b.left : d[0] < 0 ? b.right - a.left : d[1] > 0 ? a.bottom - b.top : b.bottom - a.top; if (lap > .4 * (d[0] ? Math.min(a.width, b.width) : Math.min(a.height, b.height))) continue;   // ei ole päriselt selles suunas
       const main = Math.max(0, d[0] > 0 ? b.left - a.right : d[0] < 0 ? a.left - b.right : d[1] > 0 ? b.top - a.bottom : a.top - b.bottom);
       const ov = d[0] ? Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) : Math.min(a.right, b.right) - Math.max(a.left, b.left), s = main + (ov > 0 ? 0 : Math.abs(d[0] ? by - ay : bx - ax) * 2.5) + (ov > 0 ? Math.abs(d[0] ? by - ay : bx - ax) * .2 : 0);
       if (s < bs) { bs = s; best = x; } }
+    if (best && best === sportFrame) { try { sportFrame.contentWindow.koduSisse(d[1] < 0 ? 'up' : 'right'); } catch (x) {} return; }
     if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } else if (mType && d[1]) $('m-b').scrollBy({ top: d[1] * innerHeight * .4, behavior: 'smooth' });
   });
   document.addEventListener('pointermove', () => document.documentElement.classList.remove('kbd-nav'), { passive: true });
 
+  if (startSport) showSport(false, startHash);
   applyDim(); drawRadio(); spLoop(); tick(); draw(); drawWorld(); refresh();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawWorld);
   setInterval(tick, 1000); setInterval(loadWeather, 30 * 60000); setInterval(loadRain, 30 * 60000); setInterval(loadSea, 60 * 60000); setInterval(loadAurora, 5 * 60000); setInterval(loadOvation, 5 * 60000); setInterval(loadPower, 10 * 60000);

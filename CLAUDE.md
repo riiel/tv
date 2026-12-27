@@ -17,7 +17,7 @@ Seda faili loeb Claude igas vestluses, mis selle hoidlaga töötab. Siin on reeg
 |---|---|---|
 | Koduvaade (avaleht) | `/` | `index.html` |
 | Kaardivaade (uue avalehe PROOV, 26.12) | `/kaart` | `kaart/index.html` (iseseisev leht: Eesti kaart, kihid ilm/tuul/rand/virmalised/homme, elekter, raadio, sport; paremal valitud tund juhib kogu kaarti (`setAt`), sajualad Open-Meteo 13×9 võrgust (`loadRain`, localStorage 1 h), värvid päikese kõrguse järgi (`palette`); aknad `openModal('muusika'|'kes'|'heledus')` (Raadio/Spotify, külastajad, heledus), teated `buildAlerts`; Sport avaneb kaardi peal iframe'is nagu koduvaates, nii et raadio ei katke (`window.koduRadio`, `closeSport`, `koduDimReload`); virmaliste kihil lüliti Eesti/Maailm = poolusevaade NOAA OVATION andmetest, `/api/ovation` `points` + `south`; link koduvaate jaluses „Kaart (proov)”) |
-| Spordileht | `/sport` | `sport/index.html`, `sport/data.json` |
+| Spordileht | `/sport` | `sport/index.html`, `sport/data.json`; kaardivaate sees (`window.koduKaart`, klass `html.uus`) kujundus `sport/kaart.css`: päis, kell, raadio ja alumine riba on kaardilehe omad, iframe'is ainult sisu; eraldi avatud `/sport/` suunab `/kaart/?v=sport`; vana koduvaate iframe'is jääb vana kujundus |
 | IPTV | `/iptv` | `iptv/index.html` (üks suur leht), logod `iptv/logos/` |
 | Android-äpp „Koduvaade” (Shield + telefon) | – | `android/` |
 | Varukoopia | `/Tagavara.html` | vana koduvaade, ei muuda |

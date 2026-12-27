@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700;800;900&display=swap" />
+  <script defer src="/iptv/tvmatch.js"></script>
   <style>
     /* Mõõdud on rem-ides: 1rem = 1/192 ekraani laiusest (1920 laiusel = 10 px). Teler, arvuti ja telefon kasutavad sama kujundust. */
     :root { color-scheme: only dark; }   /* muidu muudab telefoni tume režiim lehe värvid ise ära */
@@ -129,6 +130,32 @@
     .sp .live::before { content: ''; display: inline-block; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #FF5B5B; margin-right: 1rem; }
     .ft { grid-column: 1 / -1; align-self: end; display: flex; justify-content: space-between; gap: 3rem; font-size: 2.4rem; font-weight: 600; color: #B4C3D2; white-space: nowrap; overflow: hidden; }
     .ft div { display: flex; gap: 3.4rem; } .ft .up { color: #7FE3AE; } .ft .dn { color: #FF9C8F; }
+    .ft #mk { flex: 1; min-width: 0; flex-wrap: wrap; height: 1.3em; overflow: hidden; } .ft { align-items: center; }
+    .ft .btns { gap: 1.2rem; } .ft button { height: 4.4rem; padding: 0 2rem; border-radius: 2.2rem; background: #1C2B3A; color: #fff; }
+    .ra .st .menu { width: auto; min-width: 0; height: 4.8rem; padding: 0 1.6rem 0 2rem; border-radius: 2.4rem; background: #23303D; color: #FFB5D6; display: flex; gap: .8rem; align-items: center; } .ra .st .menu span { flex: 0 1 auto; } .ra .st .menu .ico { font-size: 2.4rem; }
+
+    /* Teade */
+    .teade { position: absolute; left: 56rem; top: 3.4rem; max-width: calc(100vw - 138rem); height: 6.6rem; padding: 0 2.6rem 0 2rem; border-radius: 3.3rem; background: var(--ink); display: flex; align-items: center; gap: 1.2rem; font-size: 2.6rem; font-weight: 700; white-space: nowrap; z-index: 2; box-shadow: inset 0 0 0 .3rem var(--c); }
+    .teade[hidden] { display: none; } .teade .ico { font-size: 3.4rem; color: var(--c); } .teade span { overflow: hidden; text-overflow: ellipsis; } .teade small { font-size: 2.2rem; font-weight: 600; opacity: .75; }
+
+    /* Aken: muusika, külastajad, heledus */
+    .modal { position: fixed; inset: 0; z-index: 60; background: rgba(4,12,20,.72); display: grid; place-items: center; } .modal[hidden] { display: none; }
+    .card { width: 104rem; max-width: 94vw; max-height: 92vh; background: #0F2030; border-radius: 3.2rem; display: flex; flex-direction: column; overflow: hidden; font-size: 2.7rem; } .card.m-muusika { width: 156rem; height: 90rem; } .card.m-heledus { width: 84rem; }
+    .card header { display: flex; justify-content: space-between; align-items: center; padding: 3rem 4rem 1.6rem; } .card h2 { font-size: 4.4rem; font-weight: 800; } .card h3 { margin: 2.4rem 0 .8rem; font-size: 2.9rem; font-weight: 800; }
+    .card .body { padding: .8rem 4rem 3.4rem; overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 0; } .card p { margin: .4rem 0 1.6rem; color: #C3D2E0; font-weight: 500; line-height: 1.4; }
+    .nupp { display: inline-flex; align-items: center; justify-content: center; min-height: 6.4rem; padding: 0 3rem; border-radius: 3.2rem; background: #22384D; font-size: 2.6rem; font-weight: 700; }
+    .seg { display: flex; gap: 1.2rem; margin-bottom: 2.2rem; } .seg button { height: 6.6rem; padding: 0 3.4rem; border-radius: 3.3rem; background: #22384D; font-size: 2.8rem; font-weight: 700; } .card .seg [aria-pressed="true"] { background: #fff; color: #0F2030; }
+    .jaamad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.8rem; } .jaamad button { height: 27rem; border-radius: 2.4rem; background: #1A3044; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem; } .jaamad svg { width: 11rem; height: 11rem; } .jaamad b { font-size: 3rem; font-weight: 800; } .jaamad span { font-size: 2.4rem; height: 1.2em; color: #FFB5D6; font-weight: 600; } .jaamad [aria-pressed="true"] { background: #56203F; }
+    .m-muusika .body { display: flex; flex-direction: column; } .s2 { flex: 1; min-height: 0; display: grid; grid-template-columns: 50rem minmax(0, 1fr); gap: 5rem; } #s-l { min-width: 0; } #s-r { min-height: 0; display: flex; flex-direction: column; min-width: 0; }
+    .pilt { width: 21rem; height: 21rem; border-radius: 2rem; background: #1A3044 center/cover; } #s-l h3 { margin: 1.6rem 0 .2rem; font-size: 3.6rem; line-height: 1.12; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } #s-l p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #s-l > p:only-of-type, #s-l > p:has(+ .nupp) { white-space: normal; margin-bottom: 2rem; }
+    .riba { display: block; width: 100%; height: 1.4rem; border-radius: .7rem; background: #2B435A; margin: 1.8rem 0 .6rem; overflow: hidden; } .riba i { display: block; height: 100%; width: 0; background: #5BE38F; } .aeg { font-size: 2.4rem; color: #C3D2E0; height: 1.3em; }
+    .nupud { display: flex; align-items: center; gap: 1.4rem; margin: 1rem 0 1.8rem; } .nupud button { width: 7.6rem; height: 7.6rem; border-radius: 50%; background: #22384D; display: grid; place-items: center; font-size: 3.6rem; } .nupud .suur { width: 10rem; height: 10rem; background: #5BE38F; color: #06240F; } .nupud .suur svg { width: 4.6rem; height: 4.6rem; fill: currentColor; } .nupud [aria-pressed="true"] { color: #5BE38F; } .nupud #s-like[aria-pressed="true"] path { fill: currentColor; }
+    #s-l .nupp { max-width: 100%; } .jrg { padding-top: 1.4rem; font-size: 2.4rem; }
+    .loendid { display: flex; gap: 1rem; overflow-x: auto; padding: .6rem; margin: -.6rem -.6rem 1rem; flex: none; scrollbar-width: none; } .loendid button { flex: none; height: 5.8rem; padding: 0 2.4rem; border-radius: 2.9rem; background: #22384D; font-size: 2.5rem; font-weight: 700; } .loendid [aria-pressed="true"] { background: #fff; color: #0F2030; }
+    .lood { flex: 1; min-height: 0; overflow-y: auto; padding: .6rem; margin: 0 -.6rem; } .lugu { width: 100%; display: grid; grid-template-columns: 7rem minmax(0, 1fr) auto; gap: 1.8rem; align-items: center; text-align: left; padding: .9rem 1.4rem .9rem .9rem; border-radius: 1.6rem; } .lugu.on { background: #1E4A38; } .lugu img, .lugu > i { width: 7rem; height: 7rem; border-radius: 1rem; background: #22384D; object-fit: cover; display: grid; place-items: center; font-size: 3.6rem; } .lugu b, .lugu small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .lugu b { font-weight: 700; } .lugu small { font-size: 2.4rem; color: #C3D2E0; } .lugu em { font-style: normal; font-size: 2.4rem; color: #C3D2E0; } .lood .nupp { margin: 1.4rem 1rem 0 0; }
+    .kes { display: grid; grid-template-columns: 6.4rem minmax(0, 1fr) auto; gap: 2.2rem; align-items: center; padding: 1.3rem 0; border-bottom: .2rem solid #22384D; } .kes.bot { opacity: .65; } .lipp { width: 6.4rem; height: 4.4rem; object-fit: cover; border-radius: .7rem; background: #22384D; display: block; } .kes b { font-size: 3rem; font-weight: 800; } .kes small { display: block; font-size: 2.4rem; color: #C3D2E0; } .kes.mina b::after { content: ''; display: inline-block; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #7DF0BE; margin-left: 1.2rem; } .kes em { font-style: normal; font-weight: 700; } #k-h { margin: 2.6rem 0 0; } #k-a > .nupp { margin-top: 1.4rem; }
+    .hrida { display: grid; grid-template-columns: 1fr 7rem 14rem 7rem; align-items: center; text-align: center; padding: 1.1rem 0; font-size: 3.2rem; font-weight: 700; } .hrida span { text-align: left; } .hrida button { width: 7rem; height: 7rem; border-radius: 50%; background: #22384D; font-size: 4rem; font-weight: 700; } .hrida + p { margin-top: 1.6rem; }
+    #sport-frame { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 50; background: #0d1117; display: none; } #sport-frame.open { display: block; } body.sport-open { overflow: hidden; }
     #dim { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 99; transition: opacity .6s; }
 
     /* Telefon: sama sisu üksteise all */
@@ -157,6 +184,10 @@
       .hours .h { display: flex; flex-direction: column; gap: .5rem; font-size: 2.4rem; padding: .9rem 0; } .hours .h > :first-child { justify-self: auto; }
       .bar { position: relative; height: auto; display: flex; flex-direction: column; gap: 3.4rem; padding: 3rem 3rem calc(3rem + env(safe-area-inset-bottom)); }
       .el { grid-template-columns: 1fr; gap: 1.4rem; } .bars div { font-size: 2rem; } .bars { gap: .35rem; } .sp { align-self: stretch; }
+      .teade { position: relative; left: auto; top: auto; order: 1; margin: 2rem 3rem 0; max-width: none; height: auto; min-height: 6.4rem; padding: 1rem 2rem; border-radius: 2.4rem; white-space: normal; text-align: left; font-size: 2.5rem; }
+      .ft #mk { height: auto; } .ft button { height: 6rem; border-radius: 3rem; font-size: 2.5rem; }
+      .card, .card.m-muusika, .card.m-heledus { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; } .card header { padding: calc(2rem + env(safe-area-inset-top)) 3rem 1.4rem; } .card .body { padding: .6rem 3rem calc(3rem + env(safe-area-inset-bottom)); }
+      .jaamad { grid-template-columns: 1fr 1fr; gap: 1.4rem; } .jaamad button { height: 21rem; } .jaamad svg { width: 8rem; height: 8rem; } .m-muusika .body { display: block; } .s2 { display: block; } .pilt { width: 22rem; height: 22rem; margin: 0 auto; } #s-l { text-align: center; } .nupud { justify-content: center; } #s-r { display: block; margin-top: 3rem; } .lood { overflow: visible; } .hrida { grid-template-columns: 1fr 7rem 12rem 7rem; font-size: 2.9rem; } .kes { gap: 1.6rem; } .seg button { padding: 0 2.4rem; font-size: 2.5rem; }
       .ft { align-self: stretch; white-space: normal; flex-direction: column; gap: 1rem; } .ft div { flex-wrap: wrap; gap: .6rem 2.4rem; }
     }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -185,6 +216,7 @@
     <section class="info" aria-live="polite"><h2 id="i-title">Laen ilma…</h2><p id="i-sub"></p><div class="rows" id="i-rows"></div></section>
   </div>
 
+  <button class="teade" id="teade" hidden></button>
   <div class="tabs" id="tabs" role="group" aria-label="Kaardi kiht"></div>
   <div class="sub" id="sub" role="group" aria-label="Virmaliste ala"><button data-w="0">Eesti</button><button data-w="1">Maailm</button></div>
   <div class="world" id="world">
@@ -202,14 +234,15 @@
     <div class="ra">
       <button class="play" id="r-play" aria-label="Mängi raadiot"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="r-ico" d=""/></svg></button>
       <div class="txt">
-        <div class="st"><button id="r-prev" aria-label="Eelmine jaam"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button id="r-next" aria-label="Järgmine jaam"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><span id="r-st"></span></div>
+        <div class="st"><button id="r-prev" aria-label="Eelmine jaam"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button id="r-next" aria-label="Järgmine jaam"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><button class="menu" id="r-menu" aria-label="Vali jaam või Spotify"><span id="r-st"></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
         <div class="song" id="r-song"></div><div class="art" id="r-art"></div>
       </div>
     </div>
     <a class="sp" href="/sport/" id="sport"></a>
-    <div class="ft"><div id="mk"></div><div id="on"></div></div>
+    <div class="ft"><div id="mk"></div><div class="btns"><button id="b-on">1 hetkel lehel</button><button id="b-dim">Heledus</button></div></div>
   </section>
 </div>
+<div class="modal" id="modal" hidden><div class="card" id="m-card" role="dialog" aria-modal="true" aria-labelledby="m-h"><header><h2 id="m-h"></h2><button class="nupp" id="m-x">Sulge</button></header><div class="body" id="m-b"></div></div></div>
 <div id="dim"></div>
 <audio id="radio" preload="none"></audio>
 <script>
@@ -230,7 +263,7 @@
   }
 
   // --- Ikoonid (Lucide, ISC; samad mis koduvaates) ---
-  const ICON = {"sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41\"/>", "moon": "<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>", "cloud": "<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z\"/>", "cloudSun": "<path d=\"M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41M15.947 12.65a4 4 0 0 0-5.925-4.128\"/><path d=\"M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z\"/>", "cloudMoon": "<path d=\"M13 16a3 3 0 1 1 0 6H7a5 5 0 1 1 4.9-6Z\"/><path d=\"M10.1 9A6 6 0 0 1 16 4a4.24 4.24 0 0 0 6 6 6 6 0 0 1-3 5.197\"/>", "cloudRain": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"M16 14v6M8 14v6M12 16v6\"/>", "cloudSunRain": "<path d=\"M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41M15.947 12.65a4 4 0 0 0-5.925-4.128\"/><path d=\"M3 20a5 5 0 1 1 8.9-4H13a3 3 0 0 1 2 5.24M11 20v2M7 19v2\"/>", "cloudSnow": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"M8 15h.01M8 19h.01M12 17h.01M12 21h.01M16 15h.01M16 19h.01\"/>", "cloudSleet": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"M8 14v3M16 14v3M12 16v3M8 21h.01M16 21h.01M12 23h.01\"/>", "cloudLightning": "<path d=\"M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973\"/><path d=\"m13 12-3 5h4l-3 5\"/>", "cloudFog": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"M16 17H7M17 21H9\"/>"};
+  const ICON = {"sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41\"/>", "moon": "<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>", "cloud": "<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z\"/>", "cloudSun": "<path d=\"M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41M15.947 12.65a4 4 0 0 0-5.925-4.128\"/><path d=\"M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z\"/>", "cloudMoon": "<path d=\"M13 16a3 3 0 1 1 0 6H7a5 5 0 1 1 4.9-6Z\"/><path d=\"M10.1 9A6 6 0 0 1 16 4a4.24 4.24 0 0 0 6 6 6 6 0 0 1-3 5.197\"/>", "cloudRain": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"M16 14v6M8 14v6M12 16v6\"/>", "cloudSunRain": "<path d=\"M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41M15.947 12.65a4 4 0 0 0-5.925-4.128\"/><path d=\"M3 20a5 5 0 1 1 8.9-4H13a3 3 0 0 1 2 5.24M11 20v2M7 19v2\"/>", "cloudSnow": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"M8 15h.01M8 19h.01M12 17h.01M12 21h.01M16 15h.01M16 19h.01\"/>", "cloudSleet": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"M8 14v3M16 14v3M12 16v3M8 21h.01M16 21h.01M12 23h.01\"/>", "cloudLightning": "<path d=\"M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973\"/><path d=\"m13 12-3 5h4l-3 5\"/>", "cloudFog": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"M16 17H7M17 21H9\"/>", "wind": "<path d=\"M12.8 19.6A2 2 0 1 0 14 16H2M17.5 8a2.5 2.5 0 1 1 2 4H2M9.8 4.4A2 2 0 1 1 11 8H2\"/>", "snowflake": "<path d=\"M2 12h20M12 2v20M20 16l-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4M8 20l4-4 4 4\"/>", "sparkles": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/>", "zap": "<path d=\"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z\"/>", "tv": "<rect x=\"2\" y=\"6\" width=\"20\" height=\"13\" rx=\"2\"/><path d=\"M8 2l4 4 4-4M10 10l4 2.5-4 2.5z\"/>"};
   ICON.cloudSunRain = ICON.cloudSunRain.replace('M11 20v2M7 19v2', '"/><path d="M11 20v2M7 19v2');
   // Värv osade kaupa: s = päike, c = pilv, r = vihm, w = lumi, m = kuu, l = välk
   const PARTS = { sun: 'ss', moon: 'm', cloud: 'c', cloudSun: 'sc', cloudMoon: 'cm', cloudRain: 'cr', cloudSunRain: 'scr', cloudSnow: 'cw', cloudSleet: 'cr', cloudLightning: 'cl', cloudFog: 'c' };
@@ -421,7 +454,8 @@
   $('hours').addEventListener('focusin', e => { const m = hourOf(e); if (m !== undefined && document.documentElement.classList.contains('kbd-nav')) setAt(m); });
   const townEls = [...document.querySelectorAll('.town')];
   $('tabs').innerHTML = Object.entries(LAYERS).map(([k, n]) => `<button data-k="${k}">${n}</button>`).join('');
-  $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { layer = b.dataset.k; at = null; clearTimeout(atTimer); store.set('kaart_kiht', layer); draw(); drawWorld(); } });
+  $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setLayer(b.dataset.k); });
+  function setLayer(k) { layer = k; at = null; clearTimeout(atTimer); store.set('kaart_kiht', layer); draw(); drawWorld(); }
   $('map').addEventListener('click', e => { const b = e.target.closest('.town'); if (b) { sel = +b.dataset.i; store.set('kaart_linn', TOWNS[sel].n); draw(); } });
 
   $('sub').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { world = b.dataset.w === '1'; store.set('kaart_maailm', world ? '1' : '0'); draw(); drawWorld(); } });
@@ -467,7 +501,8 @@
     const head0 = pick ? row(null, first, layer === 'virmalised' ? ico('moon') : cut > 5 ? v0.slice(0, cut) : '', cut > 5 ? v0.slice(cut) : v0) : '';
     return `<h2>${head}</h2>` + head0 + list.map(ms => row(ms, hh(ms), ...f(ms))).join('');
   }
-  function draw() {
+  function draw() { drawMap(); buildAlerts(); }
+  function drawMap() {
     const wv = layer === 'virmalised' && world;
     $('app').dataset.layer = layer; $('app').classList.toggle('ilmavaade', wv);
     for (const b of $('sub').children) b.setAttribute('aria-pressed', (b.dataset.w === '1') === world);
@@ -617,9 +652,11 @@
   const KEEP = Object.fromEntries('DJ MC ATB ABBA AC/DC U2 INXS TLC KLF EMF BTS LP OMI MGMT NOËP 5MIINUST JVKE RAYE HAIM MIKA UK USA TV OK II III IV XL R3HAB W&W OneRepublic LMFAO ZZ LSD PSY'.split(' ').map(w => [w.toLowerCase(), w]));
   const normal = s => /[A-ZÕÄÖÜ]{3}/.test(s) && s === s.toUpperCase() ? s.toLowerCase().split(' ').map(w => { const c = w.replace(/[(),]/g, ''); return KEEP[c] ? w.replace(c, KEEP[c]) : /^(feat|ft|vs)\.?$/.test(c) ? w : w.replace(/(^|[(\-/.])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); }).join(' ') : s;
   function setArt(u) { if (u === art) return; art = u; const p = $('r-play'), off = () => { p.classList.remove('art'); p.style.backgroundImage = ''; }; if (!/^https:\/\/[^"'()\s]+$/.test(u || '')) return off(); const im = new Image(); im.onload = () => { if (art === u) { p.classList.add('art'); p.style.backgroundImage = `url("${u}")`; } }; im.onerror = () => { if (art === u) off(); }; im.src = u; }
+  function setPlayIcon(on, label) { $('r-ico').setAttribute('d', on ? 'M6 4h4.5v16H6zM13.5 4H18v16h-4.5z' : 'M7 4v16l13-8z'); $('r-play').setAttribute('aria-label', label); }
   function drawRadio(msg) {
+    if (src === 'spotify' && radio.paused) return spDraw();
     const on = !radio.paused, m = song.match(/^(.+?)\s+[-–—]\s+(.+)$/);
-    $('r-ico').setAttribute('d', on ? 'M6 4h4.5v16H6zM13.5 4H18v16h-4.5z' : 'M7 4v16l13-8z'); $('r-play').setAttribute('aria-label', on ? 'Peata raadio' : 'Mängi raadiot');
+    setPlayIcon(on, on ? 'Peata raadio' : 'Mängi raadiot');
     $('r-st').textContent = NICE[st];
     $('r-song').textContent = msg || (on ? (m ? normal(m[2]) : normal(song) || 'Otse-eetris') : 'Raadio on peatatud'); $('r-art').textContent = !msg && on && m ? normal(m[1]) : ''; if (!on || !song) setArt('');
     try { if (window.KoduvaadeApp) KoduvaadeApp.radio(on, ST[st].name, song || 'Otse-eetris'); } catch (e) {}
@@ -631,9 +668,7 @@
   }
   async function toggle() { if (!radio.paused) return radio.pause(); radio.src = ST[st].url; drawRadio('Ühendan…'); try { await radio.play(); } catch (e) { if (radio.paused) drawRadio('Jaam ei vasta'); } }
   async function step(d) { const on = !radio.paused; st = (st + d + ST.length) % ST.length; song = ''; store.set('kaart_jaam', NICE[st]); if (on) { radio.src = ST[st].url; drawRadio('Ühendan…'); try { await radio.play(); } catch (e) {} nowPlaying(); } else drawRadio(); }
-  $('r-play').onclick = toggle; $('r-prev').onclick = () => step(-1); $('r-next').onclick = () => step(1);
   radio.addEventListener('playing', () => { drawRadio(); nowPlaying(); }); radio.addEventListener('pause', () => drawRadio());
-  window.koduRadio = { state: () => ({ mode: 'radio', playing: !radio.paused, station: ST[st].name, title: song }), toggle, step };   // Androidi äpp peatab raadio selle kaudu
 
   // --- Sport: järgmised mängud (sama liitmine mis koduvaates) ---
   let events = [], spTimer = 0;
@@ -667,7 +702,6 @@
       $('mk').innerHTML = (d.items || []).filter(i => i.price != null).slice(0, 5).map(i => `<span>${esc(i.label)} ${i.id === 'eurusd' ? num(i.price, 4) : num(i.price, i.price >= 1000 ? 0 : 2)}${i.currency === 'EUR' ? ' €' : i.currency === 'USD' && !['nasdaq', 'sp500'].includes(i.id) ? ' $' : ''} ${i.change == null ? '' : `<b class="${i.change < 0 ? 'dn' : 'up'}">${i.change < 0 ? '−' : '+'}${num(Math.abs(i.change), 1)}%</b>`}</span>`).join('');
     } catch (e) {}
   }
-  async function ping() { const id = store.get('koduvaade_cid'); try { const d = await getJson(id ? `/api/online?id=${encodeURIComponent(id)}&p=home` : '/api/online?peek=1', 5000); if (d.devices) $('on').innerHTML = `<span>${d.devices} hetkel lehel</span>`; } catch (e) {} }
 
   // --- Kell, nimepäev, pühad, heledus (seaded on koduvaates) ---
   const NAMES = {"0101":"Algo, Alo, Esmo","0102":"Algi, Esme, Esmi","0103":"Gerhard, Gert, Keerdo","0104":"Ruth, Rutt","0105":"Lea, Leana, Liia","0106":"Aabel, Aabi, Aabo","0107":"Kanut, Nuut, Susi","0108":"Gunnar, Kunnar, Kunder","0109":"Veli, Veljo, Vello","0110":"Talva, Talve, Talvi","0111":"Osvald, Ove","0112":"Antonia, Ande, Tooni","0113":"Hillar, Hillo, Illar","0114":"Feliks, Õnneleid","0115":"Salve, Salvi, Solmi","0116":"Ilmar, Ilmo, Illimar","0117":"Anton, Tõnis, Tõnu","0118":"Laura, Lauli","0119":"Hendrik, Henrik, Heino","0120":"Hendrika, Henna, Henni","0121":"Agnes, Agne, Aune","0122":"Luule, Luuli","0123":"Rene, Reeno, Räni","0124":"Naima, Naimi","0125":"Paul, Paavel, Paavo","0126":"Ulve, Ulvi","0127":"Vilja, Vilje","0128":"Kaarel, Karel, Karl","0129":"Valter, Valmo","0130":"Irja, Irje, Jürja","0131":"Meelis, Meelit, Meelik","0201":"Birgit, Piret, Pirje","0202":"Säde, Leegi","0203":"Hubert, Hugo, Huko","0204":"Armiida, Arma, Armi","0205":"Agaate, Aet, Ita","0206":"Dorotea, Doris, Thea","0207":"Richard, Riho, Riko","0208":"Taalo, Tali, Talvo","0209":"Mehis, Mehto","0210":"Ella, Elle, Ellen","0211":"Teri, Terje","0212":"Alma, Elma, Elmi","0213":"Eke, Ike, Iko","0214":"Valentin, Vallo, Valjo","0215":"Tiina, Neidi","0216":"Miranda, Alda, Valda","0217":"Väino, Väinu, Salmo","0218":"Karmen, Karita, Rita","0219":"Ülle, Ülla, Ülvi","0220":"Meinhard, Ardi, Hardo","0221":"Aavo, Auvo, Avo","0222":"Heli, Helin, Helina","0223":"Leho, Lehto, Lehar","0224":"Madis, Mati, Mait","0225":"Tuule, Tuuli, Tormi","0226":"Ingmar, Ingvar, Ingo","0227":"Helbe, Helve, Helvi","0228":"Vilmar, Vilmer, Vilmo","0301":"Albo, Albin, Armin","0302":"Virve, Virvi, Virge","0303":"Egle, Haili, Helliki","0304":"Elmar, Elmo, Almar","0305":"Laila, Leila, Leili","0306":"Tarmo, Tarmu","0307":"Rudolf, Ralf, Raul","0308":"Viilup, Vilbo, Lepo","0309":"Edvin, Heido, Heivo","0310":"Helda, Helde, Heldi","0311":"Ain, Ainar, Aigar","0312":"Rego, Reio","0313":"Ernst, Erni, Erno","0314":"Matilde, Milda, Tilde","0315":"Valev, Valvo, Valvik","0316":"Herbert, Herbi, Heero","0317":"Gertrud, Gerda, Kertu","0318":"Eduard, Edi, Eedu","0319":"Joosep, Joosu","0320":"Malviine, Malvi, Malve","0321":"Pent, Pendo, Küllo","0322":"Viktor, Viktoria","0323":"Aksel, Ailo","0324":"Albina, Albi, Albe","0325":"Maria, Maarja, Mari","0326":"Immo, Imand, Imant","0327":"Leida, Leidi, Leia","0328":"Armas, Armo, Kallis","0329":"Joonas, Joakim, Kimmo","0330":"Pille, Sibülle","0331":"Irma, Irmi, Hermi","0401":"Harald, Harri, Harro","0402":"Ene, Enel, Eneli","0403":"Uku, Uko","0404":"Ambrus, Arbo, Arp","0405":"Irene, Reena, Renate","0406":"Villem, Villi, Villu","0407":"Allan, Allo","0408":"Julia, Juuli, Liana","0409":"Kaire, Kairi, Iiris","0410":"Indrek, Hindrek, Imre","0411":"Hurme, Hurmi, Urmi","0412":"Julius, Ulrik, Udo","0413":"Tarvo, Tarvi","0414":"Lehe, Lehte, Lehti","0415":"Verner, Uljas, Uljo","0416":"Olivia, Olvi, Olve","0417":"Ege, Eike, Hiie","0418":"Valdemar, Valdo, Valdur","0419":"Aleksandra, Andra, Sandra","0420":"Urve, Urvi, Orvi","0421":"Aimar, Aimer, Aimo","0422":"Meeri, Merje, Merike","0423":"Jüri, Georg, Jürgen","0424":"Vanda, Vaida, Iida","0425":"Markus, Margus, Marko","0426":"Tereese, Teesi, Reesi","0427":"Haldi, Haldja, Halja","0428":"Lagle, Luige","0429":"Kalmer, Kalmo","0430":"Mirjam, Mirje, Miia","0501":"Volber, Valba, Valli","0502":"Mai, Maia, Maie","0503":"Endel, Endo","0504":"Rosalie, Roosi, Saale","0505":"Loit, Loomet","0506":"Aasa, Aase, Asse","0507":"Helme, Helmi, Helma","0508":"Timmo, Timmu, Timo","0509":"Otto, Ott, Kahru","0510":"Aino, Aina, Aini","0511":"Liivar, Liivo, Leevo","0512":"Vootele, Tapper, Rünno","0513":"Oie, Oile, Oili","0514":"Edith, Eedit, Eede","0515":"Sofia, Viia, Viiu","0516":"Ester, Esta, Esti","0517":"Taimo, Taimar, Taivo","0518":"Eerik, Erik, Erki","0519":"Emilie, Emma, Milla","0520":"Lilian, Liili, Lilli","0521":"Konstantin, Tiino, Kindel","0522":"Oliver, Leivo","0523":"Lydia, Liidia, Ly","0524":"Alar, Alari, Allar","0525":"Urban, Urbo, Urve","0526":"Vilma, Valmi, Miina","0527":"Kalvi, Klaudia","0528":"Roman, Roomet, Roomo","0529":"Laido, Leido, Luulik","0530":"Argo, Arro","0531":"Helga, Helgi, Olga","0601":"Sirle, Sirli, Sireli","0602":"Vivian, Viive, Viivi","0603":"Kanni, Viola, Jolanta","0604":"Toivo, Toivu","0605":"Viljar, Viljo, Vilju","0606":"Piibe, Pärle","0607":"Robert, Robi","0608":"Enda, Endla, Enna","0609":"Hellar, Helari, Elar","0610":"Amalie, Maili, Mailis","0611":"Imbi, Imme","0612":"Eskel, Esko","0613":"Monika, Moonika, Mooni","0614":"Leina, Leine, Leini","0615":"Viit, Guido, Kuido","0616":"Päive, Päivi, Heelia","0617":"Eugen, Kenno","0618":"Aurelia, Reili, Reelika","0619":"Sigrid, Siiri, Siivi","0620":"Karola, Karolin, Kaari","0621":"Aht, Ahto","0622":"Paula, Liina, Liine","0623":"Kalev, Malev, Malvo","0624":"Jaan, Juhan, Hannes","0625":"Linda, Lenna, Inna","0626":"Manivald, Vaino, Vane","0627":"Elviira, Elvi, Elfi","0628":"Leo, Leopold","0629":"Peeter, Peet, Peep","0630":"Päivo, Päivu, Helend","0701":"Eha, Ehala, Hämarik","0702":"Milvi, Milve","0703":"Arvo, Aulik","0704":"Virgo, Virmo, Virvo","0705":"Kaja, Kajar","0706":"Sulev, Sulo","0707":"Koidu, Koidula","0708":"Eleonoora, Loore, Nora","0709":"Aive, Aivi","0710":"Saima, Saime, Saimi","0711":"Asko, Askur","0712":"Hermann, Herman, Hermo","0713":"Margit, Maret, Reet","0714":"Joel, Joosua","0715":"Ragne, Raina, Raini","0716":"Rein, Reino, Ronald","0717":"Meeme, Meemo","0718":"Eerika, Erika","0719":"Saara, Saare, Salli","0720":"Elias, Liias, Erland","0721":"Tambet, Tulev","0722":"Magdaleena, Malle, Leena","0723":"Senta, Saida, Siina","0724":"Kristiina, Krista, Kersti","0725":"Jakob, Jaagup, Jaak","0726":"Anna, Anne, Anu","0727":"Marta, Marve, Marvi","0728":"Maasika, Vaarika","0729":"Olev, Olav, Olavi","0730":"Kerman, Kermo","0731":"Ave, Meevi","0801":"Maire, Mairi, Maris","0802":"Helger, Helgo, Holger","0803":"Kalju, Kaljo","0804":"Veera, Veronika","0805":"Salme, Salmi","0806":"Laine, Laini, Laivi","0807":"Vaido, Vaiko, Hiljar","0808":"Silvia, Silvi, Silva","0809":"Deboora, Imma, Mesike","0810":"Lauri, Laur, Laurits","0811":"Susanna, Sanna, Sanne","0812":"Klaara, Klaarika","0813":"Teet, Teedo, Teedu","0814":"Gisela, Svea","0815":"Johanna, Hanna, Jaana","0816":"Aurel, Kuldar, Kullo","0817":"Saamuel, Saamo, Saamu","0818":"Helena, Helen, Helle","0819":"Magnus, Mauno, Mango","0820":"Bernhard, Pearu, Pärn","0821":"Sven, Sveno","0822":"Ivo, Ivar, Ivari","0823":"Signe, Singe","0824":"Pärtel, Pärt, Albert","0825":"Tauno, Tunne","0826":"Ilmatar, Ilme, Hilma","0827":"Maimu, Maime, Maimo","0828":"Gustav, Kustas, Kusti","0829":"Õnne, Õnnela","0830":"Emil, Mello, Miljo","0831":"Arved, Arvid, Arvi","0901":"Ülo, Ülari, Üllar","0902":"Maive, Maivi, Taivi","0903":"Solveig, Veegi","0904":"Priidika, Priida, Priide","0905":"Priit, Priidu, Reedik","0906":"Angela, Angelika, Aiki","0907":"Regiina, Reina","0908":"Mariann, Marianna, Marianne","0909":"Taima, Taimi, Taidi","0910":"Lembe, Lembi, Lemmi","0911":"Aleksander, Sander, Sass","0912":"Melanie, Meeli, Mella","0913":"Ervin, Ervi, Ervo","0914":"Raimond, Raimo, Reimo","0915":"Kulmo, Kulno, Kuulo","0916":"Alice, Aile, Aili","0917":"Hilda, Hille, Ille","0918":"Tiit, Tiido, Tiidu","0919":"Erna, Marna","0920":"Kaupo, Kaubi","0921":"Lembit, Lembitu, Lemmo","0922":"Maurits, Mauri, Marvo","0923":"Tekla, Diana, Dolores","0924":"Alvar, Alver, Alvo","0925":"Ago, Agu, Koit","0926":"Valve, Valvi, Vilve","0927":"Elo, Loone, Orne","0928":"Lennart, Linnar, Lenno","0929":"Mihkel, Mikk, Miko","0930":"Kaur, Kauri, Tauri","1001":"Rainer, Rain, Ragnar","1002":"Leelo, Leela, Leeli","1003":"Evald, Eevo, Evert","1004":"Rando, Ranno, Randel","1005":"Ingrid, Inga, Inge","1006":"Bruno, Edmund","1007":"Ats, Atso, Hasso","1008":"Hilja, Hilje, Hilju","1009":"Riin, Riina, Mariina","1010":"Karmo, Varmo, Voso","1011":"Heldur, Haldur, Aldo","1012":"Aare, Aaro, Are","1013":"Ebba, Ebe, Epp","1014":"Kai, Kaidi, Kaisa","1015":"Hedvig, Heidi, Eda","1016":"Sirje, Sirja, Siret","1017":"Vesta, Veste","1018":"Luukas, Ludvig, Lui","1019":"Tähte, Tähti, Stella","1020":"Kaspar, Kasper, Jasper","1021":"Ursula, Ulla, Ulrika","1022":"Jaanus, Hannus, Hanno","1023":"Liivia, Liivi, Leevi","1024":"Rasmus, Ermo, Asmo","1025":"Raivo, Riivo, Viivo","1026":"Amanda, Manda, Aime","1027":"Eila, Eili, Heili","1028":"Siim, Siimon, Siimu","1029":"Alfred, Alf, Fred","1030":"Urmas, Urmo, Urmet","1031":"Artur, Ardo, Arto","1101":"Tiia, Tiiu","1102":"Hinge, Hingi","1103":"Kaido, Kaimo, Kaimar","1104":"Herta, Erla, Erle","1105":"Vahur, Vaho, Vahto","1106":"Adolf, Ado, Aadu","1107":"Kiira, Kiiri, Kirke","1108":"Nele, Nelli, Nella","1109":"Teo, Teodor, Tuudur","1110":"Martin, Mart, Märt","1111":"Alev, Elev, Elvo","1112":"Konrad, Kuno, Kuuno","1113":"Kristjan, Kristo, Risto","1114":"Alviine, Alvi, Alve","1115":"Vaike, Vaige, Vaiki","1116":"Arnold, Arno, Aarne","1117":"Einar, Egon, Egil","1118":"Ilo, Ilu","1119":"Eliisabet, Liisa, Elsa","1120":"Helmut, Helmer, Helmo","1121":"Pilvi, Pilve","1122":"Cecilia, Silja, Sille","1123":"Kleemet, Leemet, Leemo","1124":"Ustav, Ustus","1125":"Katariina, Katrin, Kadi","1126":"Dagmar, Tamaara, Maare","1127":"Asta, Astra, Astrid","1128":"Laima, Raima, Niina","1129":"Edgar, Egert","1130":"Andres, Andrus, Andre","1201":"Oskar, Osmar, Oss","1202":"Aira, Aire, Airi","1203":"Leiger, Leino","1204":"Barbara, Barba, Varje","1205":"Selma, Selme","1206":"Nikolai, Nigul, Klaus","1207":"Sabiine, Piine","1208":"Külli, Küllike, Külvi","1209":"Raido, Raigo, Rait","1210":"Juudit, Juta","1211":"Taaniel, Tanel, Tanno","1212":"Aivar, Aivo, Aiver","1213":"Lucia, Luise, Ele","1214":"Eho, Hengo, Hingo","1215":"Kalli, Kelli, Killu","1216":"Adeele, Teele, Aliide","1217":"Rahel, Raili","1218":"Neeme, Neemo","1219":"Maarius, Mario, Mairo","1220":"Pärja, Pärje","1221":"Toomas, Toom, Tom","1222":"Vambola, Vambo","1223":"Eugenia, Senna, Senni","1224":"Aadam, Eeva, Eve","1225":"Natalie, Neida, Taali","1226":"Tehvan, Tahvo, Sten","1227":"Sulve, Sulvi, Sula","1228":"Piia, Piiu","1229":"Merle, Merli, Merili","1230":"Taavet, Taavi, Taavo","1231":"Silvester, Silver, Silvo"};
@@ -699,31 +733,300 @@
     const s = d.toLocaleDateString('et-EE', { weekday: 'long', day: 'numeric', month: 'long' }); $('date').textContent = s[0].toUpperCase() + s.slice(1);
     const t0 = dayStart(0), hol = holidays(d.getFullYear()).filter(h => h[0].getTime() === t0).map(h => h[1]), nm = NAMES[String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0')];
     $('day').innerHTML = [hol.join(', '), nm && 'Nimepäev: ' + nm].filter(Boolean).join('<br>');
-    let c = { day: 100, night: 40, from: 22, to: 7 }; try { Object.assign(c, JSON.parse(store.get('koduvaade_dim') || '{}')); } catch (e) {}
-    const h = d.getHours(), n = c.from !== c.to && (c.from < c.to ? h >= c.from && h < c.to : h >= c.from || h < c.to);
-    $('dim').style.opacity = Math.max(0, Math.min(.9, 1 - (n ? c.night : c.day) / 100));
+    applyDim();
     drawPower(); draw(); drawSport();
   }
   function refresh() { loadWeather(); loadRain(); loadOvation(); loadSea(); loadAurora(); loadPower(); loadSport(); loadMarkets(); ping(); }
   let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) hid = Date.now(); else if (hid && Date.now() - hid > 5 * 60000) refresh(); });
 
+  // ================= AKEN (muusika, külastajad, heledus) =================
+  // Üks aken, kolm sisu. Avamine lisab ajaloo kirje, nii et teleri ja telefoni tagasi-nupp paneb akna kinni.
+  let mType = '', mOpener = null;
+  const MODAL = {};
+  function openModal(type, el) {
+    mOpener = el || document.activeElement; mType = type; $('modal').hidden = false; $('m-card').className = 'card m-' + type; $('m-b').scrollTop = 0; MODAL[type](true);
+    history.pushState({ page: 'modal' }, ''); setTimeout(() => { const f = $('m-b').querySelector('[data-first]') || $('m-b').querySelector('button') || $('m-x'); f.focus({ preventScroll: true }); }, 40);
+  }
+  function hideModal() { if (!mType) return; mType = ''; $('modal').hidden = true; if (mOpener && mOpener.isConnected) mOpener.focus({ preventScroll: true }); }
+  const closeModal = () => history.state && history.state.page === 'modal' ? history.back() : hideModal();
+  $('m-x').onclick = closeModal; $('modal').addEventListener('click', e => { if (e.target === $('modal')) closeModal(); });
+  document.addEventListener('keydown', e => { if (mType && (e.key === 'Escape' || (e.key === 'Backspace' && e.target.tagName !== 'INPUT'))) { e.preventDefault(); closeModal(); } });
+
+  // ================= SPORDILEHT KAARDI PEAL (raadio ja Spotify ei katke) =================
+  let sportFrame = null, sportOpen = false;
+  function showSport(push) {
+    const fresh = !sportFrame;
+    if (fresh) { sportFrame = document.createElement('iframe'); sportFrame.id = 'sport-frame'; sportFrame.title = 'Sport'; sportFrame.src = '/sport/'; document.body.appendChild(sportFrame); }
+    sportFrame.classList.add('open'); document.body.classList.add('sport-open'); sportOpen = true;
+    if (push) { const f = () => history.pushState({ page: 'sport' }, '', '/sport/'); if (fresh) sportFrame.addEventListener('load', f, { once: true }); else f(); }
+    setTimeout(() => { try { sportFrame.contentWindow.focus(); } catch (e) {} }, 60); ping();
+  }
+  function hideSport() { if (!sportOpen) return; sportFrame.classList.remove('open'); document.body.classList.remove('sport-open'); sportOpen = false; const a = document.querySelector('.pages a[href="/sport/"]'); a.focus({ preventScroll: true }); drawWorld(); ping(); }
+  window.closeSport = () => { if (history.state && history.state.page === 'sport') history.back(); else { hideSport(); history.pushState({ page: 'map' }, '', '/kaart/'); } };
+  window.koduDimReload = () => applyDim();
+  history.replaceState({ page: 'map' }, '', location.pathname);
+  addEventListener('popstate', e => { const p = e.state && e.state.page; if (p === 'sport') return showSport(false); hideSport(); if (p !== 'modal') hideModal(); });
+  document.addEventListener('click', e => { const a = e.target.closest('a[href="/sport/"]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); showSport(true); });
+
+  // ================= SPOTIFY (server: /api/radio?sp=…, sama mis avalehel) =================
+  let src = (store.get('kaart_allikas') || store.get('koduvaade_src')) === 'spotify' ? 'spotify' : 'radio';
+  const SP = { st: null, status: null, lists: null, err: '', timer: 0, busy: false, ctx: '', off: 0, localId: '', local: null, sdk: false };
+  const spApi = q => fetch('/api/radio?sp=' + q, { cache: 'no-store' }).then(r => r.json()).catch(() => ({ error: 'ühendust ei ole' }));
+  const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  const spOn = () => !!(SP.st && SP.st.playing), spPos = () => { const s = SP.st, t = s && s.track; return t ? Math.min(t.duration, s.progress + (s.playing ? Date.now() - s.at : 0)) : 0; };
+  const enc = encodeURIComponent;
+  async function spRefresh() {
+    if (!SP.status || SP.status.error) SP.status = await spApi('status');
+    if (SP.status.error) { SP.err = SP.status.error; return spDraw(); }
+    if (!SP.status.loggedIn) { SP.st = null; return spDraw(); }
+    const j = await spApi('state');
+    if (j.loggedIn === false) { SP.status = null; SP.st = null; SP.status = await spApi('status'); return spDraw(); }
+    if (j.error) { SP.err = j.error; return spDraw(); }
+    SP.err = ''; j.at = Date.now(); SP.st = j; spDraw(); spLocalInit();
+  }
+  function spLoop() { clearTimeout(SP.timer); if (src !== 'spotify') return; spRefresh().finally(() => { clearTimeout(SP.timer); SP.timer = setTimeout(spLoop, document.hidden ? 60000 : 5000); }); }
+  function setSrc(s) { src = s; store.set('kaart_allikas', s); song = s === 'radio' ? song : ''; drawRadio(); spLoop(); if (mType === 'muusika') MODAL.muusika(); }
+  async function spCmd(cmd, extra = '') {
+    try { SP.local && SP.local.activateElement && SP.local.activateElement(); } catch (e) {}
+    const starts = ['play', 'liked', 'ctx', 'transfer', 'playat'].includes(cmd);
+    if (starts && cmd !== 'transfer' && SP.localId && !/&dev=/.test(extra) && !spOn()) {   // arvutis: kui kuskil ei mängi, mängi siin
+      extra += '&dev=' + enc(SP.localId); if (cmd === 'play') cmd = SP.st && SP.st.track ? (SP.st.device && SP.st.device.id !== SP.localId ? 'transfer' : 'play') : 'liked';
+    }
+    if (starts) { if (!radio.paused) radio.pause(); if (src !== 'spotify') setSrc('spotify'); }
+    const s = SP.st; if (s) { if (cmd === 'play') s.playing = true; if (cmd === 'pause') { s.progress = spPos(); s.at = Date.now(); s.playing = false; } if (s.track && /like$/.test(cmd)) s.track.liked = cmd === 'like'; if (cmd === 'shuffle') s.shuffle = !s.shuffle; spDraw(); }
+    const j = await spApi(cmd + extra);
+    if (j.error === 'no_device') { SP.err = 'Ava Spotify äpp telekas, telefonis või arvutis'; spDraw(); if (mType === 'muusika') spDevices(); return; }
+    if (j.error) { SP.err = j.error; spDraw(); }
+    setTimeout(spRefresh, starts || cmd === 'next' || cmd === 'prev' ? 800 : 400);
+  }
+  const spToggle = () => !SP.status || !SP.status.loggedIn ? openModal('muusika', $('r-play')) : spCmd(spOn() ? 'pause' : 'play');
+  function spDraw() {
+    if (src === 'spotify') {
+      const s = SP.st, t = s && s.track, on = spOn();
+      setPlayIcon(on, on ? 'Peata Spotify' : 'Mängi Spotifyt'); $('r-st').textContent = 'Spotify';
+      $('r-song').textContent = t ? t.name : SP.status && SP.status.loggedIn === false ? 'Logi Spotifysse' : SP.status ? 'Spotify ei mängi' : 'Ühendan…'; $('r-art').textContent = SP.err || (t ? t.artists : ''); setArt(t && t.image || '');
+      try { if (window.KoduvaadeApp && radio.paused) KoduvaadeApp.radio(false, '', ''); } catch (e) {}
+    }
+    if (mType === 'muusika' && src === 'spotify') spPanel();
+  }
+  setInterval(() => {
+    const s = SP.st, t = s && s.track; if (!t || src !== 'spotify') return; const p = spPos(); spBar(p, t.duration);
+    if (s.playing && t.duration && p >= t.duration - 300 && !SP.busy) { SP.busy = true; setTimeout(() => { SP.busy = false; spRefresh(); }, 1200); }
+  }, 1000);
+  function spBar(p, d) { if (!$('s-bar')) return; $('s-bar').style.width = (d ? p / d * 100 : 0) + '%'; $('s-t').textContent = d ? `${mmss(p)} / ${mmss(d)}` : ''; }
+  function spSeek(ms) { const t = SP.st && SP.st.track; if (!t) return; ms = Math.max(0, Math.min(t.duration - 1000, ms)); SP.st.progress = ms; SP.st.at = Date.now(); spBar(ms, t.duration); spApi('seek&ms=' + Math.round(ms)).then(() => setTimeout(spRefresh, 600)); }
+  addEventListener('keydown', e => { if (document.activeElement && document.activeElement.id === 's-seek' && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); e.stopPropagation(); spSeek(spPos() + (e.key === 'ArrowRight' ? 15000 : -15000)); } }, true);
+
+  // Arvuti brauser Spotify mängijana (Web Playback SDK); telekas ja telefonis mängib Spotify äpp ise
+  const canLocal = !window.KoduvaadeApp && !/Android|iPhone|iPad|Mobile|SmartTV|SHIELD/i.test(navigator.userAgent);
+  function spLocalInit() {
+    if (!canLocal || SP.local || SP.sdk || !SP.status || !SP.status.streaming) return; SP.sdk = true;
+    window.onSpotifyWebPlaybackSDKReady = () => {
+      const p = SP.local = new Spotify.Player({ name: 'Koduvaade · ' + (/Windows/.test(navigator.userAgent) ? 'Windows' : /Mac OS/.test(navigator.userAgent) ? 'Mac' : 'arvuti'), volume: .8, getOAuthToken: cb => spApi('token').then(j => j.token && cb(j.token)) });
+      p.addListener('ready', e => { SP.localId = e.device_id; spRefresh(); }); p.addListener('not_ready', () => { SP.localId = ''; }); p.addListener('player_state_changed', () => setTimeout(spRefresh, 300)); p.addListener('initialization_error', () => { SP.local = null; }); p.connect();
+    };
+    const s = document.createElement('script'); s.src = 'https://sdk.scdn.co/spotify-player.js'; document.head.appendChild(s);
+  }
+
+  // --- Muusika aken ---
+  const UI = { prev: '<path d="M19 20 9 12l10-8zM5 19V5"/>', next: '<path d="m5 4 10 8-10 8zM19 5v14"/>', heart: '<path d="M12 20.500 4.200 12.900a5 5 0 0 1 7.100-7.100l.7.7.7-.7a5 5 0 0 1 7.100 7.100z"/>', mix: '<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>', dev: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>' };
+  const ui = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${UI[n]}</svg>`;
+  const RD_ICONS = {
+    sky: '<path d="M7 18h9.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 5.6 9.6 4.3 4.3 0 0 0 7 18z"/><path d="M18.5 2.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/>',
+    sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/>',
+    vinyl: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M7.2 8.2a6.3 6.3 0 0 1 3.3-2.1M16.8 15.8a6.3 6.3 0 0 1-3.3 2.1"/>',
+    speaker: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><circle cx="12" cy="14.5" r="3.6"/><circle cx="12" cy="7.2" r="1.3"/>',
+    bolt: '<path d="M13.5 2 4.5 13.5h6.5l-1 8.5 9-11.5h-6.5z"/>',
+    flame: '<path d="M12 22c4.1 0 7-2.8 7-7 0-3.3-2-5.9-3.6-7.4.1 2.1-1 3.6-2.5 3.9C13.1 8.6 12 5 9.4 2.5 9.8 6.1 5 8.7 5 15c0 4.2 2.9 7 7 7z"/><path d="M12 22c-1.7 0-3-1.3-3-3.2 0-2.1 1.6-3.1 3-4.9 1.4 1.8 3 2.8 3 4.9 0 1.9-1.3 3.2-3 3.2z"/>',
+    wave: '<path d="M3 12h1.5M7 8.5v7M10.5 5v14M14 8v8M17.5 6v12M21 10.5v3"/>'
+  };
+  const STATION_LOGO = {   // ikoon, gradient (algus, lõpp)
+    'SKY PLUS': ['sky', '#22d3ee', '#3b82f6'],
+    'SUNSHINE LIVE': ['sun', '#fde047', '#f97316'],
+    'SLAM! WKNDMX': ['vinyl', '#ec4899', '#38bdf8'],
+    'Q-DANCE RADIO': ['speaker', '#fbbf24', '#ea580c'],
+    'SUNSHINE HARDSTYLE': ['bolt', '#f43f5e', '#a855f7'],
+    'SUNSHINE HARDCORE': ['flame', '#fb923c', '#dc2626'],
+    'SUNSHINE LIVE DNB': ['wave', '#34d399', '#06b6d4']
+  };
+  let rdSvgN = 0;
+  function stationSvg(name) {
+    const [icon, c1, c2] = STATION_LOGO[name] || ['wave', '#a78bfa', '#ec4899'];
+    const id = 'rdg' + (++rdSvgN);
+    return `<svg viewBox="0 0 48 48"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
+      <circle cx="24" cy="24" r="20.5" fill="none" stroke="url(#${id})" stroke-width="4.5"/>
+      <g transform="translate(11.5 11.5) scale(1.04)" fill="none" stroke="url(#${id})" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${RD_ICONS[icon]}</g></svg>`;
+  }
+  const NMAP = i => stationSvg(ST[i].name);
+  MODAL.muusika = first => {
+    $('m-h').textContent = 'Muusika';
+    $('m-b').innerHTML = `<div class="seg"><button data-src="radio" aria-pressed="${src === 'radio'}">Raadio</button><button data-src="spotify" aria-pressed="${src === 'spotify'}">Spotify</button></div>` +
+      (src === 'radio' ? `<div class="jaamad">${NICE.map((n, i) => `<button data-j="${i}" ${i === st ? 'data-first' : ''} aria-pressed="${i === st}">${NMAP(i)}<b>${n}</b><span>${i === st ? (radio.paused ? 'valitud' : 'mängib') : ''}</span></button>`).join('')}</div>`
+        : '<div class="s2" id="s2"><div id="s-l"></div><div id="s-r"></div></div>');
+    if (src === 'spotify') { SP.key = ''; spPanel(); }
+    if (!first) { const f = $('m-b').querySelector(`[data-src="${src}"]`); if (f) f.focus({ preventScroll: true }); }
+  };
+  function spPanel() {
+    if (!$('s2')) return;
+    const s = SP.st, t = s && s.track, key = !SP.status ? 'w' : !SP.status.configured ? 'c' : !SP.status.loggedIn ? 'l' : 'ok';
+    if (SP.key !== key) {
+      SP.key = key;
+      if (key === 'w') $('s-l').innerHTML = '<p>Ühendan Spotifyga…</p>';
+      if (key === 'c') $('s-l').innerHTML = '<p>Spotify on veel ühendamata. Esmane ühendamine käib vana koduvaate raadioploki Spotify vahekaardil.</p><a class="nupp" data-first href="/">Ava koduvaade</a>';
+      if (key === 'l') $('s-l').innerHTML = '<p>Sisselogimine on ühekordne ja kehtib teleris, telefonis ja arvutis. Kõige mugavam on teha seda arvutis või telefonis.</p><a class="nupp" data-first href="/api/radio?sp=login">Logi Spotifysse</a>';
+      if (key === 'ok') {
+        $('s-l').innerHTML = `<div class="pilt" id="s-img"></div><h3 id="s-n"></h3><p id="s-a"></p><button class="riba" id="s-seek" aria-label="Keri lugu, nooled vasakule ja paremale 15 sekundit"><i id="s-bar"></i></button><div class="aeg" id="s-t"></div>
+          <div class="nupud"><button data-c="prev" aria-label="Eelmine lugu">${ui('prev')}</button><button class="suur" data-c="play" data-first aria-label="Mängi või peata"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="s-ico" d=""/></svg></button><button data-c="next" aria-label="Järgmine lugu">${ui('next')}</button><button data-c="like" id="s-like" aria-label="Meeldib">${ui('heart')}</button><button data-c="shuffle" id="s-mix" aria-label="Segamini">${ui('mix')}</button></div>
+          <button class="nupp" data-c="dev" id="s-dev"></button><p class="jrg" id="s-nx"></p>`;
+        const c = s && s.context && s.context.uri || ''; spTracks(/^spotify:playlist:/.test(c) ? c : '');
+      }
+    }
+    if (key !== 'ok') return;
+    $('s-n').textContent = t ? t.name : 'Praegu ei mängi midagi'; $('s-a').textContent = SP.err || (t ? t.artists : 'Vali paremalt lugu'); $('s-img').style.backgroundImage = t && /^https:\/\/[^"'()\s]+$/.test(t.image || '') ? `url("${t.image}")` : '';
+    $('s-ico').setAttribute('d', spOn() ? 'M6 4h4.5v16H6zM13.5 4H18v16h-4.5z' : 'M7 4v16l13-8z'); $('s-like').setAttribute('aria-pressed', !!(t && t.liked)); $('s-mix').setAttribute('aria-pressed', !!(s && s.shuffle));
+    $('s-dev').textContent = 'Seade: ' + (s && s.device ? s.device.name : 'vali'); $('s-nx').textContent = s && s.next ? `Järgmisena: ${s.next.name}${s.next.artists ? ', ' + s.next.artists : ''}` : ''; spBar(spPos(), t ? t.duration : 0);
+    for (const b of $('s-r').querySelectorAll('.lugu')) b.classList.toggle('on', !!t && b.dataset.uri === t.uri);
+  }
+  async function spTracks(ctx, more) {
+    SP.ctx = ctx; if (!more) SP.off = 0; if (!SP.lists) { const j = await spApi('playlists'); if (!j.error) SP.lists = (j.playlists || []).slice(0, 12); } if (!$('s-r')) return;
+    const L = [{ name: 'Meeldivad lood', uri: '' }, ...(SP.lists || [])];
+    if (!more) $('s-r').innerHTML = `<div class="loendid">${L.map(l => `<button data-ctx="${esc(l.uri)}" aria-pressed="${l.uri === ctx}">${esc(l.name)}</button>`).join('')}</div><div class="lood" id="s-tr"><p>Laen lugusid…</p></div>`;
+    const j = await spApi(`tracks&ctx=${enc(ctx)}&off=${SP.off}`); if (!$('s-tr') || SP.ctx !== ctx) return;
+    if (j.error) { $('s-tr').innerHTML = `<p>Lugusid ei saanud kätte: ${esc(j.error)}</p>`; return; }
+    const cur = SP.st && SP.st.track && SP.st.track.uri, row = x => `<button class="lugu${x.uri === cur ? ' on' : ''}" data-uri="${esc(x.uri)}">${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy">` : '<i></i>'}<span><b>${esc(x.name)}</b><small>${esc(x.artists)}</small></span><em>${mmss(x.duration)}</em></button>`;
+    SP.off = (j.offset || 0) + (j.items || []).length; const m = $('s-more'), html = (j.items || []).map(row).join('') + (SP.off < (j.total || 0) ? `<button class="nupp" id="s-more">Näita veel (${SP.off} / ${j.total})</button>` : '');
+    if (more && m) { m.insertAdjacentHTML('beforebegin', html); const f = m.previousElementSibling; m.remove(); if (f) f.focus({ preventScroll: true }); } else $('s-tr').innerHTML = html || '<p>Nimekiri on tühi</p>';
+  }
+  async function spDevices() {
+    if (!$('s-r')) return; $('s-r').innerHTML = '<div class="lood"><p>Otsin seadmeid…</p></div>'; const j = await spApi('devices'), l = j.devices || []; if (!$('s-r')) return;
+    if (SP.localId && !l.some(d => d.id === SP.localId)) l.unshift({ id: SP.localId, name: 'See arvuti' });
+    $('s-r').innerHTML = `<div class="lood"><h3>Kus mängida?</h3>${l.map(d => `<button class="lugu${d.active ? ' on' : ''}" data-dev="${esc(d.id)}"><i class="dv">${ui('dev')}</i><span><b>${esc(d.id === SP.localId ? 'See arvuti' : d.name)}</b><small>${d.active ? 'mängib siin' : 'vajuta, et siin mängida'}</small></span></button>`).join('') || '<p>Ühtegi seadet ei leitud. Ava Spotify äpp Shieldis, telefonis või arvutis ja proovi uuesti.</p>'}<button class="nupp" data-c="back">Tagasi lugude juurde</button>${canLocal && SP.status && !SP.status.streaming ? '<a class="nupp" href="/api/radio?sp=login">Luba mängida selles arvutis</a>' : ''}</div>`;
+    const f = $('s-r').querySelector('button'); if (f) f.focus({ preventScroll: true });
+  }
+  $('m-b').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.src) return setSrc(d.src);
+    if (d.j) { const i = +d.j; if (i === st && !radio.paused) radio.pause(); else { if (i !== st) { st = i; song = ''; store.set('kaart_jaam', NICE[st]); } if (!radio.paused) radio.pause(); toggle(); } return; }
+    if (b.id === 's-seek') { const t = SP.st && SP.st.track, r = b.getBoundingClientRect(); if (t && e.clientX) spSeek((e.clientX - r.left) / r.width * t.duration); return; }
+    if (b.id === 's-more') return spTracks(SP.ctx, true);
+    if (d.ctx !== undefined) return spTracks(d.ctx).then(() => { const f = $('s-r') && $('s-r').querySelector(`[data-ctx="${d.ctx}"]`); if (f) f.focus({ preventScroll: true }); });
+    if (d.dev) { spCmd('transfer', '&dev=' + enc(d.dev)); return spTracks(SP.ctx).then(() => $('s-dev') && $('s-dev').focus({ preventScroll: true })); }
+    if (d.uri) return spCmd('playat', `&uri=${enc(d.uri)}&ctx=${enc(SP.ctx)}`);
+    const t = SP.st && SP.st.track;
+    if (d.c === 'play') spCmd(spOn() ? 'pause' : 'play'); else if (d.c === 'dev') spDevices(); else if (d.c === 'back') spTracks(SP.ctx); else if (d.c === 'like') { if (t) spCmd(t.liked ? 'unlike' : 'like', '&uri=' + enc(t.uri)); }
+    else if (d.c === 'shuffle') spCmd('shuffle', '&on=' + (SP.st && SP.st.shuffle ? '0' : '1')); else if (d.c) spCmd(d.c);
+    if (d.k && mType === 'heledus') { const c = dimCfg(); c[d.k] = d.k === 'day' || d.k === 'night' ? Math.max(10, Math.min(100, c[d.k] + +d.d)) : (c[d.k] + +d.d + 24) % 24; store.set('koduvaade_dim', JSON.stringify(c)); applyDim(); }
+    if (d.nulli !== undefined) { store.set('koduvaade_dim', '{}'); applyDim(); }
+    if (d.hist) showHist(+d.hist);
+    if (d.bots) { histBots = !histBots; drawHist(); }
+  });
+  $('r-play').onclick = () => src === 'spotify' ? spToggle() : toggle();
+  $('r-prev').onclick = () => src === 'spotify' ? spCmd('prev') : step(-1); $('r-next').onclick = () => src === 'spotify' ? spCmd('next') : step(1);
+  $('r-menu').onclick = () => openModal('muusika', $('r-menu'));
+  radio.addEventListener('play', () => { if (spOn()) spApi('pause'); if (src !== 'radio') setSrc('radio'); });
+  const radioMark = () => { if (mType === 'muusika' && src === 'radio') $('m-b').querySelectorAll('[data-j]').forEach((b, i) => { b.setAttribute('aria-pressed', i === st); b.lastElementChild.textContent = i === st ? (radio.paused ? 'valitud' : 'mängib') : ''; }); };
+  radio.addEventListener('playing', radioMark); radio.addEventListener('pause', radioMark);
+  // Spordilehe väike pleier ja Androidi äpp kasutavad seda (sama kuju mis avalehel)
+  window.koduRadio = {
+    state: () => { if (src === 'spotify') { const t = SP.st && SP.st.track; return { mode: 'spotify', playing: spOn(), station: 'SPOTIFY', title: t ? `${t.artists} – ${t.name}` : 'ei mängi', track: t ? t.name : '', artist: t ? t.artists : '', image: t && t.image || '', device: SP.st && SP.st.device ? SP.st.device.name : '' }; }
+      const m = song.match(/^(.+?)\s+[-–—]\s+(.+)$/); return { mode: 'radio', playing: !radio.paused, station: NICE[st], title: song || 'Otse-eetris', track: m ? normal(m[2]) : normal(song), artist: m ? normal(m[1]) : '', image: $('r-play').classList.contains('art') ? art : '', icon: NMAP(st) }; },
+    toggle: () => src === 'spotify' ? spToggle() : toggle(), step: d => src === 'spotify' ? spCmd(d > 0 ? 'next' : 'prev') : step(d)
+  };
+
+  // ================= HELEDUS (sama seade mis avalehel ja spordilehel) =================
+  const dimCfg = () => { const c = { day: 100, night: 40, from: 22, to: 7 }; try { Object.assign(c, JSON.parse(store.get('koduvaade_dim') || '{}')); } catch (e) {} return c; };
+  function applyDim() {
+    const c = dimCfg(), h = new Date().getHours(), n = c.from !== c.to && (c.from < c.to ? h >= c.from && h < c.to : h >= c.from || h < c.to), v = n ? c.night : c.day, p = x => String(x).padStart(2, '0') + ':00';
+    $('dim').style.opacity = Math.max(0, Math.min(.9, 1 - v / 100)); $('b-dim').textContent = `Heledus ${v}%`;
+    if (mType === 'heledus') { $('h-day').textContent = c.day + '%'; $('h-night').textContent = c.night + '%'; $('h-from').textContent = p(c.from); $('h-to').textContent = p(c.to); $('h-now').textContent = `Praegu kehtib ${n ? 'öine' : 'päevane'} heledus ${v}%`; }
+    try { if (sportFrame) sportFrame.contentWindow.koduDimReload(); } catch (e) {}
+  }
+  MODAL.heledus = () => { $('m-h').textContent = 'Ekraani heledus';
+    $('m-b').innerHTML = [['day', 'Päeval', 10], ['night', 'Öösel', 10], ['from', 'Öö algab', 1], ['to', 'Öö lõpeb', 1]].map(([k, n, s]) => `<div class="hrida"><span>${n}</span><button data-k="${k}" data-d="-${s}" aria-label="${n}: vähem">−</button><b id="h-${k}"></b><button data-k="${k}" data-d="${s}" aria-label="${n}: rohkem">+</button></div>`).join('') + '<p id="h-now"></p><button class="nupp" data-nulli>Taasta esialgne</button>'; applyDim(); };
+  $('b-dim').onclick = () => openModal('heledus', $('b-dim'));
+
+  // ================= KES HETKEL LEHEL ON =================
+  let cid = store.get('koduvaade_cid'), online = null, histData = null, histDays = 0, histBots = false, human = false;
+  if (!cid) { cid = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('koduvaade_cid', cid); }
+  try { human = sessionStorage.getItem('kv_human') === '1'; } catch (e) {}
+  for (const ev of ['pointerdown', 'keydown', 'touchstart', 'wheel', 'mousemove']) addEventListener(ev, e => { if (human || (ev === 'mousemove' && !(e.movementX || e.movementY))) return; human = true; try { sessionStorage.setItem('kv_human', '1'); } catch (x) {} setTimeout(ping, 300); }, { passive: true, capture: true });
+  async function ping() {
+    const s = (navigator.webdriver ? 'w' : '') + (/Headless/i.test(navigator.userAgent) || (navigator.languages && !navigator.languages.length) ? 'h' : '') + (human ? 'i' : '') + '-';
+    try { const d = await getJson(`/api/online?id=${enc(cid)}&p=${sportOpen ? 'sport' : 'kaart'}&s=${s}`, 6000); if (d && d.devices) { online = d; $('b-on').textContent = `${d.devices} hetkel lehel`; if (mType === 'kes') drawKes(); } } catch (e) {}
+  }
+  const PAGE = { home: 'Koduvaade', kaart: 'Kaart', sport: 'Sport', iptv: 'IPTV' }, KIND = { human: 'Inimene', bot: 'Robot' };
+  let regions = null; try { regions = new Intl.DisplayNames(['et'], { type: 'region' }); } catch (e) {}
+  const land = c => { if (!/^[A-Z]{2}$/.test(c || '')) return ''; try { return regions ? regions.of(c) : c; } catch (e) { return c; } };
+  const flag = c => /^[A-Z]{2}$/.test(c || '') ? `<img class="lipp" src="https://flagcdn.com/w80/${c.toLowerCase()}.png" alt="">` : '<i class="lipp"></i>';
+  const kest = m => m < 1 ? 'just tuli' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} t ${m % 60} min`;
+  const kesRow = (c, page, right, sub) => `<div class="kes${c.me ? ' mina' : ''}${c.kind === 'bot' ? ' bot' : ''}">${flag(c.country)}<span><b>${esc([c.city, land(c.country)].filter(Boolean).join(', ') || 'Asukoht teadmata')}</b><small>${esc([c.me ? 'See seade' : KIND[c.kind] || 'Pole kindel, kas inimene', [c.device, c.os && c.os !== c.device ? `(${c.os}${c.app ? ', äpp' : ''})` : ''].filter(Boolean).join(' '), page].filter(Boolean).join(', '))}</small></span><em>${right}${sub ? `<small>${sub}</small>` : ''}</em></div>`;
+  function drawKes() {
+    const o = online; if (!$('k-l')) return; if (!o) { $('k-l').innerHTML = '<p>Laen…</p>'; return; }
+    $('k-s').textContent = `${o.devices} ${o.devices === 1 ? 'seade' : 'seadet'}${o.bots ? `, neist ${o.bots} ${o.bots === 1 ? 'robot' : 'robotit'}` : ''}. Asukoht on internetiühenduse järgi ligikaudne.`;
+    $('k-l').innerHTML = (o.clients || []).map(c => kesRow(c, PAGE[c.page] || '', kest(c.minutes))).join('');
+  }
+  MODAL.kes = () => { $('m-h').textContent = 'Hetkel lehel'; histDays = 0; $('m-b').innerHTML = '<p id="k-s"></p><div id="k-l"></div><div class="seg" id="k-h"><button data-hist="7" data-first>Viimased 7 päeva</button><button data-hist="31">Viimased 31 päeva</button></div><div id="k-a"></div>'; drawKes(); ping(); };
+  async function showHist(n) {
+    histDays = histDays === n ? 0 : n; for (const b of $('k-h').querySelectorAll('[data-hist]')) b.setAttribute('aria-pressed', +b.dataset.hist === histDays); if (!histDays) { $('k-a').innerHTML = ''; return; }
+    $('k-a').innerHTML = '<p>Laen ajalugu…</p>'; try { histData = await getJson(`/api/online?hist=${n}&id=${enc(cid)}`, 15000); drawHist(); } catch (e) { if ($('k-a')) $('k-a').innerHTML = '<p>Ajalugu ei saanud kätte, proovi uuesti.</p>'; }
+  }
+  function drawHist() {
+    if (!$('k-a') || !histData) return; let nb = 0, h = ''; const hm = t => new Date(t).toLocaleTimeString('et-EE', { hour: '2-digit', minute: '2-digit' });
+    for (const d of histData.days || []) {
+      const v = d.visits.filter(x => { if (x.kind === 'bot') { nb++; return histBots; } return true; }); if (!v.length) continue; const s = new Date(d.day + 'T12:00').toLocaleDateString('et-EE', { weekday: 'long', day: 'numeric', month: 'long' });
+      h += `<h3>${s[0].toUpperCase() + s.slice(1)}</h3>` + v.map(x => kesRow(x, (x.pages || []).map(p => PAGE[p] || p).join(' ja '), `${hm(x.first)}–${hm(x.last)}`)).join('');
+    }
+    $('k-a').innerHTML = (nb ? `<button class="nupp" data-bots="1">${histBots ? 'Peida robotid' : `Näita ka roboteid (${nb})`}</button>` : '') + (h || '<p>Selle aja kohta ajalugu ei ole.</p>');
+  }
+  $('b-on').onclick = () => openModal('kes', $('b-on'));
+
+  // ================= TEATED =================
+  // Näitab ainult seda, mis vajab tähelepanu; vajutus viib õige kihi ja tunni juurde.
+  let alerts = [], aI = 0, TVE = {};
+  const go = (k, ms) => () => { setLayer(k); if (ms > Date.now()) setAt(ms); };
+  function buildAlerts() {
+    const t = TOWNS[sel], now = Date.now(), nx = (t.wx || []).filter(r => r.t >= now - H && r.t <= now + 12 * H), out = [], at0 = r => r.t <= now ? 'praegu' : `kell ${hh(r.t)}`, add = (p, c, i, x, f) => out.push({ p, c, i, x, f });
+    if (nx.length) {
+      const w = nx.reduce((a, r) => r.w > a.w ? r : a), th = nx.slice(0, 8).find(r => (r.sym || '').includes('thunder')), icy = nx.find(r => r.p1 >= .1 && r.T <= 1 && r.T >= -4 && /rain|sleet/.test(r.sym || ''));
+      const sn = nx.slice(0, 6).filter(r => r.T <= 1).reduce((s, r) => s + (r.p1 || 0), 0), ra = nx.slice(0, 3).reduce((s, r) => s + (r.p1 || 0), 0);
+      if (w.w >= 12) add(w.w >= 15 ? 90 : 60, w.w >= 15 ? '#FF7B7B' : '#FFD166', 'wind', `${t.n}: ${w.w >= 15 ? 'tormine' : 'tugev'} tuul ${at0(w)}, ${Math.round(w.w)} m/s`, go('tuul', w.t));
+      if (th) add(85, '#FFB020', 'cloudLightning', `${t.n}: äike ${at0(th)}`, go('ilm', th.t));
+      if (icy) add(80, '#8FD0FF', 'snowflake', `${t.n}: libedusoht ${at0(icy)}`, go('ilm', icy.t));
+      if (sn >= 4) add(70, '#fff', 'cloudSnow', `${t.n}: tugev lumesadu, ${num(sn)} mm 6 tunniga`, go('ilm', 0)); else if (ra >= 8) add(65, '#8FD0FF', 'cloudRain', `${t.n}: tugev vihm, ${num(ra)} mm 3 tunniga`, go('ilm', 0));
+    }
+    const b = bestNight(t); if (b && b.p >= 30) add(95, '#7DF0BE', 'sparkles', `Virmalised kell ${hh(b.ms)}, võimalus ${Math.round(b.p)}%`, go('virmalised', b.ms));
+    const c = prices.find(x => x.t <= now && now < x.t + H);
+    if (c && c.p < 0) add(75, '#8FE3BC', 'zap', `Elektri hind on miinuses: ${num(c.p, 2).replace('-', '−')} s/kWh`);
+    else if (c && c.p >= 30) { const l = prices.filter(x => x.t > c.t && x.t <= c.t + 12 * H).sort((x, y) => x.p - y.p)[0]; add(78, '#FF8A6B', 'zap', `Elekter on kallis: ${num(c.p, 1)} s${l && l.p < c.p * .6 ? `, kell ${hh(l.t)} on ${num(l.p, 1)} s` : ''}`); }
+    if (window.TVMatch) for (const e of nextEvents().slice(0, 3)) { const s = e.end ? now : start(e); if (e.date > iso(now) || (e.end && e.end < iso(now))) continue; const m = TVMatch.find(e, s, TVE); if (m) add(72, '#FFC794', 'tv', e.end ? `Ralli praegu telekas: ${m.name}` : `Mäng ${s <= now ? 'praegu' : `kell ${e.time}`} telekas: ${m.name}`, () => { location.href = TVMatch.link(m.id); }); }
+    alerts = out.sort((x, y) => y.p - x.p); drawAlert();
+  }
+  function drawAlert() {
+    const el = $('teade'); el.hidden = !alerts.length; if (!alerts.length) return; aI %= alerts.length; const a = alerts[aI], k = aI + '|' + a.x + alerts.length; if (el.dataset.k === k) return; el.dataset.k = k;
+    el.style.setProperty('--c', a.c); el.innerHTML = `${ico(a.i)}<span>${esc(a.x)}</span>${alerts.length > 1 ? `<small>${aI + 1}/${alerts.length}</small>` : ''}`; el.tabIndex = a.f ? 0 : -1;
+  }
+  $('teade').onclick = () => { const a = alerts[aI]; if (a && a.f) a.f(); };
+  setInterval(() => { if (alerts.length > 1 && document.activeElement !== $('teade')) { aI++; drawAlert(); } }, 8000); setInterval(buildAlerts, 60000);
+  const loadTv = () => { if (window.TVMatch) TVMatch.load().then(x => { TVE = x || {}; buildAlerts(); }); }; setTimeout(loadTv, 4000); setInterval(loadTv, 15 * 60000);
+
   // --- Puldi nooled: liigu lähima nupuni (sama loogika mis koduvaates) ---
   const DIR = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
   document.addEventListener('keydown', e => {
     const d = DIR[e.key]; if (!d || e.ctrlKey || e.altKey || e.metaKey) return; e.preventDefault(); document.documentElement.classList.add('kbd-nav');
-    const all = [...document.querySelectorAll('a[href], button')].filter(x => x.getClientRects().length), cur = document.activeElement;
-    if (!all.includes(cur)) return (townEls[sel].getClientRects().length ? townEls[sel] : $('sub').lastElementChild).focus({ preventScroll: true });
+    if (sportOpen) { try { sportFrame.contentWindow.focus(); } catch (x) {} return; }
+    const all = [...(mType ? $('m-card') : document).querySelectorAll('a[href], button')].filter(x => x.tabIndex >= 0 && x.getClientRects().length), cur = document.activeElement;
+    if (!all.includes(cur)) return (mType ? all[0] : townEls[sel].getClientRects().length ? townEls[sel] : $('sub').lastElementChild).focus({ preventScroll: true });
     const a = cur.getBoundingClientRect(), mid = r => [r.left + r.width / 2, r.top + r.height / 2], [ax, ay] = mid(a); let best = null, bs = 1e9;
     for (const x of all) { if (x === cur) continue; const b = x.getBoundingClientRect(), [bx, by] = mid(b), fw = (bx - ax) * d[0] + (by - ay) * d[1]; if (fw <= 2) continue;
       const lap = d[0] > 0 ? a.right - b.left : d[0] < 0 ? b.right - a.left : d[1] > 0 ? a.bottom - b.top : b.bottom - a.top; if (lap > .4 * (d[0] ? Math.min(a.width, b.width) : Math.min(a.height, b.height))) continue;   // ei ole päriselt selles suunas
       const main = Math.max(0, d[0] > 0 ? b.left - a.right : d[0] < 0 ? a.left - b.right : d[1] > 0 ? b.top - a.bottom : a.top - b.bottom);
       const ov = d[0] ? Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) : Math.min(a.right, b.right) - Math.max(a.left, b.left), s = main + (ov > 0 ? 0 : Math.abs(d[0] ? by - ay : bx - ax) * 2.5) + (ov > 0 ? Math.abs(d[0] ? by - ay : bx - ax) * .2 : 0);
       if (s < bs) { bs = s; best = x; } }
-    if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest' }); }
+    if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } else if (mType && d[1]) $('m-b').scrollBy({ top: d[1] * innerHeight * .4, behavior: 'smooth' });
   });
   document.addEventListener('pointermove', () => document.documentElement.classList.remove('kbd-nav'), { passive: true });
 
-  drawRadio(); tick(); draw(); drawWorld(); refresh();
+  applyDim(); drawRadio(); spLoop(); tick(); draw(); drawWorld(); refresh();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawWorld);
   setInterval(tick, 1000); setInterval(loadWeather, 30 * 60000); setInterval(loadRain, 30 * 60000); setInterval(loadSea, 60 * 60000); setInterval(loadAurora, 5 * 60000); setInterval(loadOvation, 5 * 60000); setInterval(loadPower, 10 * 60000);
   setInterval(loadSport, 10 * 60000); setInterval(loadMarkets, 5 * 60000); setInterval(ping, 30000); setInterval(nowPlaying, 15000); setInterval(drawSport, 60000);

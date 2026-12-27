@@ -1,5 +1,5 @@
 // Aktiivsed vaatajad (koduvaade, spordileht). Hoitakse funktsiooni mälus (Upstash'i käske ei kulu).
-// Iga seade saadab 30 s tagant märku: ?id=<seadme tunnus>&p=home|sport
+// Iga seade saadab 30 s tagant märku: ?id=<seadme tunnus>&p=home|kaart|sport|iptv
 // ?peek=1 – ainult loe nimekirja (spordileht koduvaate sees ei registreeri end teist korda).
 import { createHash } from 'node:crypto';
 import { kvCmd } from './_kv.js';
@@ -94,7 +94,7 @@ export default async function handler(req, res) {
     const prev = activeClients.get(clientId);
     activeClients.set(clientId, {
       ip, time: now, since: prev && now - prev.time < 75000 ? prev.since : now,
-      city, country, lat, lon, page: ['home', 'sport', 'iptv'].includes(req.query.p) ? req.query.p : 'home',
+      city, country, lat, lon, page: ['home', 'kaart', 'sport', 'iptv'].includes(req.query.p) ? req.query.p : 'home',
       ...deviceOf(req.headers['user-agent']),
       // kord inimeseks märgitud seade jääb inimeseks
       ...(prev && prev.kind === 'human' ? { kind: 'human', why: prev.why } : kindOf(req.headers['user-agent'] || '', String(req.query.s || '').slice(0, 8)))

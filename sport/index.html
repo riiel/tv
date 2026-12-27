@@ -566,7 +566,7 @@ footer{padding:14px 0 24px;font-size:12px}
   function onlineRowsHtml(list) {
     const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     let dn = null; try { dn = new Intl.DisplayNames(['et'], { type: 'region' }); } catch (e) {}
-    const PAGE = { home: 'Koduvaade', sport: 'Sport', iptv: 'IPTV' };
+    const PAGE = { home: 'Koduvaade', kaart: 'Kaart', sport: 'Sport', iptv: 'IPTV' };
     if (!list || !list.length) return '<div class="on-empty">Andmed puuduvad</div>';
     return list.map(c => {
       const cc = /^[A-Z]{2}$/.test(c.country || '') ? c.country : '';
@@ -1431,7 +1431,7 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
   list.after(bar); bar.after(box);
   const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let dn = null; try { dn = new Intl.DisplayNames(['et'], { type: 'region' }); } catch (e) {}
-  const PAGE = { home: 'Koduvaade', sport: 'Sport', iptv: 'IPTV' };
+  const PAGE = { home: 'Koduvaade', kaart: 'Kaart', sport: 'Sport', iptv: 'IPTV' };
   const WD = ['P', 'E', 'T', 'K', 'N', 'R', 'L'];
   const hm = t => new Intl.DateTimeFormat('et-EE', { timeZone: 'Europe/Tallinn', hour: '2-digit', minute: '2-digit' }).format(new Date(t));
   let data = null, cur = 0;

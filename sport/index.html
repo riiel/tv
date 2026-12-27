@@ -213,6 +213,7 @@ h2{color:var(--label);font-weight:700;font-size:clamp(12px,1vw,16px);text-transf
 .fx li.mine .g{font-weight:700}
 /* Eesti vs Läti võitude riba */
 .rival{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:13px;color:var(--muted);margin:2px 0 8px}
+.rival .flag{margin:0 .2em}.rival .rv-e .flag{margin-left:1px}
 .rival b{color:var(--ink);font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
 .rv-bar{height:8px;border-radius:99px;background:#9e3039;overflow:hidden}
 .rv-bar i{display:block;height:100%;background:#0072ce}
@@ -785,6 +786,7 @@ const ICON_PATHS={
 };
 const ico=n=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS[n]}</svg>`;
 const FLAG='<svg class="flag" viewBox="0 0 33 21" aria-label="Eesti" role="img"><rect width="33" height="7" fill="#0072ce"/><rect y="7" width="33" height="7" fill="#000"/><rect y="14" width="33" height="7" fill="#fff"/></svg>';
+const FLAG_LV='<svg class="flag" viewBox="0 0 33 21" aria-label="Läti" role="img"><rect width="33" height="21" fill="#9e3039"/><rect y="8.4" width="33" height="4.2" fill="#fff"/></svg>';
 const SPORT={bcp:"basket",vap:"football",ejk:"football",ekk:"basket",wrc:"rally"};
 const NATIONAL={ejk:true,ekk:true};
 const tIco=k=>`<span class="tico" style="--c:${COLORS[k]}" title="${{basket:"Korvpall",football:"Jalgpall",rally:"Ralli"}[SPORT[k]]}${NATIONAL[k]?" · koondis":""}">${ico(SPORT[k])}${NATIONAL[k]?FLAG:""}</span>`;
@@ -1192,7 +1194,7 @@ function renderFixtures(){
   const b=up(F.basket,8), f=up(F.football);
   const box=(k,title,list,empty)=>`<div class="fx" style="--c:${COLORS[k]}"><h3>${tIco(k)}${title}</h3>${list.length?`<ul>${list.map(row).join("")}</ul>`:`<p class="e">${empty}</p>`}</div>`;
   const R=F.rival, rv=R&&R.n?`<div class="rival" title="Eesti ja Läti klubide omavahelised mängud: ${R.n}">
-      <span class="rv-e">🇪🇪 Eesti <b>${R.est}</b></span><span class="rv-bar"><i style="width:${Math.round(100*R.est/R.n)}%"></i></span><span class="rv-l"><b>${R.lat}</b> Läti 🇱🇻</span></div>`:"";
+      <span class="rv-e">${FLAG} Eesti <b>${R.est}</b></span><span class="rv-bar"><i style="width:${Math.round(100*R.est/R.n)}%"></i></span><span class="rv-l"><b>${R.lat}</b> Läti ${FLAG_LV}</span></div>`:"";
   el.innerHTML=box("bcp","Korvpall · Eesti-Läti liiga",b,"Lähema kahe nädala jooksul teisi mänge pole.").replace("</h3>","</h3>"+rv)+
     box("vap","Jalgpall · Premium liiga",f,F.footballSeason?"Lähema kahe nädala jooksul teisi mänge pole.":"Hooaeg on läbi. Uus kava tuleb, kui liit selle avaldab.");
 }

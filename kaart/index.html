@@ -70,9 +70,15 @@
     .rows b { font-weight: 800; display: flex; align-items: center; gap: 1rem; }
 
     /* Kihid ja tunnid */
-    .tabs { position: absolute; right: 6rem; top: 3.4rem; display: flex; gap: 1.2rem; }
-    .tabs button { height: 6.6rem; padding: 0 2.8rem; border-radius: 3.3rem; background: var(--ink); font-size: 2.8rem; font-weight: 700; }
+    .tabs { position: absolute; right: 6rem; top: 3.4rem; display: flex; gap: 1rem; }
+    .tabs button { height: 6.6rem; padding: 0 2.4rem; border-radius: 3.3rem; background: var(--ink); font-size: 2.8rem; font-weight: 700; }
     .tabs [aria-pressed="true"] { background: #fff; color: #0A1622; }
+    /* Kihid vahetuvad ise: joon valitud nupu all näitab, millal järgmine tuleb */
+    .tabs button { position: relative; overflow: hidden; }
+    .tabs .keri { width: 6.6rem; padding: 0; display: grid; place-items: center; }
+    .tabs .keri svg { width: 2.8rem; height: 2.8rem; fill: currentColor; display: block; }
+    #app.kerib .tabs [aria-pressed="true"]::after { content: ''; position: absolute; left: 2.4rem; right: 2.4rem; bottom: .95rem; height: .45rem; border-radius: .3rem; background: #E08E1B; transform-origin: 0 50%; animation: kerimine 20s steps(80) both; }
+    @keyframes kerimine { from { transform: scaleX(0); } to { transform: scaleX(1); } }
     .hours { position: absolute; right: 4.8rem; top: 12rem; width: 20.4rem; }
     .hours h2 { font-size: 2.5rem; font-weight: 700; margin: 0 1rem .5rem; text-align: right; }
     .hours .h { width: 100%; display: grid; grid-template-columns: 1fr 3.4rem 6rem; align-items: center; gap: .6rem; font-size: 2.8rem; line-height: 1.25; padding: .68rem 1rem; border-radius: 1.4rem; }
@@ -135,7 +141,7 @@
     .ra .st .menu { width: auto; min-width: 0; height: 4.8rem; padding: 0 1.6rem 0 2rem; border-radius: 2.4rem; background: #23303D; color: #FFB5D6; display: flex; gap: .8rem; align-items: center; } .ra .st .menu span { flex: 0 1 auto; } .ra .st .menu .ico { font-size: 2.4rem; }
 
     /* Teade */
-    .teade { position: absolute; left: 56rem; top: 3.4rem; max-width: calc(100vw - 138rem); height: 6.6rem; padding: 0 2.6rem 0 2rem; border-radius: 3.3rem; background: var(--ink); display: flex; align-items: center; gap: 1.2rem; font-size: 2.6rem; font-weight: 700; white-space: nowrap; z-index: 2; box-shadow: inset 0 0 0 .3rem var(--c); }
+    .teade { position: absolute; left: 56rem; top: 3.4rem; max-width: calc(100vw - 140rem); height: 6.6rem; padding: 0 2.6rem 0 2rem; border-radius: 3.3rem; background: var(--ink); display: flex; align-items: center; gap: 1.2rem; font-size: 2.6rem; font-weight: 700; white-space: nowrap; z-index: 2; box-shadow: inset 0 0 0 .3rem var(--c); }
     .teade[hidden] { display: none; } .teade .ico { font-size: 3.4rem; color: var(--c); } .teade span { overflow: hidden; text-overflow: ellipsis; } .teade small { font-size: 2.2rem; font-weight: 600; opacity: .75; }
 
     /* Aken: muusika, külastajad, heledus */
@@ -171,8 +177,8 @@
       .side { display: contents; }
       .top { order: 1; padding: 2.4rem 3rem 0; position: relative; z-index: 1; } .tabs { order: 2; } .map { order: 3; } .info { order: 4; } .hours { order: 5; } .bar { order: 6; }
       .pages { gap: 2.4rem; } .clock { font-size: 15rem; margin-top: 1.6rem; }
-      .tabs { position: relative; right: auto; top: auto; z-index: 1; padding: 2.4rem 3rem 0; flex-wrap: wrap; gap: .8rem; }
-      .tabs button { height: 6.4rem; padding: 0 1.55rem; font-size: 2.4rem; }
+      .tabs { position: relative; right: auto; top: auto; z-index: 1; padding: 2.4rem 3rem 0; flex-wrap: wrap; gap: .5rem; }
+      .tabs button { height: 6.4rem; padding: 0 1.15rem; font-size: 2.4rem; } .tabs .keri { width: 5rem; } #app.kerib .tabs [aria-pressed="true"]::after { left: 1.15rem; right: 1.15rem; } .tabs .keri svg { width: 2.4rem; height: 2.4rem; }
       .map { position: relative; left: calc(-160 * var(--m)); top: 0; height: calc(840 * var(--m)); margin-top: calc(-70 * var(--m)); flex: none; }
       .map svg.land { height: calc(1080 * var(--m)); }
       .town { padding: .2rem .4rem .3rem; --g: .7rem; } .dot { width: 1.1rem; height: 1.1rem; margin: -.55rem; border-width: .25rem; } .dot.on { width: 1.7rem; height: 1.7rem; margin: -.85rem; } .town b { font-size: 2.9rem; gap: .3rem; } .town b .ico { font-size: 2.4rem; } .town span { font-size: 1.9rem; }
@@ -465,8 +471,24 @@
   $('hours').addEventListener('focusin', e => { const m = hourOf(e); if (m !== undefined && document.documentElement.classList.contains('kbd-nav')) setAt(m); });
   const townEls = [...document.querySelectorAll('.town')];
   $('tabs').innerHTML = Object.entries(LAYERS).map(([k, n]) => `<button data-k="${k}">${n}</button>`).join('');
-  $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setLayer(b.dataset.k); });
-  function setLayer(k) { layer = k; at = null; clearTimeout(atTimer); store.set('kaart_kiht', layer); draw(); drawWorld(); }
+  $('tabs').insertAdjacentHTML('afterbegin', '<button class="keri" id="keri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d=""/></svg></button>');
+  $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) setLayer(b.dataset.k); });
+  function setLayer(k, ise) { layer = k; at = null; clearTimeout(atTimer); if (!ise) store.set('kaart_kiht', layer); draw(); drawWorld(); }
+
+  // Kihid vahetuvad ise iga 20 s järel. Iga puudutus, klõps või puldi nupp peatab selle 2 minutiks; nupp sakkide ees lülitab päris välja.
+  const KERI = 20000, KERI_PAUS = 120000; let kerib = store.get('kaart_keri') !== '0', keriNext = 0, keriOota = 0;
+  const kihtOlemas = k => k === 'rand' ? TOWNS.some(t => t.sst != null) : k === 'virmalised' ? !!((world && OV.n) || TOWNS.some(bestNight)) : TOWNS.some(t => (t.wx || []).length);
+  function keriNupp() { $('keri').querySelector('path').setAttribute('d', kerib ? 'M6 4h4.5v16H6zM13.5 4H18v16h-4.5z' : 'M7 4v16l13-8z'); const l = kerib ? 'Peata kihtide vahetumine' : 'Pane kihid ise vahetuma'; $('keri').setAttribute('aria-label', l); $('keri').title = l; }
+  $('keri').addEventListener('click', () => { kerib = !kerib; store.set('kaart_keri', kerib ? '1' : '0'); keriOota = 0; keriNupp(); keriSamm(); });
+  for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(ev, () => { keriOota = performance.now() + KERI_PAUS; keriSamm(); }, { passive: true, capture: true });
+  function keriSamm() {
+    const n = performance.now(), saab = kerib && n >= keriOota && at === null && !sportOpen && !mType && !document.hidden && scrollY < 80 && kihtOlemas('ilm');
+    if (!saab) { keriNext = 0; $('app').classList.remove('kerib'); return; }
+    if (!keriNext) { keriNext = n + KERI; $('app').classList.add('kerib'); return; }
+    if (n < keriNext) return;
+    const L = Object.keys(LAYERS); let i = L.indexOf(layer), j = 0; do i = (i + 1) % L.length; while (!kihtOlemas(L[i]) && ++j < L.length);
+    document.querySelector('.info').setAttribute('aria-live', 'off'); setLayer(L[i], true); keriNext = n + KERI; setTimeout(() => document.querySelector('.info').setAttribute('aria-live', 'polite'), 500);
+  }
   $('map').addEventListener('click', e => { const b = e.target.closest('.town'); if (b) { sel = +b.dataset.i; store.set('kaart_linn', TOWNS[sel].n); draw(); } });
 
   $('sub').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { world = b.dataset.w === '1'; store.set('kaart_maailm', world ? '1' : '0'); draw(); drawWorld(); } });
@@ -518,7 +540,7 @@
     $('app').dataset.layer = layer; $('app').classList.toggle('ilmavaade', wv);
     for (const b of $('sub').children) b.setAttribute('aria-pressed', (b.dataset.w === '1') === world);
     const shown = sportOpen ? Date.now() : at ?? (layer === 'homme' ? dayStart(1) + 13 * H : Date.now()); palette(layer === 'virmalised' ? Date.now() : shown, wv); drawRain(layer === 'ilm' || layer === 'homme' ? shown : null);
-    for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.k === layer);
+    for (const b of $('tabs').querySelectorAll('[data-k]')) b.setAttribute('aria-pressed', b.dataset.k === layer);
     // Rannakihil on ainult mereäärsed linnad; sisemaa linna valik jääb meelde, aga näitame Pärnut
     const cur = layer === 'rand' && !TOWNS[sel].b ? 0 : sel;
     TOWNS.forEach((t, i) => { const el = townEls[i]; el.hidden = layer === 'rand' && !t.b; el.classList.toggle('on', i === cur); el.setAttribute('aria-pressed', i === cur); dotEls[i].hidden = el.hidden; dotEls[i].classList.toggle('on', i === cur); el.firstElementChild.innerHTML = value(t); });
@@ -528,7 +550,7 @@
     $('i-rows').innerHTML = x.rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
     const ft = document.activeElement && document.activeElement.closest('button.h') ? document.activeElement.dataset.t : null;
     $('hours').innerHTML = wv ? worldRows() : (t.wx || []).length ? hourRows(t) : '';
-    if (ft !== null) { const b = [...$('hours').querySelectorAll('button.h')].find(x => x.dataset.t === ft) || $('hours').querySelector('button.h'); if (b) b.focus({ preventScroll: true }); }
+    if (ft !== null) { const b = [...$('hours').querySelectorAll('button.h')].find(x => x.dataset.t === (at === null ? '' : ft)) || $('hours').querySelector('button.h'); if (b) b.focus({ preventScroll: true }); }
   }
 
   async function loadWeather() {
@@ -1047,7 +1069,7 @@
     const d = DIR[e.key]; if (!d || e.ctrlKey || e.altKey || e.metaKey) return; e.preventDefault(); document.documentElement.classList.add('kbd-nav');
     if (sportOpen && !mType && (document.activeElement === sportFrame || document.activeElement === document.body)) { try { sportFrame.contentWindow.koduSisse('right'); } catch (x) {} return; }
     const all = [...(mType ? $('m-card') : document).querySelectorAll('a[href], button')].filter(x => x.tabIndex >= 0 && x.getClientRects().length).concat(sportOpen && !mType ? [sportFrame] : []), cur = document.activeElement;
-    if (!all.includes(cur)) return (mType ? all[0] : townEls[sel].getClientRects().length ? townEls[sel] : $('sub').getClientRects().length ? $('sub').lastElementChild : document.querySelector('.pages [aria-current]')).focus({ preventScroll: true });
+    if (!all.includes(cur)) return (mType ? all[0] : townEls[sel].getClientRects().length ? townEls[sel] : $('sub').getClientRects().length ? $('sub').lastElementChild : $('tabs').getClientRects().length ? $('tabs').querySelector('[aria-pressed="true"]') : document.querySelector('.pages [aria-current]')).focus({ preventScroll: true });
     const a = cur.getBoundingClientRect(), mid = r => [r.left + r.width / 2, r.top + r.height / 2], [ax, ay] = mid(a); let best = null, bs = 1e9;
     for (const x of all) { if (x === cur) continue; const b = x.getBoundingClientRect(), [bx, by] = mid(b), fw = (bx - ax) * d[0] + (by - ay) * d[1]; if (fw <= 2) continue;
       const lap = d[0] > 0 ? a.right - b.left : d[0] < 0 ? b.right - a.left : d[1] > 0 ? a.bottom - b.top : b.bottom - a.top; if (lap > .4 * (d[0] ? Math.min(a.width, b.width) : Math.min(a.height, b.height))) continue;   // ei ole päriselt selles suunas
@@ -1062,7 +1084,7 @@
   if (startSport) showSport(false, startHash);
   applyDim(); drawRadio(); spLoop(); tick(); draw(); drawWorld(); refresh();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawWorld);
-  setInterval(tick, 1000); setInterval(loadWeather, 30 * 60000); setInterval(loadRain, 30 * 60000); setInterval(loadSea, 60 * 60000); setInterval(loadAurora, 5 * 60000); setInterval(loadOvation, 5 * 60000); setInterval(loadPower, 10 * 60000);
+  keriNupp(); setInterval(keriSamm, 500); setInterval(tick, 1000); setInterval(loadWeather, 30 * 60000); setInterval(loadRain, 30 * 60000); setInterval(loadSea, 60 * 60000); setInterval(loadAurora, 5 * 60000); setInterval(loadOvation, 5 * 60000); setInterval(loadPower, 10 * 60000);
   setInterval(loadSport, 10 * 60000); setInterval(loadMarkets, 5 * 60000); setInterval(ping, 30000); setInterval(nowPlaying, 15000); setInterval(drawSport, 60000);
 })();
 </script>

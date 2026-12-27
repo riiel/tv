@@ -83,15 +83,18 @@ html.uus{--card:rgba(0,0,0,.22);--card2:rgba(0,0,0,.22);--ink:#fff;--muted:rgba(
 .uus:not(.tel) table{font-size:13px;line-height:1.25}.uus:not(.tel) td,.uus:not(.tel) .stack td{padding:3.5px 6px}.uus:not(.tel) th,.uus:not(.tel) .stack th{padding:2px 6px 3px;font-size:12px}
 .uus:not(.tel) .pltab .pav{width:26px;height:26px;font-size:11px}.uus:not(.tel) .pltab td small{font-size:11.5px}
 .uus:not(.tel) .list li{padding:4px 0;font-size:13px;line-height:1.28}.uus:not(.tel) .list .sc{font-size:15px}.uus:not(.tel) .fx li{padding:3.5px 0;font-size:13px}.uus:not(.tel) .fx li.mine{padding:3.5px 8px}
-.uus:not(.tel) .stats{gap:4px 20px;grid-template-columns:repeat(3,minmax(0,1fr))!important}.uus:not(.tel) .stat{background:none;padding:0;display:flex;align-items:baseline;gap:7px;white-space:nowrap}.uus:not(.tel) .stat b{font-size:17px;letter-spacing:-.01em}.uus:not(.tel) .stat span{overflow:hidden;text-overflow:ellipsis}
+.uus:not(.tel) .stats{display:grid;grid-template-columns:auto auto;justify-content:start;gap:3px 26px}.uus:not(.tel) .box.w12 .stats{display:grid;gap:4px 20px;grid-template-columns:repeat(3,minmax(0,1fr))}.uus:not(.tel) .stat{background:none;padding:0;display:flex;align-items:baseline;gap:7px;white-space:nowrap}.uus:not(.tel) .stat b{font-size:17px;letter-spacing:-.01em}.uus:not(.tel) .stat span{overflow:hidden;text-overflow:ellipsis}
 .uus:not(.tel) .news a{padding:6px 4px;grid-template-columns:42px 1fr;gap:10px}.uus:not(.tel) .news img,.uus:not(.tel) .news .nimg{width:42px;height:42px}.uus:not(.tel) .news b{font-size:13px}
 .uus:not(.tel) .sq-p{padding:6px 10px}.uus:not(.tel) .sq-h{margin:9px 0 5px}
 .uus:not(.tel) #cards .card.mini{padding:8px 11px 9px;row-gap:2px}.uus:not(.tel) #cards .card.mini .ms{font-size:15px}
 .uus tr[data-tm]:hover td,.uus tr[data-tm]:focus td{background:rgba(255,255,255,.1)}.uus li[data-opp].op:hover{background:rgba(255,255,255,.08)}
 /* Arvutis (sisu vähemalt 950 px lai): tabel ja kõrvalveerg kõrvuti */
-.uus.lai:not(.tel) .box.w8{grid-column:span 7}.uus.lai:not(.tel) .stack:not(.w8){grid-column:span 5;display:flex;align-items:stretch}.uus.lai:not(.tel) .stack+.box:not(.w12):not(.w4),.uus.lai:not(.tel) .stack.w4+.stack{grid-column:span 7}.uus.lai:not(.tel) .stack.w8{grid-column:span 7}.uus.lai:not(.tel) .box.w4{grid-column:span 5}.uus.lai:not(.tel) .stats{grid-template-columns:repeat(6,auto)!important;justify-content:space-between}
+.uus.lai:not(.tel) .box.w8{grid-column:span 7}.uus.lai:not(.tel) .stack:not(.w8){grid-column:span 5;display:flex;align-items:stretch}.uus.lai:not(.tel) .stack+.box:not(.w12):not(.w4),.uus.lai:not(.tel) .stack.w4+.stack{grid-column:span 7}.uus.lai:not(.tel) .stack.w8{grid-column:span 7}.uus.lai:not(.tel) .box.w4{grid-column:span 5}.uus.lai:not(.tel) .box.w12 .stats{display:flex;justify-content:space-between}
 .uus.lai:not(.tel) .news{grid-template-columns:1fr 1fr}
 /* Vaadete nupud ja servad jäävad kaardilehega sama suureks, kuigi sisu on väiksem (--y = nende suhe) */
 .uus:not(.tel) .bnav{gap:calc(6px*var(--y));padding:calc(17px*var(--y)) calc(30px*var(--y)) 0 0}.uus:not(.tel) .bnav button{height:calc(33px*var(--y));padding:0 calc(14px*var(--y));font-size:calc(14px*var(--y));border-radius:calc(17px*var(--y))}
 .uus:not(.tel) #kerija{padding-right:calc(30px*var(--y));padding-left:calc(8px*var(--y))}
 .uus:not(.tel):not(.lai) .seg .card.mini:not(:only-child) .mn{display:none}
+/* Telefon: tabelid mahuvad ekraanile ilma külgsuunas kerimata */
+.uus.tel #kerija{padding-left:12px;padding-right:12px}.uus.tel .box{padding:12px 11px}.uus.tel table:not(.pltab){font-size:13px}.uus.tel table:not(.pltab) td{padding:7px 3px}.uus.tel table:not(.pltab) th{padding:4px 3px;font-size:12px}.uus.tel table:not(.pltab) .tn-team{white-space:normal}.uus.tel table:not(.pltab) td.n{white-space:nowrap}.uus.tel table:not(.pltab) .lg{margin-right:.3em}
+.uus.tel #cards .card.mini .ms{white-space:normal}

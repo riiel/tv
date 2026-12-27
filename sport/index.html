@@ -514,7 +514,7 @@ if(uusHost)(function(){
   ['header','main','footer'].forEach(function(t){var e=document.querySelector('body>'+t);if(e)k.appendChild(e);});
   window.scrollTo=function(o){k.scrollTo(o);};window.scrollBy=function(o){k.scrollBy(o);};
   // Kaardileht kutsub: värvid ja suurus
-  window.koduStiil=function(c,z,tel){var d=document.documentElement;d.style.setProperty('--k-sea',c[0]);d.style.setProperty('--k-far',c[1]);d.style.setProperty('--k-ink',c[3]);d.style.setProperty('--z',z);d.classList.toggle('tel',!!tel);};
+  window.koduStiil=function(c,z,tel,y){var d=document.documentElement;d.style.setProperty('--k-sea',c[0]);d.style.setProperty('--k-far',c[1]);d.style.setProperty('--k-ink',c[3]);d.style.setProperty('--z',z);d.style.setProperty('--y',y||1);d.classList.toggle('tel',!!tel);d.classList.toggle('lai',!tel&&innerWidth/z>=950);};
   // Puldiga kaardilehelt siia: alt tulles alumine nähtav nupp, muidu valitud vaade
   window.koduSisse=function(dir){document.documentElement.classList.add('kbd-nav');var b=document.querySelector('.bnav [aria-current]'),q=null;
     if(dir==='up'){var m=-1;k.querySelectorAll('a[href],button,[tabindex="0"]').forEach(function(e){var r=e.getBoundingClientRect();if(r.width>2&&r.bottom<=innerHeight&&r.top>=0&&r.bottom>m){m=r.bottom;q=e;}});}

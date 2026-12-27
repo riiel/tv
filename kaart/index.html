@@ -768,7 +768,8 @@
 
   // ================= SPORDILEHT KAARDI PEAL (raadio ja Spotify ei katke) =================
   const phone = matchMedia('(max-width: 760px)');
-  function sportStyle() { try { sportFrame.contentWindow.koduStiil(sportCol, phone.matches ? 1 : parseFloat(getComputedStyle(document.documentElement).fontSize) / 5, phone.matches); } catch (e) {} }
+  // Sport on kaardist tihedam: sisu on teleris 90%, arvutis 74% kaardi kirja suurusest
+  function sportStyle() { const tel = phone.matches, k = parseFloat(getComputedStyle(document.documentElement).fontSize) / 5, z = tel ? 1 : k < 1.2 ? k * .9 : Math.max(1, k * .74); try { sportFrame.contentWindow.koduStiil(sportCol, z, tel, tel ? 1 : k / z); } catch (e) {} }
   addEventListener('resize', () => { if (sportOpen) sportStyle(); });
   // Spordileht (sport/index.html) räägib kaardilehega selle kaudu
   window.koduKaart = {

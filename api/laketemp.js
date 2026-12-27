@@ -2,6 +2,9 @@
 // Leiab etteantud asukohale lähima mõõtejaama, millel on viimase 10 päeva jooksul mõõtmisi.
 // Kasutus: /api/laketemp?lat=61.168&lon=25.552&lake=Vesijärvi (lake on valikuline)
 // Vastus: { temp, time, station, lake, municipality, km, nearby: [...] }  (temp °C; puudumisel null)
+//
+// Eesti järved: /api/laketemp?ee=1 → { lakes: { peipsi|vorts|tamula: { temp, station, kus, time } }, tried }
+// Allikas: Keskkonnaagentuur, ilmateenistus.ee (tasuta, allikale tuleb viidata). Kõigepealt vaatluste XML, puuduvad väärtused siseveekogude tabelist.
 
 const BASE = 'https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.2/odata';
 
@@ -31,9 +34,59 @@ async function getJson(url, ms = 9000) {
   } finally { clearTimeout(t); }
 }
 
+const EE = {
+  peipsi: [['Mustvee', 'Mustvees'], ['Mehikoorma', 'Mehikoormas'], ['Praaga', 'Praagal']],
+  vorts: [['Rannu-Jõesuu', 'Rannu-Jõesuus']],
+  tamula: [['Roosisaare', 'Roosisaares']]
+};
+const EE_XML = 'https://www.ilmateenistus.ee/ilma_andmed/xml/observations.php';
+const EE_TABEL = 'https://www.ilmateenistus.ee/siseveed/vaatlusandmed/tabel/';
+
+async function getText(url, ms = 9000) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  try {
+    const r = await fetch(url, { signal: c.signal, headers: { 'User-Agent': 'Mozilla/5.0 (compatible; koduvaade-tv; vercel)' } });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const b = Buffer.from(await r.arrayBuffer()), u = b.toString('utf8');
+    return u.includes('\uFFFD') ? b.toString('latin1') : u;
+  } finally { clearTimeout(t); }
+}
+
+const puhas = s => String(s ?? '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&otilde;/g, 'õ').replace(/&auml;/g, 'ä').replace(/\s+/g, ' ').trim();
+// Tühi väli tähendab, et jaam ei mõõda; imelikud väärtused jätame välja
+const vesi = s => { const p = puhas(s).replace(',', '.').replace('−', '-'), v = Number(p); return p && Number.isFinite(v) && v > -2 && v < 36 ? v : null; };
+
+// [{ n: jaam, v: veetemperatuur }] + vaatluse aeg
+export function loeXml(x) {
+  const rows = [...x.matchAll(/<station>([\s\S]*?)<\/station>/g)].map(m => { const g = k => (m[1].match(new RegExp(`<${k}>([\\s\\S]*?)</${k}>`)) || [])[1]; return { n: puhas(g('name')), v: vesi(g('watertemperature')) }; });
+  return { rows, time: Number((x.match(/<observations[^>]*timestamp="(\d+)"/) || [])[1]) * 1000 || null };
+}
+export function loeTabel(x) {
+  const rows = [...x.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(m => [...m[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map(c => puhas(c[1])));
+  const h = rows.find(r => r.some(c => /veetemperatuur|water temperature/i.test(c))), i = h ? h.findIndex(c => /veetemperatuur|water temperature/i.test(c)) : -1;
+  const t = puhas(x).match(/UTC\D{0,12}(\d\d)\.(\d\d)\.(\d{4})\s+(\d\d):(\d\d)|(\d\d)\.(\d\d)\.(\d{4})\s+(\d\d):(\d\d)\s*UTC/), k = t ? t.slice(1).filter(Boolean).map(Number) : null;
+  return { rows: i < 0 ? [] : rows.filter(r => r !== h && r.length === h.length).map(r => ({ n: r[1], v: vesi(r[i]) })), time: k ? Date.UTC(k[2], k[1] - 1, k[0], k[3], k[4]) : null };
+}
+
+async function eesti(res) {
+  const lakes = {}, tried = [];
+  for (const [url, loe] of [[EE_XML, loeXml], [EE_TABEL, loeTabel]]) {
+    if (Object.keys(EE).every(k => lakes[k])) break;
+    try {
+      const { rows, time } = loe(await getText(url));
+      for (const k of Object.keys(EE)) if (!lakes[k]) for (const [n, kus] of EE[k]) { const x = rows.find(r => r.n === n && r.v !== null); if (x) { lakes[k] = { temp: x.v, station: n, kus, time }; break; } }
+      tried.push({ ok: true, rows: rows.length, vesi: rows.filter(r => r.v !== null).length });
+    } catch (e) { tried.push({ ok: false, error: String(e && e.name === 'AbortError' ? 'timeout' : (e && e.message || e)) }); }
+  }
+  res.setHeader('Cache-Control', Object.keys(lakes).length ? 's-maxage=900, stale-while-revalidate=3600' : 's-maxage=60');
+  return res.status(200).json({ lakes, tried });
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Cache-Control', 's-maxage=1800, stale-while-revalidate=3600');
+  if (req.query.ee) return eesti(res);
   const lat = Number(req.query.lat), lon = Number(req.query.lon);
   const maxKm = Number(req.query.max) || 60;
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return res.status(400).json({ temp: null, error: 'lat ja lon puuduvad' });

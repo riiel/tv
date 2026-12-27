@@ -7,8 +7,8 @@
 <title>Pärnu ja Eesti spordikeskus</title>
 <link rel="icon" href="/koduvaade-favicon.svg" type="image/svg+xml">
 <script>
-// Kaardivaate sees (parent.koduKaart) saab leht kaardilehe kujunduse. Eraldi avatud /sport/ läheb kaardivaatesse. Vana koduvaate iframe'is jääb vana kujundus.
-var uusHost=null;try{if(window.parent!==window){if(window.parent.koduKaart)uusHost=window.parent.koduKaart;}else if(!/[?&]vana/.test(location.search))location.replace('/kaart/?v=sport'+location.hash);}catch(e){}
+// Koduvaate sees (parent.koduKaart) saab leht koduvaate kujunduse. Eraldi avatud /sport/ läheb koduvaatesse. Vana koduvaate (/vana/) iframe'is jääb vana kujundus.
+var uusHost=null;try{if(window.parent!==window){if(window.parent.koduKaart)uusHost=window.parent.koduKaart;}else if(!/[?&]vana/.test(location.search))location.replace('/?v=sport'+location.hash);}catch(e){}
 if(uusHost)document.documentElement.classList.add('uus');
 </script>
 <style>
@@ -585,7 +585,7 @@ if(uusHost)(function(){
   function onlineRowsHtml(list) {
     const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     let dn = null; try { dn = new Intl.DisplayNames(['et'], { type: 'region' }); } catch (e) {}
-    const PAGE = { home: 'Koduvaade', kaart: 'Kaart', sport: 'Sport', iptv: 'IPTV' };
+    const PAGE = { home: 'Koduvaade', kaart: 'Koduvaade', sport: 'Sport', iptv: 'IPTV' };
     if (!list || !list.length) return '<div class="on-empty">Andmed puuduvad</div>';
     return list.map(c => {
       const cc = /^[A-Z]{2}$/.test(c.country || '') ? c.country : '';
@@ -1459,7 +1459,7 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
   list.after(bar); bar.after(box);
   const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let dn = null; try { dn = new Intl.DisplayNames(['et'], { type: 'region' }); } catch (e) {}
-  const PAGE = { home: 'Koduvaade', kaart: 'Kaart', sport: 'Sport', iptv: 'IPTV' };
+  const PAGE = { home: 'Koduvaade', kaart: 'Koduvaade', sport: 'Sport', iptv: 'IPTV' };
   const WD = ['P', 'E', 'T', 'K', 'N', 'R', 'L'];
   const hm = t => new Intl.DateTimeFormat('et-EE', { timeZone: 'Europe/Tallinn', hour: '2-digit', minute: '2-digit' }).format(new Date(t));
   let data = null, cur = 0;

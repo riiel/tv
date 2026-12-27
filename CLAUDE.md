@@ -15,12 +15,13 @@ Seda faili loeb Claude igas vestluses, mis selle hoidlaga töötab. Siin on reeg
 ## Kaart
 | Leht | Aadress | Fail(id) |
 |---|---|---|
-| Koduvaade (avaleht) | `/` | `index.html` |
-| Kaardivaade (uue avalehe PROOV, 26.12) | `/kaart` | `kaart/index.html` (iseseisev leht: Eesti kaart, kihid ilm/tuul/rand/virmalised/homme, elekter, raadio, sport; paremal valitud tund juhib kogu kaarti (`setAt`), sajualad Open-Meteo 13×9 võrgust (`loadRain`, localStorage 1 h), värvid päikese kõrguse järgi (`palette`); aknad `openModal('muusika'|'kes'|'heledus')` (Raadio/Spotify, külastajad, heledus), teated `buildAlerts`; Sport avaneb kaardi peal iframe'is nagu koduvaates, nii et raadio ei katke (`window.koduRadio`, `closeSport`, `koduDimReload`); virmaliste kihil lüliti Eesti/Maailm = poolusevaade NOAA OVATION andmetest, `/api/ovation` `points` + `south`; kihid vahetuvad ise iga 20 s järel (`keriSamm`, `KERI`), puudutus/klõps/puldinupp peatab 2 min, nupp `#keri` lülitab välja (localStorage `kaart_keri`), ise vahetunud kihti ei salvestata; link koduvaate jaluses „Kaart (proov)”) |
-| Spordileht | `/sport` | `sport/index.html`, `sport/data.json`; kaardivaate sees (`window.koduKaart`, klass `html.uus`) kujundus `sport/kaart.css`: päis, kell, raadio ja alumine riba on kaardilehe omad, iframe'is ainult sisu; eraldi avatud `/sport/` suunab `/kaart/?v=sport`; vana koduvaate iframe'is jääb vana kujundus |
+| Koduvaade (avaleht, alates 27.12 Eesti kaart) | `/` | `index.html` (iseseisev leht, muuda otse; pikad read alguses on kaardi kontuurid). Kihid ilm/tuul/meri/virmalised/5 päeva: `layer` võtmed `ilm`,`tuul`,`rand`,`virmalised`,`homme`. `rand` on 15.05–15.09 „Rand” (merevesi, ujumisilm), muidu „Meri” (lainekõrgus, Open-Meteo Marine tunnid, `meri(t,ms)`, `suvi()`). `homme` = „5 päeva”: `paev` 1–5, paremal päevad ja valitud päeva 08/14/20 (`setPaev`). Paremal valitud tund juhib kogu kaarti (`setAt`). Sadu Open-Meteo 13×9 võrgust 6 päeva (`loadRain`; päevavaates päeva summa), värvid päikese kõrguse järgi (`palette`). Kihid vahetuvad ise iga 20 s järel, „5 päeva” 5×6 s (`keriSamm`); puudutus/klõps/puldinupp peatab 2 min, nupp `#keri` lülitab välja (`kaart_keri`). Asukoht: `leiaKoht` (GPS/IP, `koduvaade_place`); kui oled Eestist väljas, lisab `siinLinn` kaardi ülaserva sinu koha. Aknad `openModal('muusika'|'kes'|'heledus')`; `heledus` = „Seaded” (heledus, äpi uuendamine, link vanale lehele), teated `buildAlerts`. Sport avaneb iframe'is lehe peal, raadio ei katke (`window.koduRadio`, `window.koduKaart`, `closeSport`). Virmaliste kihil lüliti Eesti/Maailm = NOAA OVATION, `/api/ovation` `points` + `south` |
+| Vana koduvaade | `/vana` | `vana/index.html` (kuni 27.12 avaleht; alles varuks, uut siia ei tee) |
+| Vana aadress | `/kaart` | `kaart/index.html` ainult suunab `/` peale |
+| Spordileht | `/sport` | `sport/index.html`, `sport/data.json`; koduvaate sees (`window.koduKaart`, klass `html.uus`) kujundus `sport/kaart.css`: päis, kell, raadio ja alumine riba on koduvaate omad, iframe'is ainult sisu; eraldi avatud `/sport/` suunab `/?v=sport`; vana koduvaate iframe'is jääb vana kujundus |
 | IPTV | `/iptv` | `iptv/index.html` (üks suur leht), logod `iptv/logos/` |
 | Android-äpp „Koduvaade” (Shield + telefon) | – | `android/` |
-| Varukoopia | `/Tagavara.html` | vana koduvaade, ei muuda |
+| Varukoopia | `/Tagavara.html` | veel vanem koduvaade, ei muuda |
 
 Kõigil kolmel lehel on üleval sama lehevahetaja **Koduvaade · Sport · IPTV**. Kui seda muudad, muuda kõigis kolmes failis ühtemoodi.
 
@@ -39,7 +40,7 @@ Kõigil kolmel lehel on üleval sama lehevahetaja **Koduvaade · Sport · IPTV**
 ## Android-äpp
 - Push `main`-i, mis muudab `android/`, ehitab GitHub Actionsis APK (`.github/workflows/android.yml`) → GitHubi release „latest” → `koduvaade.apk`.
 - Kontroll: `gh run list -R riiel/tv -L 1 --workflow android.yml`.
-- Uuendamine: koduvaate jaluses nupp „Äpp v… / Uuenda äpp” (ainult Androidis). Uusim versioon = GitHubi viimane väljalase `koduvaade-N`, äpi versioon = `KoduvaadeApp.appVersion()` (sama N, `versionCode` = run_number). `KoduvaadeApp.updateApp(url)` laeb APK alla ja avab paigaldusakna (FileProvider, `REQUEST_INSTALL_PACKAGES`). Lühiaadress `tv-riiel.vercel.app/apk` (vercel.json redirect) → uusim APK.
+- Uuendamine: koduvaate all paremal nupp „Uuenda äpp” (ainult äpis ja ainult siis, kui on uuem versioon), versioon on kirjas aknas „Seaded” (nupp „Heledus”). Uusim versioon = GitHubi viimane väljalase `koduvaade-N`, äpi versioon = `KoduvaadeApp.appVersion()` (sama N, `versionCode` = run_number). `KoduvaadeApp.updateApp(url)` laeb APK alla ja avab paigaldusakna (FileProvider, `REQUEST_INSTALL_PACKAGES`). Lühiaadress `tv-riiel.vercel.app/apk` (vercel.json redirect) → uusim APK.
 - Äpp näitab veebilehti (WebView); IPTV pleier on oma Java-tegevus (`IptvPlayerActivity`, Media3).
 
 ## Kontrollimine enne pushi

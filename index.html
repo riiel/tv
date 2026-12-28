@@ -74,14 +74,14 @@
     .rows b { font-weight: 800; display: flex; align-items: center; gap: 1rem; }
 
     /* Kihid ja tunnid */
-    .tabs { position: absolute; right: 6rem; top: 3.4rem; display: flex; gap: 1rem; }
-    .tabs button { height: 6.6rem; padding: 0 2.4rem; border-radius: 3.3rem; background: var(--ink); font-size: 2.8rem; font-weight: 700; }
+    .tabs { position: absolute; right: 6rem; top: 3.4rem; display: flex; gap: .6rem; }
+    .tabs button { height: 6.6rem; padding: 0 1.8rem; border-radius: 3.3rem; background: var(--ink); font-size: 2.7rem; font-weight: 700; }
     .tabs [aria-pressed="true"] { background: #fff; color: #0A1622; }
     /* Kihid vahetuvad ise: joon valitud nupu all näitab, millal järgmine tuleb */
     .tabs button { position: relative; overflow: hidden; }
     .tabs .keri { width: 6.6rem; padding: 0; display: grid; place-items: center; }
     .tabs .keri svg { width: 2.8rem; height: 2.8rem; fill: currentColor; display: block; }
-    #app.kerib .tabs [aria-pressed="true"]::after { content: ''; position: absolute; left: 2.4rem; right: 2.4rem; bottom: .95rem; height: .45rem; border-radius: .3rem; background: #E08E1B; transform-origin: 0 50%; animation: kerimine var(--keri, 20s) steps(80) both; }
+    #app.kerib .tabs [aria-pressed="true"]::after { content: ''; position: absolute; left: 1.8rem; right: 1.8rem; bottom: .95rem; height: .45rem; border-radius: .3rem; background: #E08E1B; transform-origin: 0 50%; animation: kerimine var(--keri, 20s) steps(80) both; }
     @keyframes kerimine { from { transform: scaleX(0); } to { transform: scaleX(1); } }
     .hours { position: absolute; right: 4.8rem; top: 12rem; width: 20.4rem; }
     .hours h2 { font-size: 2.5rem; font-weight: 700; margin: 0 1rem .5rem; text-align: right; }
@@ -118,12 +118,16 @@
     .el .lab { color: #8FE3BC; } .el .now { font-size: 8.4rem; font-weight: 800; letter-spacing: -.035em; line-height: 1; }
     .el small { display: block; white-space: nowrap; font-size: 2.4rem; font-weight: 600; line-height: 1.3; }
     .bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; align-items: end; height: 18.4rem; }
-    .bars { position: relative; } .bars.vaheta div { animation: elsisse .5s ease both; } @keyframes elsisse { from { opacity: 0; } }
+    .bars { position: relative; }
     .bars em { position: absolute; top: -1.4rem; left: 0; font-style: normal; font-size: 2.1rem; font-weight: 700; line-height: 1; color: #8FE3BC; white-space: nowrap; } .bars .hm { position: relative; } .bars .hm::before { content: ''; position: absolute; left: -.35rem; bottom: 0; height: 16.4rem; width: .2rem; background: rgba(143,227,188,.55); }
     .bars div:not(.rida) { text-align: center; font-size: 2.4rem; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
     .bars i { display: block; background: #4FB58D; border-radius: .4rem; margin: .3rem 0; min-height: .3rem; }
     .bars .t1 i { background: #FFD166; } .bars .t2 i { background: #FF8A6B; } .bars span { font-weight: 500; }
-    .m-elekter .bars { height: auto; margin-bottom: 1rem; } .m-elekter .bars div { font-size: 2.5rem; } .bars .p { opacity: .42; } .card.m-elekter { width: 164rem; } .m-elekter h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 2rem; } .m-elekter h3 small { font-size: 2.5rem; font-weight: 600; color: #C3D2E0; }
+    .bars .p { opacity: .42; }
+    .elk { display: none; } #app[data-layer="elekter"] .map, #app[data-layer="elekter"] .hours { display: none; }
+    #app[data-layer="elekter"]:not(.sportis) .elk { position: absolute; left: 60rem; right: 6rem; top: 13rem; bottom: 29.4rem; display: grid; grid-template-rows: auto auto; align-content: space-between; }
+    .elk .pv { display: flex; flex-direction: column; min-height: 0; } .elk h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 2rem; font-size: 2.9rem; font-weight: 800; } .elk h3 small { font-size: 2.5rem; font-weight: 600; opacity: .85; } .elk p { font-size: 2.6rem; font-weight: 500; margin-top: 1rem; }
+    .elk .bars { height: auto; margin-top: auto; } .elk .bars div:not(.rida) { font-size: 2.6rem; }
     .bars .n span { display: block; font-weight: 800; background: #fff; color: #0A1622; border-radius: .8rem; }
     .ra { display: flex; align-items: center; gap: 2.2rem; min-width: 0; }
     .ra .play { flex: none; width: 10.4rem; height: 10.4rem; border-radius: 50%; background: #FF9CC8; color: #0A1622; display: grid; place-items: center; }
@@ -150,7 +154,7 @@
 
     /* Teade */
     /* Teade: sama kirjapilt mis alumise riba plokkidel (värviline pealkiri, all paks tekst), ilma kastita */
-    .teade { position: absolute; left: 58rem; top: 2.9rem; max-width: calc(100vw - 142rem); padding: .4rem 1rem; border-radius: 1.4rem; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 1.5rem; text-align: left; white-space: nowrap; z-index: 2; }
+    .teade { position: absolute; left: 58rem; top: 2.9rem; max-width: calc(100vw - 146rem); padding: .4rem 1rem; border-radius: 1.4rem; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 1.5rem; text-align: left; white-space: nowrap; z-index: 2; }
     .teade[hidden] { display: none; } .teade > .ico { font-size: 5.6rem; color: var(--c); }
     .teade .lab { display: flex; align-items: center; gap: 1.3rem; font-size: 2.4rem; line-height: 1.2; color: var(--c); }
     .teade .big { display: block; font-size: 3.1rem; font-weight: 800; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; }
@@ -189,8 +193,8 @@
       .side { display: contents; }
       .top { order: 1; padding: 2.4rem 3rem 0; position: relative; z-index: 1; } .tabs { order: 2; } .map { order: 3; } .info { order: 4; } .hours { order: 5; } .bar { order: 6; }
       .pages { gap: 2.4rem; } .clock { font-size: 15rem; margin-top: 1.6rem; }
-      .tabs { position: relative; right: auto; top: auto; z-index: 1; padding: 2.4rem 3rem 0; flex-wrap: wrap; gap: .5rem; }
-      .tabs button { height: 6.4rem; padding: 0 1.15rem; font-size: 2.4rem; } .tabs .keri { width: 5rem; } #app.kerib .tabs [aria-pressed="true"]::after { left: 1.15rem; right: 1.15rem; } .tabs .keri svg { width: 2.4rem; height: 2.4rem; }
+      .tabs { position: relative; right: auto; top: auto; z-index: 1; padding: 2.4rem 3rem 0; flex-wrap: wrap; gap: .4rem; }
+      .tabs button { height: 6.2rem; padding: 0 .85rem; font-size: 2.15rem; } .tabs .keri { width: 4.4rem; } #app.kerib .tabs [aria-pressed="true"]::after { left: .85rem; right: .85rem; } .tabs .keri svg { width: 2.4rem; height: 2.4rem; }
       .map { position: relative; left: calc(-160 * var(--m)); top: 0; height: calc(840 * var(--m)); margin-top: calc(-70 * var(--m)); flex: none; }
       .map svg.land { height: calc(1080 * var(--m)); }
       .town em i { display: none; } #app[data-layer="rand"] .a-nl { margin: -1rem 0 0 -.4rem; }
@@ -209,7 +213,7 @@
       .hours h2 { grid-column: 1 / -1; text-align: left; margin: 0 0 .5rem; } .hours .vahe { margin-top: 1.4rem; } .a-siin { left: calc(172 * var(--m)); top: calc(4 * var(--m)); } #app.siin .map { margin-top: calc(6 * var(--m)); } .a-siin.on { padding: .3rem 1rem .5rem; } .a-siin.on b { font-size: 3.4rem; } .a-siin.on b .ico { font-size: 2.8rem; } .town.pikk:not(.on) b { font-size: 2.5rem; gap: .2rem; } .town.pikk:not(.on) b .ico { font-size: 2.1rem; } .town.on.pikk b { font-size: 3.6rem; } .town.on.pikk b .ico { font-size: 2.9rem; } .town.sea.a-bl:not(.on) { transform: translate(calc(-100% - .2rem), .9rem); } #app[data-layer="homme"] .hours { grid-template-columns: repeat(5, 1fr); }
       .hours .h { display: flex; flex-direction: column; gap: .5rem; font-size: 2.4rem; padding: .9rem 0; } .hours .h > :first-child { justify-self: auto; }
       .bar { position: relative; height: auto; display: flex; flex-direction: column; gap: 3.4rem; padding: 3rem 3rem calc(3rem + env(safe-area-inset-bottom)); }
-      .bars.koik { display: block; height: auto; } .bars.koik .rida { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .5rem; align-items: end; margin-bottom: 1.6rem; } .bars.koik > b { display: block; font-size: 2.6rem; font-weight: 700; margin: 1.4rem 0 1rem; } .bars.koik p { font-size: 2.3rem; } .bars .rida div { font-size: 2.1rem !important; } .m-elekter h3 { display: block; } .m-elekter h3 small { display: block; font-size: 2.2rem; margin-top: .4rem; }
+      .bars.koik { display: block; height: auto; } .bars.koik .rida { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .5rem; align-items: end; margin-bottom: 1.6rem; } .bars.koik > b { display: block; font-size: 2.6rem; font-weight: 700; margin: 1.4rem 0 1rem; } .bars.koik p { font-size: 2.3rem; } .bars .rida div { font-size: 2.1rem !important; } #app[data-layer="elekter"]:not(.sportis) .elk { position: relative; left: auto; right: auto; top: auto; bottom: auto; display: block; order: 5; padding: 0 3rem 3rem; background: var(--sea); } .elk h3 { display: block; margin: 1.6rem 0 1.2rem; } .elk h3 small { display: block; font-size: 2.3rem; margin-top: .4rem; } #app[data-layer="elekter"] #e-nupp { display: none; } #app[data-layer="elekter"] .info { padding-top: 3rem; }
       .el { width: 100%; grid-template-columns: 1fr; gap: 1.4rem; } .bars div { font-size: 2rem; } .bars { gap: .35rem; } .sp { align-self: stretch; }
       #app.sportis { height: 100dvh; min-height: 0; } #app.sportis .top { display: grid; grid-template-columns: 1fr auto; align-items: center; padding-top: 1.6rem; } #app.sportis .pages { font-size: 2.7rem; gap: 2rem; } #app.sportis .clock { font-size: 3.4rem; margin: 0; letter-spacing: -.02em; } #app.sportis .date, #app.sportis .day, #app.sportis .info, #app.sportis .bar > :not(.ra), #app.sportis .teade { display: none; }
       #app.sportis #sport-frame { position: relative; left: auto; width: 100%; height: auto; flex: 1; min-height: 0; order: 3; } #app.sportis .bar { padding: 1.6rem 3rem calc(1.6rem + env(safe-area-inset-bottom)); flex: none; }
@@ -255,9 +259,10 @@
     <div class="key"><i></i><span><b>nõrk</b><b>tugev</b></span><p>Heledal alal on päev. Väike kaart on lõunapoolus.</p></div>
   </div>
   <section class="hours" id="hours" aria-label="Tunnid"></section>
+  <section class="elk" id="elk" aria-label="Elektri hinnad täna ja homme"></section>
 
   <section class="bar">
-    <button class="el" id="e-nupp" aria-label="Elektri hinnad, ava täna ja homme">
+    <button class="el" id="e-nupp" aria-label="Elektri hinnad, ava kõik tunnid">
       <span><span class="lab">Elekter, s/kWh</span><span class="now" id="e-now">–</span><small id="e-cheap"></small><small id="e-avg"></small></span>
       <span class="bars" id="e-bars"></span>
     </button>
@@ -352,9 +357,9 @@
   // Rannakiht on 15. maist 15. septembrini „Rand” (merevesi, ujumisilm), muul ajal „Meri” (lainekõrgus)
   const suvi = () => { const d = new Date(), k = (d.getMonth() + 1) * 100 + d.getDate(); return k >= 515 && k <= 915; };
   siinLinn();
-  const LAYERS = { ilm: 'Ilm', tuul: 'Tuul', rand: suvi() ? 'Rand' : 'Meri', virmalised: 'Virmalised', homme: '5 päeva' };
+  const LAYERS = { ilm: 'Ilm', tuul: 'Tuul', rand: suvi() ? 'Rand' : 'Meri', virmalised: 'Virmalised', homme: '5 päeva', elekter: 'Elekter' };
   // Värvid: [meri, naabermaad, Eesti, tekst]. Ilmakihil hommik/päev/õhtu/öö, teised kihid lähevad öösel tumedamaks.
-  const PAL = { ilm: ['#1D4A8C', '#315D9E', '#C9DDFB', '#0D2A57'], tuul: ['#3F3B7C', '#55518F', '#D9D5FA', '#262255'], rand: ['#0B5C7A', '#2A7190', '#F3E3BE', '#0A3346'], virmalised: ['#0F4C55', '#29636C', '#B9EBDB', '#083138'], homme: ['#33435A', '#43546C', '#D9E0E9', '#18222F'],
+  const PAL = { elekter: ['#24433F', '#34544F', '#D3E3DE', '#112522'], ilm: ['#1D4A8C', '#315D9E', '#C9DDFB', '#0D2A57'], tuul: ['#3F3B7C', '#55518F', '#D9D5FA', '#262255'], rand: ['#0B5C7A', '#2A7190', '#F3E3BE', '#0A3346'], virmalised: ['#0F4C55', '#29636C', '#B9EBDB', '#083138'], homme: ['#33435A', '#43546C', '#D9E0E9', '#18222F'],
     's-tana': ['#33435A', '#43546C', '#D9E0E9', '#1A2534'], 's-klubid': ['#2B4945', '#3B5A55', '#D3E3DE', '#152825'], 's-koondised': ['#2B4666', '#3B5778', '#D3DFEC', '#152638'], 's-wrc': ['#4B3745', '#5D4856', '#EADBE2', '#291C25'] };
   const DUSK = ['#4B3C78', '#655391', '#F6D2BC', '#2B1D4E'], NIGHT = ['#0E1D3C', '#1B2E56', '#93ABD6', '#081429'];
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), blend = (a, b, f) => '#' + rgb(a).map((v, i) => Math.round(v + (rgb(b)[i] - v) * f).toString(16).padStart(2, '0')).join('');
@@ -522,7 +527,7 @@
 
   // Kihid vahetuvad ise iga 20 s järel. Iga puudutus, klõps või puldi nupp peatab selle 2 minutiks; nupp sakkide ees lülitab päris välja.
   const KERI = 20000, KERI_PAEV = 6000, KERI_MAA = 15000, KERI_PAUS = 120000; let kerib = store.get('kaart_keri') !== '0', keriNext = 0, keriOota = 0;
-  const kihtOlemas = k => k === 'rand' ? TOWNS.some(t => t.sst != null) : k === 'virmalised' ? maaVaated().length > 0 : TOWNS.some(t => (t.wx || []).length);
+  const kihtOlemas = k => k === 'rand' ? TOWNS.some(t => t.sst != null) : k === 'virmalised' ? maaVaated().length > 0 : k === 'elekter' ? !!EL.cur : TOWNS.some(t => (t.wx || []).length);
   // Virmaliste kihil näitame kõigepealt Eestit, siis maailma (false = Eesti, true = maailm). Suvel, kui Eestis on öö liiga valge, jääb ainult maailm.
   const maaVaated = () => [...(TOWNS.some(bestNight) ? [false] : []), ...(OV.n ? [true] : [])];
   function setMaa(w) { if (w === world) return; world = w; draw(); drawWorld(); }
@@ -573,6 +578,7 @@
     const d = dayInfo(t, paev); return d ? wxIcon(d.sym) + deg(d.max) : '–';
   }
   function info(t) {
+    if (layer === 'elekter') return elInfo();
     const r = at ? rowAt(t, at) : nowRow(t), s = sunTimes(t), rows = [], kl = at ? `${at < dayStart(1) ? '' : at < dayStart(2) ? 'homme ' : paeval(Math.floor((at - dayStart(0)) / 864e5 + .05)) + ' '}kell ${hh(at)}` : '';
     if (!r) return { h: t.n, p: 'Laen ilma…', rows };
     const days = [1, 2, 3].map(n => [n, dayInfo(t, n)]).filter(x => x[1]).map(([n, d]) => [dayName(n), wxIcon(d.sym) + range(d)]);
@@ -628,7 +634,7 @@
     $('i-title').textContent = x.h; $('i-sub').textContent = x.p;
     $('i-rows').innerHTML = x.rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
     const ft = document.activeElement && document.activeElement.closest('button.h') ? document.activeElement.dataset.t : null;
-    $('hours').innerHTML = wv ? worldRows() : (t.wx || []).length ? hourRows(t) : '';
+    drawElk(); $('hours').innerHTML = layer === 'elekter' ? '' : wv ? worldRows() : (t.wx || []).length ? hourRows(t) : '';
     if (ft !== null) { const b = [...$('hours').querySelectorAll('button.h')].find(x => x.dataset.t === (at === null ? (layer === 'homme' ? 'p' + paev : '') : ft)) || $('hours').querySelector('button.h'); if (b) b.focus({ preventScroll: true }); }
   }
 
@@ -747,29 +753,38 @@
     // Värv: alla 3 s on alati soodne (roheline); muidu odavam kolmandik soodne, kallim kolmandik üle 8 s kallis; vahe alla 2 s = keskmine. Võrdleme kõiki allesolevaid tunde, et sama hind oleks igal pool sama värvi.
     const sp = up.map(x => x.p).sort((a, b) => a - b), n = sp.length - 1, lo = sp[Math.floor(n / 3)], hi = sp[Math.ceil(n * 2 / 3)], flat = sp[n] - sp[0] < 2;
     EL.tier = v => v <= 3 ? 0 : flat ? 1 : v <= lo ? 0 : v >= hi && v > 8 ? 2 : 1; EL.up = up; EL.cur = cur;
-    drawBars(); if (mType === 'elekter') MODAL.elekter();
+    drawBars();
   }
-  // Telefonis kõik allesolevad tunnid korraga (12 reas), teleris ja arvutis 13 kaupa: lehed vahetuvad ise (elSamm), kõik korraga avaneb aknas „Elektri hinnad”
+  // Riba: telefonis kõik allesolevad tunnid (12 reas), teleris ja arvutis järgmised 13; vajutus avab kihi „Elekter”
   const npNimi = n => ['pühapäev', 'esmaspäev', 'teisipäev', 'kolmapäev', 'neljapäev', 'reede', 'laupäev'][new Date(dayStart(n)).getDay()];
-  const EL = { up: [], cur: null, tier: () => 0, leht: 0, next: 0 }, ELN = 13;
+  const EL = { up: [], cur: null, tier: () => 0, aj: null }, ELN = 13;
   const elPulk = (x, mx, k) => `<div class="t${EL.tier(x.p)}${EL.cur && x.t === EL.cur.t ? ' n' : EL.cur && x.t < EL.cur.t ? ' p' : ''}">${num(x.p, x.p >= 9.95 ? 0 : 1).replace('-', '−')}<i style="height:${(Math.max(0, x.p) / mx * k).toFixed(2)}rem"></i><span>${hh(x.t)}</span></div>`;
   const elRead = (l, mx, k) => { const r = l.length > 12 ? Math.ceil(l.length / Math.ceil(l.length / 12)) : 12; let h = ''; for (let i = 0; i < l.length; i += r) h += `<div class="rida"${r > 12 ? ` style="grid-template-columns:repeat(${r},minmax(0,1fr))"` : ''}>${l.slice(i, i + r).map(x => elPulk(x, mx, k)).join('')}</div>`; return h; };
-  const elLehed = () => { const a = [0], n = EL.up.length; while (a[a.length - 1] + ELN < n) a.push(Math.min(a[a.length - 1] + ELN, n - ELN)); return a; };
-  function drawBars(vahetus) {
-    const el = $('e-bars'), tel = matchMedia('(max-width: 760px)').matches; if (!EL.up.length) return; el.classList.toggle('koik', tel); el.classList.toggle('vaheta', !!vahetus);
+  function drawBars() {
+    const el = $('e-bars'), tel = matchMedia('(max-width: 760px)').matches; if (!EL.up.length) return; el.classList.toggle('koik', tel);
     if (tel) { const mx = Math.max(3, ...EL.up.map(x => x.p)), a = EL.up.filter(x => x.t < dayStart(1)), b = EL.up.filter(x => x.t >= dayStart(1));
       el.innerHTML = '<b>Täna</b>' + elRead(a, mx, 9) + `<b>Homme, ${npNimi(1)}</b>` + (b.length ? elRead(b, mx, 9) : '<p>Hinnad selguvad umbes kell 14.</p>'); return; }
-    const L = elLehed(); if (EL.leht >= L.length) EL.leht = 0; const show = EL.up.slice(L[EL.leht], L[EL.leht] + ELN), mx = Math.max(3, ...EL.up.map(x => x.p)), h = show.findIndex(x => x.t >= dayStart(1));
+    const show = EL.up.slice(0, ELN), mx = Math.max(3, ...show.map(x => x.p)), h = show.findIndex(x => x.t >= dayStart(1));
     el.innerHTML = show.map(x => elPulk(x, mx, 11.4)).join(''); if (h >= 0) { const d = el.children[h]; if (h) d.classList.add('hm'); const m = document.createElement('em'); m.textContent = 'homme'; m.style.left = `${h / show.length * 100}%`; el.append(m); }
   }
-  // Riba lehed: praegune 14 s, järgmised 9 s. Seisab, kui kihtide vahetumine on peatatud või just midagi vajutati.
-  function elSamm() {
-    const n = performance.now(), L = elLehed(), k = L.length > 1 && kerib && n >= keriOota && !mType && !document.hidden && !$('e-bars').classList.contains('koik');
-    if (!k) { EL.next = 0; if (EL.leht) { EL.leht = 0; drawBars(true); } return; }
-    if (!EL.next) { EL.next = n + 14000; return; } if (n < EL.next) return;
-    EL.leht = (EL.leht + 1) % L.length; EL.next = n + (EL.leht ? 9000 : 14000); drawBars(true);
+  // ---- Kiht „Elekter”: täna ja homme kõik tunnid, vasakul kokkuvõte; varasemate päevade keskmised /api/elering?paevad=30 (km-ta, €/MWh) ----
+  const s1 = (v, d = 1) => num(v, d).replace('-', '−'), KM = 1.24;
+  async function loadAjalugu() { try { const d = await getJson('/api/elering?paevad=30', 20000); if (d.paevad?.length) { EL.aj = d.paevad.map(x => ({ d: x.d, p: x.avg / 10 * KM })); if (layer === 'elekter') draw(); } } catch (e) {} }
+  const elKesk = l => l.reduce((a, x) => a + x.p, 0) / l.length, elPaev = n => prices.filter(x => x.t >= dayStart(n) && x.t < dayStart(n + 1));
+  function elInfo() {
+    if (!EL.cur) return { h: 'Elekter', p: 'Hinnad ei ole veel kohal', rows: [] };
+    const up = EL.up, c = EL.cur, nx = up[1], hm = t => t >= dayStart(1) ? 'homme ' : '', top = up.reduce((a, x) => x.p > a.p ? x : a), T = elPaev(0), M = elPaev(1), a = EL.aj, k = n => a && a.length >= n ? `${s1(elKesk(a.slice(-n)))} s` : '–'; let o = null;
+    for (let i = 0; i + 3 <= up.length; i++) { const v = (up[i].p + up[i + 1].p + up[i + 2].p) / 3; if (!o || v < o.v) o = { v, t: up[i].t }; }
+    const vahe = M.length && elKesk(T) > .5 ? Math.round((elKesk(M) / elKesk(T) - 1) * 100) : null;
+    return { h: `${s1(c.p, 2)} s/kWh`, p: `praegu, ${['soodne hind', 'keskmine hind', 'kallis hind'][EL.tier(c.p)]}`, rows: [
+      ['Järgmine tund', nx ? `${s1(nx.p)} s` : '–'], ['Odavaimad 3 tundi', o ? `${hm(o.t)}${hh(o.t)}–${hh(o.t + 3 * H)}` : '–'], ['Kalleim tund', `${hm(top.t)}${hh(top.t)}, ${s1(top.p)} s`],
+      ['Homme keskmiselt', !M.length ? 'selgub kell 14' : vahe === null || Math.abs(vahe) < 3 ? 'sama mis täna' : `${Math.abs(vahe)}% ${vahe > 0 ? 'kallim' : 'odavam'}`], ['Viimased 7 päeva', k(7)], ['Viimased 30 päeva', k(30)]] };
   }
-  setInterval(elSamm, 500);
+  function drawElk() {
+    const el = $('elk'); if (layer !== 'elekter' || sportOpen) return; const tel = matchMedia('(max-width: 760px)').matches, mx = Math.max(3, ...prices.map(x => x.p)), sum = [0, 1].reduce((a, n) => a + Math.max(0, ...elPaev(n).map(x => x.p)), 0), kx = Math.min(22, 28 * mx / Math.max(sum, 1));   // mõlemal päeval sama mõõtkava, kõrgus jagatud kahe päeva vahel
+    el.innerHTML = [0, 1].map(n => { const l = elPaev(n), p = l.map(x => x.p), d = new Date(dayStart(n));
+      return `<div class="pv"><h3>${n ? 'Homme' : 'Täna'}, ${npNimi(n)} ${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}${l.length ? `<small>keskmine ${s1(elKesk(l))}, odavaim ${s1(Math.min(...p))}, kalleim ${s1(Math.max(...p))}</small>` : ''}</h3>${!l.length ? '<p>Hinnad selguvad umbes kell 14.</p>' : `<div class="bars${tel ? ' koik' : ''}">${tel ? elRead(l, mx, 9) : l.map(x => elPulk(x, mx, kx)).join('')}</div>`}</div>`; }).join('') + (tel ? '<p>Senti kilovatt-tunni eest koos käibemaksuga, võrgutasu ei ole sees.</p>' : '');
+  }
   matchMedia('(max-width: 760px)').addEventListener('change', () => drawBars());
   function elTomorrow() { const l = prices.filter(x => x.t >= dayStart(1)); return l.length > 12 ? `keskm ${num(l.reduce((s, x) => s + x.p, 0) / l.length, 1)} s` : 'selgub kell 14'; }
 
@@ -1180,10 +1195,7 @@
     $('k-s').textContent = `${o.devices} ${o.devices === 1 ? 'seade' : 'seadet'}${o.bots ? `, neist ${o.bots} ${o.bots === 1 ? 'robot' : 'robotit'}` : ''}. Asukoht on internetiühenduse järgi ligikaudne.`;
     $('k-l').innerHTML = (o.clients || []).map(c => kesRow(c, PAGE[c.page] || '', kest(c.minutes))).join('');
   }
-  MODAL.elekter = () => { $('m-h').textContent = 'Elektri hinnad'; const tel = phone.matches, mx = Math.max(3, ...prices.map(x => x.p)), f = v => num(v, 1).replace('-', '−');
-    $('m-b').innerHTML = [0, 1].map(n => { const l = prices.filter(x => x.t >= dayStart(n) && x.t < dayStart(n + 1)), p = l.map(x => x.p), d = new Date(dayStart(n)), nimi = `${n ? 'Homme' : 'Täna'}, ${npNimi(n)} ${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
-      return `<h3>${nimi}${l.length ? `<small>keskmine ${f(p.reduce((a, b) => a + b, 0) / p.length)}, odavaim ${f(Math.min(...p))}, kalleim ${f(Math.max(...p))}</small>` : ''}</h3>` + (!l.length ? '<p>Hinnad selguvad umbes kell 14.</p>' : tel ? `<div class="bars koik">${elRead(l, mx, 9)}</div>` : `<div class="bars">${l.map(x => elPulk(x, mx, 17)).join('')}</div>`); }).join('') + '<p>Senti kilovatt-tunni eest koos käibemaksuga, tunni keskmine. Võrgutasu ei ole sees.</p>'; };
-  $('e-nupp').onclick = () => { if (prices.length) openModal('elekter', $('e-nupp')); };
+  $('e-nupp').onclick = () => { if (sportOpen) closeSport(); setLayer('elekter'); scrollTo({ top: 0 }); };
   MODAL.kes = () => { $('m-h').textContent = 'Hetkel lehel'; histDays = 0; $('m-b').innerHTML = '<p id="k-s"></p><div id="k-l"></div><div class="seg" id="k-h"><button data-hist="7" data-first>Viimased 7 päeva</button><button data-hist="31">Viimased 31 päeva</button></div><div id="k-a"></div>'; drawKes(); ping(); };
   async function showHist(n) {
     histDays = histDays === n ? 0 : n; for (const b of $('k-h').querySelectorAll('[data-hist]')) b.setAttribute('aria-pressed', +b.dataset.hist === histDays); if (!histDays) { $('k-a').innerHTML = ''; return; }
@@ -1215,8 +1227,8 @@
     }
     const b = bestNight(t); if (b && b.p >= 30) add(95, '#7DF0BE', 'sparkles', 'Virmalised', `${t.n} kell ${hh(b.ms)}, võimalus ${Math.round(b.p)}%`, go('virmalised', b.ms));
     const c = prices.find(x => x.t <= now && now < x.t + H);
-    if (c && c.p < 0) add(75, '#8FE3BC', 'zap', 'Elektri hind on miinuses', `${num(c.p, 2).replace('-', '−')} s/kWh`);
-    else if (c && c.p >= 30) { const l = prices.filter(x => x.t > c.t && x.t <= c.t + 12 * H).sort((x, y) => x.p - y.p)[0]; add(78, '#FF8A6B', 'zap', 'Elekter on kallis', `${num(c.p, 1)} s${l && l.p < c.p * .6 ? `, kell ${hh(l.t)} on ${num(l.p, 1)} s` : ''}`); }
+    if (c && c.p < 0) add(75, '#8FE3BC', 'zap', 'Elektri hind on miinuses', `${num(c.p, 2).replace('-', '−')} s/kWh`, go('elekter'));
+    else if (c && c.p >= 30) { const l = prices.filter(x => x.t > c.t && x.t <= c.t + 12 * H).sort((x, y) => x.p - y.p)[0]; add(78, '#FF8A6B', 'zap', 'Elekter on kallis', `${num(c.p, 1)} s${l && l.p < c.p * .6 ? `, kell ${hh(l.t)} on ${num(l.p, 1)} s` : ''}`, go('elekter')); }
     if (window.TVMatch) for (const e of nextEvents().slice(0, 3)) { const s = e.end ? now : start(e); if (e.date > iso(now) || (e.end && e.end < iso(now))) continue; const m = TVMatch.find(e, s, TVE); if (m) add(72, '#FFC794', 'tv', `${ala(e)[0]} ${e.end || s <= now ? 'praegu ' : ''}telekas`, e.end || s <= now ? m.name : `Kell ${e.time}, ${m.name}`, () => { location.href = TVMatch.link(m.id); }); }
     alerts = out.sort((x, y) => y.p - x.p); drawAlert();
   }
@@ -1250,7 +1262,7 @@
   if (spTagasi) { src = 'spotify'; store.set('kaart_allikas', src); openModal('muusika', $('r-play')); const v = decodeURIComponent(spTagasi); if (v !== 'ok') setTimeout(() => { SP.err = 'Sisselogimine ei õnnestunud: ' + v; spDraw(); }, 1500); }
   applyDim(); drawRadio(); spLoop(); tick(); draw(); drawWorld(); refresh(); leiaKoht();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawWorld);
-  keriNupp(); setInterval(keriSamm, 500); setInterval(tick, 1000); setInterval(loadWeather, 30 * 60000); setInterval(loadRain, 30 * 60000); setInterval(loadSea, 60 * 60000); setInterval(loadAurora, 5 * 60000); setInterval(loadOvation, 5 * 60000); setInterval(loadPower, 10 * 60000);
+  keriNupp(); setInterval(keriSamm, 500); setInterval(tick, 1000); setInterval(loadWeather, 30 * 60000); setInterval(loadRain, 30 * 60000); setInterval(loadSea, 60 * 60000); setInterval(loadAurora, 5 * 60000); setInterval(loadOvation, 5 * 60000); setInterval(loadPower, 10 * 60000); loadAjalugu(); setInterval(loadAjalugu, 3 * H);
   setInterval(leiaKoht, 60 * 60000); setInterval(loadSport, 10 * 60000); setInterval(loadMarkets, 5 * 60000); setInterval(ping, 30000); setInterval(nowPlaying, 15000); setInterval(drawSport, 60000);
 })();
 </script>

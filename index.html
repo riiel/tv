@@ -42,7 +42,7 @@
     .a-nl { transform: translate(calc(-100% - 4.6rem), -8%); }
     .dot { position: absolute; left: calc(var(--x) * var(--m)); top: calc(var(--y) * var(--m)); width: 1.5rem; height: 1.5rem; margin: -.75rem; border-radius: 50%; background: var(--ink); border: .3rem solid #fff; }
     .dot.on { background: #FFD166; border-color: var(--ink); width: 2.2rem; height: 2.2rem; margin: -1.1rem; z-index: 3; } .dot[hidden] { display: none; }
-    #rain { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #rain { position: absolute; left: 0; top: 0; width: calc(1400 * var(--m)); height: calc(1080 * var(--m)); pointer-events: none; }
     .rkey { position: absolute; left: calc(170 * var(--m)); top: calc(722 * var(--m)); width: 24rem; font-size: 2.4rem; font-weight: 700; } .rkey[hidden] { display: none; }
     .rkey i { display: block; height: 1.3rem; border-radius: .7rem; margin: .5rem 0 .3rem; background: linear-gradient(90deg, #26C4AA 25%, #14A070 25% 50%, #FFCD4A 50% 75%, #FF7043 75%); } .rkey span { display: flex; justify-content: space-between; font-weight: 600; }
     .town.sea { color: #fff; } .town.sea:not(.on) { text-shadow: 0 0 .3rem var(--sea), 0 0 .5rem var(--sea), 0 0 .7rem var(--sea), 0 0 .9rem var(--sea); } .town.sea:not(.on) b .ico { filter: drop-shadow(0 0 .3rem var(--sea)) drop-shadow(0 0 .4rem var(--sea)); }
@@ -195,7 +195,7 @@
       .world { order: 3; position: relative; height: 94rem; flex: none; }
       #w-n { left: -6rem; top: -5rem; width: 74rem; height: 74rem; } #w-s { right: 1rem; top: 63rem; bottom: auto; width: 31rem; height: 31rem; } .key { left: 3rem; right: auto; top: 71rem; bottom: auto; width: 24rem; }
       #app.ilmavaade .hours { width: auto; display: block; } #app.ilmavaade .hours .h { display: grid; font-size: 2.8rem; padding: 1rem 0; }
-      #rain { -webkit-mask-image: linear-gradient(transparent 2%, #000 15%, #000 66%, transparent 77%); mask-image: linear-gradient(transparent 2%, #000 15%, #000 66%, transparent 77%); }
+      #rain { -webkit-mask-image: linear-gradient(transparent 1%, #000 13%, #000 71%, transparent 77.5%); mask-image: linear-gradient(transparent 1%, #000 13%, #000 71%, transparent 77.5%); }
       .rkey { top: calc(694 * var(--m)); width: 20rem; font-size: 2.1rem; } .a-nl { transform: translate(calc(-100% - 3.2rem), -4%); }
       .town[data-i="8"] { transform: translate(-50%, .3rem); } .town[data-i="1"] { transform: translate(var(--g), -50%); } .town[data-i="2"] { transform: translate(-1.1rem, var(--g)); }
       .info { margin: 0; padding: 1rem 3rem 2.4rem; position: relative; background: var(--sea); } .rows div { padding: 1.1rem 0; }

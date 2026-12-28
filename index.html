@@ -36,7 +36,7 @@
     .map path, .map use { transition: fill .35s; }
     .town { position: absolute; left: calc(var(--x) * var(--m)); top: calc(var(--y) * var(--m)); color: var(--ink); text-align: center; line-height: 1.05; white-space: nowrap; padding: .5rem .8rem .7rem; border-radius: 1.6rem; --g: 1.1rem; }
     .town:not(.on):not(.sea) { --sun: #DB8200; --sunf: #FFC233; --cl: #fff; --rain: #0F6FE0; --snow: #4C6BAE; --moon: #FFD97A; }
-    .a-kesk { transform: translate(-50%, -50%); } .a-r { transform: translate(var(--g), -50%); } .a-l { transform: translate(calc(-100% - var(--g)), -50%); } .a-t { transform: translate(-50%, calc(-100% - var(--g))); } .a-b { transform: translate(-50%, var(--g)); }
+    .a-r { transform: translate(var(--g), -50%); } .a-l { transform: translate(calc(-100% - var(--g)), -50%); } .a-t { transform: translate(-50%, calc(-100% - var(--g))); } .a-b { transform: translate(-50%, var(--g)); }
     .a-bl { transform: translate(calc(-100% + 1.6rem), var(--g)); } .a-br { transform: translate(-1.6rem, var(--g)); } .town[data-i="7"] { transform: translate(-2.4rem, var(--g)); }
     .a-bl:not(.on) { transform: translate(calc(-100% - 1rem), 1.8rem); }
     .a-nl { transform: translate(calc(-100% - 4.6rem), -8%); }
@@ -46,7 +46,7 @@
     .rkey { position: absolute; left: calc(170 * var(--m)); top: calc(722 * var(--m)); width: 24rem; font-size: 2.4rem; font-weight: 700; } .rkey[hidden] { display: none; }
     .rkey i { display: block; height: 1.3rem; border-radius: .7rem; margin: .5rem 0 .3rem; background: linear-gradient(90deg, #5CB2AC 25%, #3E927E 25% 50%, #E2BE62 50% 75%, #E27854 75%); } .rkey span { display: flex; justify-content: space-between; font-weight: 600; }
     .town.sea { color: #fff; } .town.sea:not(.on) { text-shadow: 0 0 .3rem var(--sea), 0 0 .5rem var(--sea), 0 0 .7rem var(--sea), 0 0 .9rem var(--sea); } .town.sea:not(.on) b .ico { filter: drop-shadow(0 0 .3rem var(--sea)) drop-shadow(0 0 .4rem var(--sea)); }
-    .town em { display: block; font-style: normal; font-size: 2.2rem; font-weight: 700; line-height: 1.15; color: #1B62B5; } .town em[hidden] { display: none; } .town.sea em, .town.on em { color: #9CCBFF; }
+    .town em i { font-style: normal; } #app[data-layer="rand"] .a-nl { margin-left: -1.8rem; } .town em { display: block; font-style: normal; font-size: 2.2rem; font-weight: 700; line-height: 1.15; color: #1B62B5; } .town em[hidden] { display: none; } .town.sea em, .town.on em { color: #9CCBFF; }
     .town b { display: flex; align-items: center; justify-content: center; gap: .7rem; font-size: 4.2rem; font-weight: 800; letter-spacing: -.02em; }
     .town b .ico { font-size: 3.4rem; } .town b { white-space: nowrap; } .town b small { font-size: .6em; font-weight: 700; margin-left: -.35rem; align-self: flex-end; line-height: 1.45; letter-spacing: 0; }
     .town span { font-size: 2.5rem; font-weight: 600; }
@@ -190,7 +190,8 @@
       .tabs button { height: 6.4rem; padding: 0 1.15rem; font-size: 2.4rem; } .tabs .keri { width: 5rem; } #app.kerib .tabs [aria-pressed="true"]::after { left: 1.15rem; right: 1.15rem; } .tabs .keri svg { width: 2.4rem; height: 2.4rem; }
       .map { position: relative; left: calc(-160 * var(--m)); top: 0; height: calc(840 * var(--m)); margin-top: calc(-70 * var(--m)); flex: none; }
       .map svg.land { height: calc(1080 * var(--m)); }
-      .town:not(.on) em { display: none; } .town em { font-size: 1.9rem; }
+      .town em i { display: none; } #app[data-layer="rand"] .a-nl { margin: -1rem 0 0 -.4rem; }
+      #app:not([data-layer="rand"]) .town:not(.on) em { display: none; } .town em { font-size: 1.9rem; }
       .town { padding: .2rem .4rem .3rem; --g: .7rem; } .dot { width: 1.1rem; height: 1.1rem; margin: -.55rem; border-width: .25rem; } .dot.on { width: 1.7rem; height: 1.7rem; margin: -.85rem; } .town b { font-size: 2.9rem; gap: .3rem; } .town b .ico { font-size: 2.4rem; } .town span { font-size: 1.9rem; }
       .town.on { padding: .6rem 1.2rem .8rem; border-radius: 1.4rem; } .town.on b { font-size: 4rem; } .town.on b .ico { font-size: 3.2rem; } .town.on span { font-size: 2.1rem; }
       .sub { position: relative; right: auto; top: auto; order: 2; align-self: flex-start; margin: 1.6rem 3rem 0; z-index: 1; }
@@ -327,9 +328,9 @@
     { n: 'Tartu', lat: 58.3780, lon: 26.7290, a: 't' },
     { n: 'Võru', lat: 57.8339, lon: 27.0194, a: 't' },
     // Järved (ee = võti /api/laketemp?ee=1 vastuses, kus = mõõtejaam). Näha ainult rannakihil, valik ei jää meelde.
-    { n: 'Peipsi', lat: 58.77, lon: 27.38, a: 'kesk', sea: 1, nd: 1, b: [58.81, 27.37], jarv: 'Peipsi', ee: 'peipsi' },
-    { n: 'Võrtsjärv', lat: 58.29, lon: 25.94, a: 'l', nd: 1, b: [58.29, 25.94], jarv: 'Võrtsjärv', ee: 'vorts' },
-    { n: 'Tamula', lat: 57.845, lon: 26.99, a: 't', b: [57.845, 26.99], jarv: 'Tamula', ee: 'tamula' }
+    { n: 'Peipsi', lat: 58.7, lon: 26.93, a: 'l', nd: 1, b: [58.81, 27.37], jarv: 'Peipsi', ee: 'peipsi', km: [80, 40], sygav: 8 },
+    { n: 'Võrtsjärv', lat: 58.29, lon: 25.94, a: 'l', nd: 1, b: [58.29, 25.94], jarv: 'Võrtsjärv', ee: 'vorts', km: [30, 11], sygav: 2.8 },
+    { n: 'Tamula', lat: 57.845, lon: 26.99, a: 't', b: [57.845, 26.99], jarv: 'Tamula', ee: 'tamula', km: [2, 1.2], sygav: 4 }
   ];
   const MX = lon => (lon - 20.6) * 154.762, MY = lat => (60.15 - lat) * 297.04;   // sama projektsioon mis kaardi kontuuril
   for (const t of TOWNS) { t.x = Math.round(MX(t.lon)); t.y = Math.round(MY(t.lat)); }
@@ -517,7 +518,7 @@
 
   // Kihid vahetuvad ise iga 20 s järel. Iga puudutus, klõps või puldi nupp peatab selle 2 minutiks; nupp sakkide ees lülitab päris välja.
   const KERI = 20000, KERI_PAEV = 6000, KERI_MAA = 15000, KERI_PAUS = 120000; let kerib = store.get('kaart_keri') !== '0', keriNext = 0, keriOota = 0;
-  const kihtOlemas = k => k === 'rand' ? TOWNS.some(t => (suvi() ? t.sst : t.wave) != null) : k === 'virmalised' ? maaVaated().length > 0 : TOWNS.some(t => (t.wx || []).length);
+  const kihtOlemas = k => k === 'rand' ? TOWNS.some(t => t.sst != null) : k === 'virmalised' ? maaVaated().length > 0 : TOWNS.some(t => (t.wx || []).length);
   // Virmaliste kihil näitame kõigepealt Eestit, siis maailma (false = Eesti, true = maailm). Suvel, kui Eestis on öö liiga valge, jääb ainult maailm.
   const maaVaated = () => [...(TOWNS.some(bestNight) ? [false] : []), ...(OV.n ? [true] : [])];
   function setMaa(w) { if (w === world) return; world = w; draw(); drawWorld(); }
@@ -539,12 +540,19 @@
   let rsz = 0; addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(drawWorld, 250); });
 
   const ILMAKAAR = ['põhjast', 'kirdest', 'idast', 'kagust', 'lõunast', 'edelast', 'läänest', 'loodest'];
+  // Järvel laine mõõtmisi ei ole: arvutus tuule, tuule jooksumaa (km = [põhi–lõuna, ida–lääs]) ja sügavuse järgi (madala vee SMB valem, Shore Protection Manual). Alla 0,5° vesi võib olla jääs, siis ei arvuta.
+  function jarveLaine(t, r) {
+    const g = 9.81, a = r.dir * Math.PI / 180, F = 1000 / Math.hypot(Math.cos(a) / t.km[0], Math.sin(a) / t.km[1]), U2 = (.71 * r.w ** 1.23) ** 2; if (U2 < .5) return 0;
+    const d = Math.tanh(.53 * (g * t.sygav / U2) ** .75); return .283 * d * Math.tanh(.00565 * Math.sqrt(g * F / U2) / d) * U2 / g;
+  }
+  const kraad1 = v => v == null ? '–' : suvi() ? deg(v) : `${num(v, 1).replace('-', '−')}°`, laineM = (t, h) => h == null ? '–' : `${t.ee ? '≈' : ''}${num(h, 1)} m`;
   // Meri antud tunnil (null = praegu): laine h, suund dir, veesoojus sst
   function meri(t, ms) {
+    if (t.ee) { const r = ms ? rowAt(t, ms) : nowRow(t); return { h: r && !(t.sst < .5) ? jarveLaine(t, r) : null, dir: r?.dir ?? null, sst: t.sst ?? null }; }
     const T = ms ?? Date.now(); let b = null; for (const x of t.meri || []) if (!b || Math.abs(x.t - T) < Math.abs(b.t - T)) b = x; if (b && Math.abs(b.t - T) > 1.5 * H) b = null;
     return { h: ms ? b?.h ?? null : t.wave ?? b?.h ?? null, dir: b?.dir ?? null, sst: ms ? b?.sst ?? t.sst ?? null : t.sst ?? b?.sst ?? null };
   }
-  const laineSona = h => h < .2 ? 'meri on peaaegu vaikne' : h < .5 ? 'väike laine' : h < 1.25 ? 'mõõdukas laine' : h < 2.5 ? 'kõrge laine' : 'väga kõrge laine';
+  const laineSona = h => h < .2 ? 'laineid peaaegu ei ole' : h < .5 ? 'väike laine' : h < 1.25 ? 'mõõdukas laine' : h < 2.5 ? 'kõrge laine' : 'väga kõrge laine';
   // Ujumisilm: sama arvutus mis vanas koduvaates (õhk 50, vesi 30, pilved ja tuul 20)
   function ujumisilm(r, vesi) {
     const l = (v, m) => Math.max(0, Math.min(m, v)), p = l((r.T - 10) * 3.3, 50) + (vesi == null ? 0 : l((vesi - 10) * 2.5, 30)) + Math.max(0, 20 - r.c * .15 - Math.max(0, r.w - 5) * 2);
@@ -552,7 +560,7 @@
   }
   function value(t) {
     const r = at ? rowAt(t, at) : nowRow(t);
-    if (layer === 'rand') { const m = meri(t, at); return suvi() || t.jarv ? (m.sst == null ? '–' : t.ee && !suvi() ? `${num(m.sst, 1).replace('-', '−')}°` : deg(m.sst)) : m.h == null ? '–' : num(m.h, 1) + '<small>m</small>'; }
+    if (layer === 'rand') return kraad1(meri(t, at).sst);
     if (!r) return '–';
     if (layer === 'ilm') return wxIcon(r.sym) + deg(r.T);
     if (layer === 'tuul') return windArrow(r.dir) + Math.round(r.w);
@@ -570,10 +578,10 @@
     if (layer === 'tuul') { const m = dayInfo(t, 1), w12 = (t.wx || []).filter(x => x.t > Date.now() && x.t < Date.now() + 12 * H).reduce((a, x) => Math.max(a, x.w), 0);
       return { h: `${t.n} ${Math.round(r.w)} m/s`, p: `${at ? kl + ' ' : ''}puhub ${ILMAKAAR[Math.round(r.dir / 45) % 8]}`, rows: [['12 tunni tugevaim', `${Math.round(w12)} m/s`], ['Homme kuni', m ? `${Math.round(m.wind)} m/s` : '–'], ['Tajutav', deg(feels(r.T, r.w))], ['Õhurõhk', `${Math.round(r.hpa)} hPa`], ['Niiskus', `${Math.round(r.hum)}%`], ['Pilvi', `${Math.round(r.c)}%`]] }; }
     if (layer === 'rand') { const m = meri(t, at), vesi = m.sst == null ? '–' : `${num(m.sst, 1).replace('-', '−')}°`;
-      if (t.ee) return { h: `${t.n} ${vesi}`, p: `järvevesi, ${suvi() ? ujumisilm(r, m.sst) : wxText(r.sym)}${at ? ' ' + kl : ''}`, rows: [['Mõõdetud', t.kus ? `${t.kus}${t.sstT ? ` kell ${hh(t.sstT)}` : ''}` : '–'], ['Õhk', deg(r.T)], ['Tuul', `${Math.round(r.w)} m/s ${ILMAKAAR[Math.round(r.dir / 45) % 8]}`], ['Homme', days[0] ? days[0][1] : '–'], suvi() ? ['UV täna kuni', t.uv == null ? '–' : num(t.uv, 0)] : ['Tajutav', deg(feels(r.T, r.w))], ['Päike', sun]] };
+      if (t.ee) return { h: `${t.n} ${vesi}`, p: `${at ? kl + ' ' : ''}järvevesi, ${suvi() ? ujumisilm(r, m.sst) : m.h == null ? 'võib olla jääs' : laineSona(m.h)}`, rows: [['Mõõdetud', t.kus ? `${t.kus}${t.sstT ? ` kell ${hh(t.sstT)}` : ''}` : '–'], ['Õhk', deg(r.T)], ['Tuul', `${Math.round(r.w)} m/s ${ILMAKAAR[Math.round(r.dir / 45) % 8]}`], ['Homme', days[0] ? days[0][1] : '–'], ['Laine tuule järgi', laineM(t, m.h)], ['Päike', sun]] };
       if (suvi() || t.jarv) return { h: `${t.n} ${m.sst == null ? '–' : deg(m.sst)}`, p: `${at ? kl + ' ' : ''}${t.jarv ? `vesi, ${t.jarv}` : 'merevesi'}, ${ujumisilm(r, m.sst)}`, rows: [['Õhk', deg(r.T)], ['Ilm', wxText(r.sym)], ['Tuul', `${Math.round(r.w)} m/s`], t.jarv ? ['Homme', days[0] ? days[0][1] : '–'] : ['Laine', m.h == null ? '–' : `${num(m.h, 1)} m`], ['UV täna kuni', t.uv == null ? '–' : `${num(t.uv, 0)} (${t.uv >= 6 ? 'kõrge' : t.uv >= 3 ? 'mõõdukas' : 'madal'})`], ['Päike', sun]] };
       const nx = (t.meri || []).filter(x => x.t > Date.now() && x.t < Date.now() + 12 * H && x.h != null), mx = nx.length ? nx.reduce((a, x) => x.h > a.h ? x : a) : null, hm = (t.meri || []).filter(x => x.t >= dayStart(1) && x.t < dayStart(2) && x.h != null);
-      return { h: `${t.n} ${m.h == null ? '–' : num(m.h, 1) + ' m'}`, p: m.h == null ? 'laine kohta andmeid ei ole' : `${at ? kl + ' ' : ''}${laineSona(m.h)}${m.dir == null || m.h < .2 ? '' : ' ' + ILMAKAAR[Math.round(m.dir / 45) % 8]}`, rows: [['12 tunni kõrgeim', !mx ? '–' : t.wave > mx.h ? `${num(t.wave, 1)} m praegu` : `${num(mx.h, 1)} m kell ${hh(mx.t)}`], ['Homme kuni', hm.length ? `${num(Math.max(...hm.map(x => x.h)), 1)} m` : '–'], ['Merevesi', vesi], ['Tuul', `${Math.round(r.w)} m/s ${ILMAKAAR[Math.round(r.dir / 45) % 8]}`], ['Õhk', deg(r.T)], ['Päike', sun]] }; }
+      return { h: `${t.n} ${vesi}`, p: `${at ? kl + ' ' : ''}merevesi${m.h == null ? '' : `, ${laineSona(m.h)}${m.dir == null || m.h < .2 ? '' : ' ' + ILMAKAAR[Math.round(m.dir / 45) % 8]}`}`, rows: [['Laine', laineM(t, m.h)], ['12 tunni kõrgeim', !mx ? '–' : t.wave > mx.h ? `${num(t.wave, 1)} m praegu` : `${num(mx.h, 1)} m kell ${hh(mx.t)}`], ['Homme kuni', hm.length ? `${num(Math.max(...hm.map(x => x.h)), 1)} m` : '–'], ['Tuul', `${Math.round(r.w)} m/s ${ILMAKAAR[Math.round(r.dir / 45) % 8]}`], ['Õhk', deg(r.T)], ['Päike', sun]] }; }
     if (layer === 'virmalised') { const b = bestNight(t), m = moon(), need = kpNeed(t);
       return { h: b ? (b.p >= 30 ? 'Vaata õhtul taevasse' : b.p >= 10 ? 'Väike võimalus' : 'Täna öösel ei tule') : 'Öö on liiga valge', p: at ? `${t.n} kell ${hh(at)}, võimalus ${Math.round(auroraAt(t, at) || 0)}%` : `${t.n}${b ? `, kell ${hh(b.ms)} ${Math.round(b.p)}%` : ''}`,
         rows: [at ? [`Kp kell ${hh(at)}`, kpAt(at) === null ? '–' : num(kpAt(at), 1)] : ['Kp praegu', AU.kp === null ? '–' : num(AU.kp, 1)], ['Siin on vaja', `Kp ${num(need, 1)}`], ['Bz', AU.bz === null ? '–' : `${AU.bz < 0 ? '−' : '+'}${num(Math.abs(AU.bz), 1)} nT`], ['Päikesetuul', AU.speed === null ? '–' : `${Math.round(AU.speed)} km/s`], ['Pilvi', `${Math.round((at || b ? rowAt(t, at || b.ms)?.c : null) ?? r.c)}%`], ['Kuu', `${m.p}%, ${m.up ? 'kasvab' : 'kahaneb'}`]] }; }
@@ -583,10 +591,10 @@
     return { h: `${t.n} ${at ? deg(r.T) : range(d)}`, p: at ? `${kl} ${wxText(r.sym)}, tuul ${Math.round(r.w)} m/s` : `${pn} ${wxText(d.sym)}`, rows: [['Tuul kuni', `${Math.round(d.wind)} m/s`], ['Sademeid', d.rain < .1 ? 'ei ole' : `${num(d.rain, 1)} mm`], ['Tajutav päeval', deg(feels(kesk.T, kesk.w))], ['Päike', s1 ? `${s1.rise}–${s1.set}` : '–'], ...(paev === 1 ? [['Elekter', elTomorrow()]] : []), ['Mäng', ev ? alaIco(ev) + (ev.time || 'jah') : 'ei ole']] };
   }
   function hourRows(t) {
-    let list, f, head = 'Tunnid', first = 'Nüüd'; const pick = true, laine = layer === 'rand' && !suvi() && !t.jarv;
+    let list, f, head = 'Tunnid', first = 'Nüüd'; const pick = true, laine = layer === 'rand' && !suvi() && !(t.jarv && !t.ee);
     if (layer === 'virmalised') { const n = night(t), st = Math.max(1, Math.ceil(n.length / 8)); head = 'Öösel'; first = 'Öö'; list = n.filter((_, i) => i % st === 0).slice(0, 8); f = ms => [ico(rowAt(t, ms)?.c > 65 ? 'cloud' : rowAt(t, ms)?.c > 25 ? 'cloudMoon' : 'moon'), Math.round(auroraAt(t, ms) || 0) + '%']; }
     else {
-      const from = Math.floor(Date.now() / H) * H + H; if (laine) head = 'Laine, m';
+      const from = Math.floor(Date.now() / H) * H + H; if (laine) head = t.ee ? 'Laine ≈ m' : 'Laine, m';
       list = layer === 'homme' ? [8, 14, 20].map(h => new Date(dayStart(paev)).setHours(h)).filter(ms => rowAt(t, ms)) : Array.from({ length: 8 }, (_, i) => from + i * 2 * H);
       f = ms => { if (laine) { const m = meri(t, ms); return m.h == null ? ['', '–'] : [m.dir == null || m.h < .1 ? '' : windArrow(m.dir), num(m.h, 1)]; } const r = rowAt(t, ms); return !r ? ['', '–'] : layer === 'tuul' ? [windArrow(r.dir), `${Math.round(r.w)}`] : [wxIcon(r.sym), deg(r.T)]; };
     }
@@ -610,7 +618,7 @@
     for (const b of $('tabs').querySelectorAll('[data-k]')) b.setAttribute('aria-pressed', b.dataset.k === layer); LAYERS.rand = suvi() ? 'Rand' : 'Meri'; $('tabs').querySelector('[data-k="rand"]').textContent = LAYERS.rand;
     // Rannakihil on ainult mereäärsed linnad ja järved; sisemaa linna valik jääb meelde, aga näitame Pärnut
     const cur = layer !== 'rand' ? sel : jsel >= 0 ? jsel : TOWNS[sel].b ? sel : 0;
-    TOWNS.forEach((t, i) => { const el = townEls[i]; el.hidden = t.ee ? layer !== 'rand' || t.sst == null : layer === 'rand' && !t.b; el.classList.toggle('on', i === cur); el.setAttribute('aria-pressed', i === cur); dotEls[i].hidden = el.hidden; dotEls[i].classList.toggle('on', i === cur); el.firstElementChild.innerHTML = value(t); const mm = layer === 'homme' && at === null ? dayInfo(t, paev)?.rain ?? 0 : 0, em = el.lastElementChild; em.hidden = mm < .3; em.textContent = mm < .3 ? '' : `${num(mm, mm < 9.95 ? 1 : 0)} mm`; el.classList.toggle('pikk', el.firstElementChild.textContent.length > 3 && !!el.querySelector('b .ico')); });
+    TOWNS.forEach((t, i) => { const el = townEls[i]; el.hidden = t.ee ? layer !== 'rand' || t.sst == null : layer === 'rand' && !t.b; el.classList.toggle('on', i === cur); el.setAttribute('aria-pressed', i === cur); dotEls[i].hidden = el.hidden; dotEls[i].classList.toggle('on', i === cur); el.firstElementChild.innerHTML = value(t); const mm = layer === 'homme' && at === null ? dayInfo(t, paev)?.rain ?? 0 : 0, lh = layer === 'rand' ? meri(t, at).h : null, em = el.lastElementChild, et = lh != null ? `<i>laine </i>${num(lh, 1)} m` : mm >= .3 ? `${num(mm, mm < 9.95 ? 1 : 0)} mm` : ''; em.hidden = !et; em.innerHTML = et; el.classList.toggle('pikk', el.firstElementChild.textContent.length > 3 && !!el.querySelector('b .ico')); });
     const t = TOWNS[cur], x = wv ? worldInfo(t) : info(t);
     if (sportOpen) return sportInfo();
     $('i-title').textContent = x.h; $('i-sub').textContent = x.p;
@@ -623,7 +631,7 @@
   async function loadWeather() {
     await Promise.all(TOWNS.map(async t => {
       try {
-        const j = await getJson(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${t.lat}&lon=${t.lon}`, 12000);
+        const j = await getJson(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${t.ee ? t.b[0] : t.lat}&lon=${t.ee ? t.b[1] : t.lon}`, 12000);
         t.wx = j.properties.timeseries.map(r => { const d = r.data, i = d.instant.details, a = d.next_1_hours, b = d.next_6_hours;
           return { t: Date.parse(r.time), T: i.air_temperature, w: i.wind_speed || 0, dir: i.wind_from_direction || 0, c: i.cloud_area_fraction ?? 50, hum: i.relative_humidity, hpa: i.air_pressure_at_sea_level, sym: (a || b || d.next_12_hours)?.summary?.symbol_code, p1: a?.details?.precipitation_amount, p6: b?.details?.precipitation_amount }; });
       } catch (e) {}

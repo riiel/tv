@@ -511,20 +511,23 @@
   $('tabs').innerHTML = Object.entries(LAYERS).map(([k, n]) => `<button data-k="${k}">${n}</button>`).join('');
   $('tabs').insertAdjacentHTML('afterbegin', '<button class="keri" id="keri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d=""/></svg></button>');
   $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) setLayer(b.dataset.k); });
-  function setLayer(k, ise) { layer = k; at = null; paev = 1; jsel = -1; clearTimeout(atTimer); if (!ise) store.set('kaart_kiht', layer); draw(); drawWorld(); }
+  function setLayer(k, ise) { layer = k; at = null; paev = 1; jsel = -1; clearTimeout(atTimer); if (!ise) { store.set('kaart_kiht', layer); world = store.get('kaart_maailm') === '1'; } else if (k === 'virmalised') world = maaVaated()[0]; draw(); drawWorld(); }
 
   // Kihid vahetuvad ise iga 20 s järel. Iga puudutus, klõps või puldi nupp peatab selle 2 minutiks; nupp sakkide ees lülitab päris välja.
-  const KERI = 20000, KERI_PAEV = 6000, KERI_PAUS = 120000; let kerib = store.get('kaart_keri') !== '0', keriNext = 0, keriOota = 0;
-  const kihtOlemas = k => k === 'rand' ? TOWNS.some(t => (suvi() ? t.sst : t.wave) != null) : k === 'virmalised' ? !!((world && OV.n) || TOWNS.some(bestNight)) : TOWNS.some(t => (t.wx || []).length);
+  const KERI = 20000, KERI_PAEV = 6000, KERI_MAA = 15000, KERI_PAUS = 120000; let kerib = store.get('kaart_keri') !== '0', keriNext = 0, keriOota = 0;
+  const kihtOlemas = k => k === 'rand' ? TOWNS.some(t => (suvi() ? t.sst : t.wave) != null) : k === 'virmalised' ? maaVaated().length > 0 : TOWNS.some(t => (t.wx || []).length);
+  // Virmaliste kihil näitame kõigepealt Eestit, siis maailma (false = Eesti, true = maailm). Suvel, kui Eestis on öö liiga valge, jääb ainult maailm.
+  const maaVaated = () => [...(TOWNS.some(bestNight) ? [false] : []), ...(OV.n ? [true] : [])];
+  function setMaa(w) { if (w === world) return; world = w; draw(); drawWorld(); }
   function keriNupp() { $('keri').querySelector('path').setAttribute('d', kerib ? 'M6 4h4.5v16H6zM13.5 4H18v16h-4.5z' : 'M7 4v16l13-8z'); const l = kerib ? 'Peata kihtide vahetumine' : 'Pane kihid ise vahetuma'; $('keri').setAttribute('aria-label', l); $('keri').title = l; }
   $('keri').addEventListener('click', () => { kerib = !kerib; store.set('kaart_keri', kerib ? '1' : '0'); keriOota = 0; keriNupp(); keriSamm(); });
   for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(ev, () => { keriOota = performance.now() + KERI_PAUS; keriSamm(); }, { passive: true, capture: true });
   function keriSamm() {
     const n = performance.now(), saab = kerib && n >= keriOota && at === null && !sportOpen && !mType && !document.hidden && scrollY < 80 && kihtOlemas('ilm');
     if (!saab) { keriNext = 0; $('app').classList.remove('kerib'); return; }
-    const kaua = () => layer === 'homme' ? 5 * KERI_PAEV : KERI, joon = () => $('app').style.setProperty('--keri', kaua() + 'ms');
-    if (!keriNext) { if (layer === 'homme') setPaev(1); keriNext = n + kaua(); joon(); $('app').classList.add('kerib'); return; }
-    if (n < keriNext) { if (layer === 'homme') setPaev(Math.max(1, Math.min(5, 5 - Math.floor((keriNext - n - 1) / KERI_PAEV)))); return; }
+    const V = layer === 'virmalised' ? maaVaated() : [], kaua = () => layer === 'homme' ? 5 * KERI_PAEV : layer === 'virmalised' && maaVaated().length > 1 ? 2 * KERI_MAA : KERI, joon = () => $('app').style.setProperty('--keri', kaua() + 'ms');
+    if (!keriNext) { if (layer === 'homme') setPaev(1); if (V.length) setMaa(V[0]); keriNext = n + kaua(); joon(); $('app').classList.add('kerib'); return; }
+    if (n < keriNext) { if (layer === 'homme') setPaev(Math.max(1, Math.min(5, 5 - Math.floor((keriNext - n - 1) / KERI_PAEV)))); if (V.length > 1) setMaa(keriNext - n <= KERI_MAA); return; }
     const L = Object.keys(LAYERS); let i = L.indexOf(layer), j = 0; do i = (i + 1) % L.length; while (!kihtOlemas(L[i]) && ++j < L.length);
     document.querySelector('.info').setAttribute('aria-live', 'off'); setLayer(L[i], true); joon(); keriNext = n + kaua(); setTimeout(() => document.querySelector('.info').setAttribute('aria-live', 'polite'), 500);
   }

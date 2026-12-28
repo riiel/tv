@@ -114,13 +114,16 @@
     /* Alumine riba */
     .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 27.8rem; background: #0A1622; padding: 2.4rem 6rem 1.6rem; display: grid; grid-template-columns: 78rem minmax(0, 1fr) 40rem; column-gap: 4rem; grid-template-rows: 18.4rem 1fr; }
     .lab { font-size: 2.6rem; font-weight: 700; }
-    .el { display: grid; grid-template-columns: 26rem 1fr; gap: 1.6rem; align-items: end; min-width: 0; }
+    .el > span:first-child, .el .lab, .el .now { display: block; } .el { text-align: left; border-radius: 1.4rem; display: grid; grid-template-columns: 26rem 1fr; gap: 1.6rem; align-items: end; min-width: 0; }
     .el .lab { color: #8FE3BC; } .el .now { font-size: 8.4rem; font-weight: 800; letter-spacing: -.035em; line-height: 1; }
     .el small { display: block; white-space: nowrap; font-size: 2.4rem; font-weight: 600; line-height: 1.3; }
     .bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; align-items: end; height: 18.4rem; }
-    .bars div { text-align: center; font-size: 2.4rem; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
+    .bars { position: relative; } .bars.vaheta div { animation: elsisse .5s ease both; } @keyframes elsisse { from { opacity: 0; } }
+    .bars em { position: absolute; top: -1.4rem; left: 0; font-style: normal; font-size: 2.1rem; font-weight: 700; line-height: 1; color: #8FE3BC; white-space: nowrap; } .bars .hm { position: relative; } .bars .hm::before { content: ''; position: absolute; left: -.35rem; bottom: 0; height: 16.4rem; width: .2rem; background: rgba(143,227,188,.55); }
+    .bars div:not(.rida) { text-align: center; font-size: 2.4rem; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
     .bars i { display: block; background: #4FB58D; border-radius: .4rem; margin: .3rem 0; min-height: .3rem; }
     .bars .t1 i { background: #FFD166; } .bars .t2 i { background: #FF8A6B; } .bars span { font-weight: 500; }
+    .m-elekter .bars { height: auto; margin-bottom: 1rem; } .m-elekter .bars div { font-size: 2.5rem; } .bars .p { opacity: .42; } .card.m-elekter { width: 164rem; } .m-elekter h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 2rem; } .m-elekter h3 small { font-size: 2.5rem; font-weight: 600; color: #C3D2E0; }
     .bars .n span { display: block; font-weight: 800; background: #fff; color: #0A1622; border-radius: .8rem; }
     .ra { display: flex; align-items: center; gap: 2.2rem; min-width: 0; }
     .ra .play { flex: none; width: 10.4rem; height: 10.4rem; border-radius: 50%; background: #FF9CC8; color: #0A1622; display: grid; place-items: center; }
@@ -206,7 +209,8 @@
       .hours h2 { grid-column: 1 / -1; text-align: left; margin: 0 0 .5rem; } .hours .vahe { margin-top: 1.4rem; } .a-siin { left: calc(172 * var(--m)); top: calc(4 * var(--m)); } #app.siin .map { margin-top: calc(6 * var(--m)); } .a-siin.on { padding: .3rem 1rem .5rem; } .a-siin.on b { font-size: 3.4rem; } .a-siin.on b .ico { font-size: 2.8rem; } .town.pikk:not(.on) b { font-size: 2.5rem; gap: .2rem; } .town.pikk:not(.on) b .ico { font-size: 2.1rem; } .town.on.pikk b { font-size: 3.6rem; } .town.on.pikk b .ico { font-size: 2.9rem; } .town.sea.a-bl:not(.on) { transform: translate(calc(-100% - .2rem), .9rem); } #app[data-layer="homme"] .hours { grid-template-columns: repeat(5, 1fr); }
       .hours .h { display: flex; flex-direction: column; gap: .5rem; font-size: 2.4rem; padding: .9rem 0; } .hours .h > :first-child { justify-self: auto; }
       .bar { position: relative; height: auto; display: flex; flex-direction: column; gap: 3.4rem; padding: 3rem 3rem calc(3rem + env(safe-area-inset-bottom)); }
-      .el { grid-template-columns: 1fr; gap: 1.4rem; } .bars div { font-size: 2rem; } .bars { gap: .35rem; } .sp { align-self: stretch; }
+      .bars.koik { display: block; height: auto; } .bars.koik .rida { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .5rem; align-items: end; margin-bottom: 1.6rem; } .bars.koik > b { display: block; font-size: 2.6rem; font-weight: 700; margin: 1.4rem 0 1rem; } .bars.koik p { font-size: 2.3rem; } .bars .rida div { font-size: 2.1rem !important; } .m-elekter h3 { display: block; } .m-elekter h3 small { display: block; font-size: 2.2rem; margin-top: .4rem; }
+      .el { width: 100%; grid-template-columns: 1fr; gap: 1.4rem; } .bars div { font-size: 2rem; } .bars { gap: .35rem; } .sp { align-self: stretch; }
       #app.sportis { height: 100dvh; min-height: 0; } #app.sportis .top { display: grid; grid-template-columns: 1fr auto; align-items: center; padding-top: 1.6rem; } #app.sportis .pages { font-size: 2.7rem; gap: 2rem; } #app.sportis .clock { font-size: 3.4rem; margin: 0; letter-spacing: -.02em; } #app.sportis .date, #app.sportis .day, #app.sportis .info, #app.sportis .bar > :not(.ra), #app.sportis .teade { display: none; }
       #app.sportis #sport-frame { position: relative; left: auto; width: 100%; height: auto; flex: 1; min-height: 0; order: 3; } #app.sportis .bar { padding: 1.6rem 3rem calc(1.6rem + env(safe-area-inset-bottom)); flex: none; }
       #app.sportis .ra .play, #app.sportis .ra .play.art { width: 9rem; height: 9rem; } #app.sportis .ra .play.art svg { width: 5.4rem; height: 5.4rem; padding: 1.3rem; } #app.sportis .ra .song { font-size: 2.8rem; -webkit-line-clamp: 1; margin-top: .4rem; } #app.sportis .ra .art { font-size: 2.3rem; }
@@ -253,10 +257,10 @@
   <section class="hours" id="hours" aria-label="Tunnid"></section>
 
   <section class="bar">
-    <div class="el">
-      <div><div class="lab">Elekter, s/kWh</div><div class="now" id="e-now">–</div><small id="e-cheap"></small><small id="e-avg"></small></div>
-      <div class="bars" id="e-bars"></div>
-    </div>
+    <button class="el" id="e-nupp" aria-label="Elektri hinnad, ava täna ja homme">
+      <span><span class="lab">Elekter, s/kWh</span><span class="now" id="e-now">–</span><small id="e-cheap"></small><small id="e-avg"></small></span>
+      <span class="bars" id="e-bars"></span>
+    </button>
     <div class="ra">
       <button class="play" id="r-play" aria-label="Mängi raadiot"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="r-ico" d=""/></svg></button>
       <div class="txt">
@@ -738,14 +742,35 @@
     const f = v => num(v, v >= 100 ? 0 : 2).replace('-', '−');
     $('e-now').textContent = f(cur.p);
     $('e-cheap').textContent = c ? `odavaim ${c.s <= now ? 'praegu' : (c.s >= dayStart(1) ? 'homme ' : '') + hh(c.s) + '–' + hh(c.s + 3 * H)}` : '';
-    const show = up.slice(0, 13), top = show.reduce((a, x) => x.p > a.p ? x : a);
-    // Värv: sama reegel mis avalehel. Alla 3 s on alati soodne (roheline); muidu odavam kolmandik soodne, kallim kolmandik üle 8 s kallis; vahe alla 2 s = keskmine.
-    const sp = show.map(x => x.p).sort((a, b) => a - b), n = sp.length - 1, lo = sp[Math.floor(n / 3)], hi = sp[Math.ceil(n * 2 / 3)], flat = sp[n] - sp[0] < 2;
-    const tier = v => v <= 3 ? 0 : flat ? 1 : v <= lo ? 0 : v >= hi && v > 8 ? 2 : 1;
+    const top = up.reduce((a, x) => x.p > a.p ? x : a);
     $('e-avg').textContent = top.p <= 3 ? 'kõik tunnid soodsad' : top.t === cur.t ? 'praegu kalleim' : `kalleim ${top.t >= dayStart(1) ? 'homme ' : 'kell '}${hh(top.t)}`;
-    const mx = Math.max(3, ...show.map(x => x.p));
-    $('e-bars').innerHTML = show.map(x => `<div class="t${tier(x.p)}${x.t === cur.t ? ' n' : ''}">${num(x.p, x.p >= 9.95 ? 0 : 1).replace('-', '−')}<i style="height:${(Math.max(0, x.p) / mx * 11.4).toFixed(2)}rem"></i><span>${hh(x.t)}</span></div>`).join('');
+    // Värv: alla 3 s on alati soodne (roheline); muidu odavam kolmandik soodne, kallim kolmandik üle 8 s kallis; vahe alla 2 s = keskmine. Võrdleme kõiki allesolevaid tunde, et sama hind oleks igal pool sama värvi.
+    const sp = up.map(x => x.p).sort((a, b) => a - b), n = sp.length - 1, lo = sp[Math.floor(n / 3)], hi = sp[Math.ceil(n * 2 / 3)], flat = sp[n] - sp[0] < 2;
+    EL.tier = v => v <= 3 ? 0 : flat ? 1 : v <= lo ? 0 : v >= hi && v > 8 ? 2 : 1; EL.up = up; EL.cur = cur;
+    drawBars(); if (mType === 'elekter') MODAL.elekter();
   }
+  // Telefonis kõik allesolevad tunnid korraga (12 reas), teleris ja arvutis 13 kaupa: lehed vahetuvad ise (elSamm), kõik korraga avaneb aknas „Elektri hinnad”
+  const npNimi = n => ['pühapäev', 'esmaspäev', 'teisipäev', 'kolmapäev', 'neljapäev', 'reede', 'laupäev'][new Date(dayStart(n)).getDay()];
+  const EL = { up: [], cur: null, tier: () => 0, leht: 0, next: 0 }, ELN = 13;
+  const elPulk = (x, mx, k) => `<div class="t${EL.tier(x.p)}${EL.cur && x.t === EL.cur.t ? ' n' : EL.cur && x.t < EL.cur.t ? ' p' : ''}">${num(x.p, x.p >= 9.95 ? 0 : 1).replace('-', '−')}<i style="height:${(Math.max(0, x.p) / mx * k).toFixed(2)}rem"></i><span>${hh(x.t)}</span></div>`;
+  const elRead = (l, mx, k) => { const r = l.length > 12 ? Math.ceil(l.length / Math.ceil(l.length / 12)) : 12; let h = ''; for (let i = 0; i < l.length; i += r) h += `<div class="rida"${r > 12 ? ` style="grid-template-columns:repeat(${r},minmax(0,1fr))"` : ''}>${l.slice(i, i + r).map(x => elPulk(x, mx, k)).join('')}</div>`; return h; };
+  const elLehed = () => { const a = [0], n = EL.up.length; while (a[a.length - 1] + ELN < n) a.push(Math.min(a[a.length - 1] + ELN, n - ELN)); return a; };
+  function drawBars(vahetus) {
+    const el = $('e-bars'), tel = matchMedia('(max-width: 760px)').matches; if (!EL.up.length) return; el.classList.toggle('koik', tel); el.classList.toggle('vaheta', !!vahetus);
+    if (tel) { const mx = Math.max(3, ...EL.up.map(x => x.p)), a = EL.up.filter(x => x.t < dayStart(1)), b = EL.up.filter(x => x.t >= dayStart(1));
+      el.innerHTML = '<b>Täna</b>' + elRead(a, mx, 9) + `<b>Homme, ${npNimi(1)}</b>` + (b.length ? elRead(b, mx, 9) : '<p>Hinnad selguvad umbes kell 14.</p>'); return; }
+    const L = elLehed(); if (EL.leht >= L.length) EL.leht = 0; const show = EL.up.slice(L[EL.leht], L[EL.leht] + ELN), mx = Math.max(3, ...EL.up.map(x => x.p)), h = show.findIndex(x => x.t >= dayStart(1));
+    el.innerHTML = show.map(x => elPulk(x, mx, 11.4)).join(''); if (h >= 0) { const d = el.children[h]; if (h) d.classList.add('hm'); const m = document.createElement('em'); m.textContent = 'homme'; m.style.left = `${h / show.length * 100}%`; el.append(m); }
+  }
+  // Riba lehed: praegune 14 s, järgmised 9 s. Seisab, kui kihtide vahetumine on peatatud või just midagi vajutati.
+  function elSamm() {
+    const n = performance.now(), L = elLehed(), k = L.length > 1 && kerib && n >= keriOota && !mType && !document.hidden && !$('e-bars').classList.contains('koik');
+    if (!k) { EL.next = 0; if (EL.leht) { EL.leht = 0; drawBars(true); } return; }
+    if (!EL.next) { EL.next = n + 14000; return; } if (n < EL.next) return;
+    EL.leht = (EL.leht + 1) % L.length; EL.next = n + (EL.leht ? 9000 : 14000); drawBars(true);
+  }
+  setInterval(elSamm, 500);
+  matchMedia('(max-width: 760px)').addEventListener('change', () => drawBars());
   function elTomorrow() { const l = prices.filter(x => x.t >= dayStart(1)); return l.length > 12 ? `keskm ${num(l.reduce((s, x) => s + x.p, 0) / l.length, 1)} s` : 'selgub kell 14'; }
 
   // --- Raadio ---
@@ -1155,6 +1180,10 @@
     $('k-s').textContent = `${o.devices} ${o.devices === 1 ? 'seade' : 'seadet'}${o.bots ? `, neist ${o.bots} ${o.bots === 1 ? 'robot' : 'robotit'}` : ''}. Asukoht on internetiühenduse järgi ligikaudne.`;
     $('k-l').innerHTML = (o.clients || []).map(c => kesRow(c, PAGE[c.page] || '', kest(c.minutes))).join('');
   }
+  MODAL.elekter = () => { $('m-h').textContent = 'Elektri hinnad'; const tel = phone.matches, mx = Math.max(3, ...prices.map(x => x.p)), f = v => num(v, 1).replace('-', '−');
+    $('m-b').innerHTML = [0, 1].map(n => { const l = prices.filter(x => x.t >= dayStart(n) && x.t < dayStart(n + 1)), p = l.map(x => x.p), d = new Date(dayStart(n)), nimi = `${n ? 'Homme' : 'Täna'}, ${npNimi(n)} ${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+      return `<h3>${nimi}${l.length ? `<small>keskmine ${f(p.reduce((a, b) => a + b, 0) / p.length)}, odavaim ${f(Math.min(...p))}, kalleim ${f(Math.max(...p))}</small>` : ''}</h3>` + (!l.length ? '<p>Hinnad selguvad umbes kell 14.</p>' : tel ? `<div class="bars koik">${elRead(l, mx, 9)}</div>` : `<div class="bars">${l.map(x => elPulk(x, mx, 17)).join('')}</div>`); }).join('') + '<p>Senti kilovatt-tunni eest koos käibemaksuga, tunni keskmine. Võrgutasu ei ole sees.</p>'; };
+  $('e-nupp').onclick = () => { if (prices.length) openModal('elekter', $('e-nupp')); };
   MODAL.kes = () => { $('m-h').textContent = 'Hetkel lehel'; histDays = 0; $('m-b').innerHTML = '<p id="k-s"></p><div id="k-l"></div><div class="seg" id="k-h"><button data-hist="7" data-first>Viimased 7 päeva</button><button data-hist="31">Viimased 31 päeva</button></div><div id="k-a"></div>'; drawKes(); ping(); };
   async function showHist(n) {
     histDays = histDays === n ? 0 : n; for (const b of $('k-h').querySelectorAll('[data-hist]')) b.setAttribute('aria-pressed', +b.dataset.hist === histDays); if (!histDays) { $('k-a').innerHTML = ''; return; }

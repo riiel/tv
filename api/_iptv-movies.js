@@ -1,19 +1,8 @@
 // GET /api/iptv?f=movies&pin=...  → { m: [[võti, nimi, aasta, kestus min, IMDb, plakat, pilt, kirjeldus, [žanrite nimed], kanal, aegub päevades, algusMs, [varupildid]]] }
 // AmazerTV "Filmid": telest salvestatud filmid (mängivad sama võtmega nagu järelvaatamine, f=vod).
-import { checkPin } from './_iptv.js';
+import { checkPin, amzGet, amzViga } from './_iptv.js';
 
 const BASE = 'https://www.amazertv.com';
-async function get(path, token) {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 25000);
-  try {
-    const r = await fetch(BASE + path, {
-      headers: { Authorization: token, Accept: 'application/json', Origin: BASE, Referer: BASE + '/', 'User-Agent': 'Mozilla/5.0 Koduvaade' },
-      signal: ctrl.signal
-    });
-    return r.ok ? await r.json() : null;
-  } catch { return null; } finally { clearTimeout(t); }
-}
 // IMDb plakat suuremaks (Amazoni pildid: ._V1_...jpg → laius 400; metahub small → medium)
 function bigPoster(u) {
   u = String(u || '').replace(/^http:\/\//, 'https://');
@@ -29,11 +18,11 @@ export default async function handler(req, res) {
   const q = new URLSearchParams((process.env.IPTV_AUTH || '').trim().replace(/^\?/, ''));
   const token = q.get('leisertvToken') || '';
   if (!token) return res.status(400).json({ error: 'auth' });
-  const [list, genres] = await Promise.all([
-    get('/api/guide/movies?limit=100000&offset=0&programName=&sortBy=added', token),
-    get('/api/genres', token)
-  ]);
-  if (!Array.isArray(list)) return res.status(502).json({ error: 'upstream' });
+  const tee = (n) => `/api/guide/movies?limit=${n}&offset=0&programName=&sortBy=added`;
+  let [r, { data: genres }] = await Promise.all([amzGet(tee(100000), token), amzGet('/api/genres', token)]);
+  if (!Array.isArray(r.data) && (r.st === 0 || r.st >= 500)) r = await amzGet(tee(1500), token, 20000);
+  const list = r.data;
+  if (!Array.isArray(list)) return amzViga(res, r.st, token);
   const g = {};
   for (const x of Array.isArray(genres) ? genres : []) if (x && x.id && x.name) g[x.id] = x.name;
   const seen = new Set();

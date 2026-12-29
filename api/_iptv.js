@@ -73,3 +73,22 @@ export function adultOk(req) {
   const need = process.env.IPTV_ADULT_PIN || process.env.IPTV_PIN;
   return !!need && pinSame((req.query && req.query.apin) || '', need);
 }
+
+// AmazerTV päring. Vastus { st, data }: st = HTTP kood, 0 = ei vastanud õigel ajal, -1 = vastus pole JSON.
+export async function amzGet(path, token, ms = 25000) {
+  try {
+    const r = await fetch('https://www.amazertv.com' + path, {
+      headers: { Authorization: token, Accept: 'application/json', Origin: 'https://www.amazertv.com', Referer: 'https://www.amazertv.com/', 'User-Agent': 'Mozilla/5.0 Koduvaade' },
+      signal: AbortSignal.timeout(ms) });
+    if (!r.ok) return { st: r.status, data: null };
+    const t = await r.text();
+    try { return { st: r.status, data: JSON.parse(t) }; } catch { return { st: -1, data: null }; }
+  } catch { return { st: 0, data: null }; }
+}
+// Vea põhjus lehele: olekukood ja (kui võti on JWT) millal see aegub. Võtit ennast ei saadeta.
+export function amzViga(res, st, token) {
+  let exp = 0;
+  try { exp = (JSON.parse(Buffer.from(String(token).split('.')[1] || '', 'base64url').toString()).exp || 0) * 1000; } catch {}
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(502).json({ error: 'upstream', st, exp });
+}

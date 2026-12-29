@@ -229,6 +229,7 @@ body{font-weight:500;font-variant-numeric:tabular-nums}
 /* saate nimi jääb nähtavale ka siis, kui saate algus on vasakul serva taga */
 .gp b,.gp span{display:block;margin-left:var(--nihe,0px)}.gp span{white-space:nowrap;overflow:hidden;text-overflow:clip}
 .gbar .btn{display:inline-flex;align-items:center;justify-content:center;padding-top:0!important;padding-bottom:0!important;line-height:1}
+.hempty small{font-size:.86em;opacity:.8;line-height:1.8}
 /* avalehe suur pilt ei paista telekava kohal */
 body:has(#guide.show) #hero{visibility:hidden}
 @media (min-width:821px) and (max-height:500px) and (hover:none){#guide .gtop{height:auto!important}}.gp.past{opacity:.6}.gp.past.sel{opacity:1}

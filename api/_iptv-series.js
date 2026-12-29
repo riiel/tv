@@ -1,6 +1,6 @@
 // GET /api/iptv?f=series&pin=...  → { e: {viimase osa võti: [[võti, nimi, hooaeg, osa, algus ms, min, pilt, kirjeldus, aegub p]]}, s: [[võti, sari, osa nimi, hooaeg, osa, kanali id, kanal, pilt, plakat, kirjeldus, algus ms, kestus min, aegub p, IMDb, [kategooriad]]] }
 // AmazerTV "Saated": salvestatud sarjad (iga sarja viimane osa). Teised osad leiab leht 7 päeva salvestustest.
-import { checkPin, ADULT, adultOk } from './_iptv.js';
+import { checkPin, ADULT, adultOk, amzGet, amzViga } from './_iptv.js';
 
 const BASE = 'https://www.amazertv.com';
 const https = (u) => String(u || '').replace(/^http:\/\//, 'https://');
@@ -17,15 +17,12 @@ export default async function handler(req, res) {
   const q = new URLSearchParams((process.env.IPTV_AUTH || '').trim().replace(/^\?/, ''));
   const token = q.get('leisertvToken') || '';
   if (!token) return res.status(400).json({ error: 'auth' });
-  let list = null;
-  try {
-    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 25000);
-    const r = await fetch(BASE + '/api/guide/series?limit=100000&offset=0&programName=&sortBy=added', {
-      headers: { Authorization: token, Accept: 'application/json', Origin: BASE, Referer: BASE + '/', 'User-Agent': 'Mozilla/5.0 Koduvaade' }, signal: ctrl.signal });
-    clearTimeout(t);
-    if (r.ok) list = await r.json();
-  } catch {}
-  if (!Array.isArray(list)) return res.status(502).json({ error: 'upstream' });
+  const tee = (n) => `/api/guide/series?limit=${n}&offset=0&programName=&sortBy=added`;
+  let r = await amzGet(tee(100000), token);
+  // kogu nimekiri ei jõudnud õigel ajal → küsi ainult uuemad
+  if (!Array.isArray(r.data) && (r.st === 0 || r.st >= 500)) r = await amzGet(tee(1500), token, 20000);
+  const list = r.data;
+  if (!Array.isArray(list)) return amzViga(res, r.st, token);
   const adult = adultOk(req);
   const seen = new Map(), s = [], e = {}, keys = new Set();
   for (const it of list) {
@@ -55,5 +52,10 @@ export default async function handler(req, res) {
       Date.parse(p.startTime) || 0, Math.round((p.duration || 0) / 60), p.expiresInDays == null ? -1 : p.expiresInDays, String(p.imdbRating || ''), cats]);
   }
   res.setHeader('Cache-Control', 'private, max-age=900');
-  return res.status(200).json({ s, e });
+  // Verceli vastus võib olla kuni 4,5 MB: liiga suure puhul jäta vanemate osade kirjeldused ära
+  let t = JSON.stringify({ s, e });
+  if (Buffer.byteLength(t) > 4.2e6) { for (const l of Object.values(e)) for (const y of l) y[7] = ''; t = JSON.stringify({ s, e }); }
+  if (Buffer.byteLength(t) > 4.2e6) t = JSON.stringify({ s, e: {} });
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  return res.status(200).send(t);
 }

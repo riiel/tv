@@ -2,7 +2,7 @@
 // AmazerTV järelvaatamine: päeva kava koos salvestuste võtmetega (publicViewKey).
 // Mängimise aadress: https://wowza1.amazertv.com/vod/<võti>.mp4/playlist.m3u8?<IPTV_AUTH>
 // Vastus: { ch: { "<tvg-id>": [[algusMs, lõppMs, pealkiri, kirjeldus, pilt, võti, hooaeg, osa], ...] } }
-import { checkPin, ADULT, adultOk } from './_iptv.js';
+import { checkPin, ADULT, adultOk, amzGet, amzViga } from './_iptv.js';
 
 export default async function handler(req, res) {
   if (!checkPin(req, res)) return;
@@ -12,21 +12,8 @@ export default async function handler(req, res) {
   const token = auth.get('leisertvToken') || '';
   if (!token) return res.status(400).json({ error: 'auth' });
 
-  let data;
-  try {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 20000);
-    const r = await fetch('https://www.amazertv.com/api/guide/forday/' + date, {
-      headers: { Authorization: token, Accept: 'application/json', Referer: 'https://www.amazertv.com/', 'User-Agent': 'Mozilla/5.0 Koduvaade' },
-      signal: ctrl.signal
-    });
-    clearTimeout(t);
-    if (!r.ok) return res.status(502).json({ error: 'upstream', status: r.status });
-    data = await r.json();
-  } catch (e) {
-    return res.status(502).json({ error: 'fetch' });
-  }
-  if (!Array.isArray(data)) return res.status(502).json({ error: 'format' });
+  const { st, data } = await amzGet('/api/guide/forday/' + date, token, 20000);
+  if (!Array.isArray(data)) return amzViga(res, st, token);
 
   const adult = adultOk(req);
   const ch = {};

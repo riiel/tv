@@ -3915,17 +3915,19 @@
     // Duoplay tasuta filmid laetakse samal ajal ja lisatakse samasse nimekirja
     const pD = fetch('/api/iptv?f=duo&movies=1').then(r => r.ok ? r.json() : null).catch(() => null);
     const redraw = () => { if (homeOpen && zone !== 'full') { if (homeView === 'home' || homeView === 'channels' || homeView === 'favs') renderHome(); } };
-    movP = fetch('/api/iptv?' + qs).then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
-      if (d && Array.isArray(d.m) && d.m.length) { d.m.sort(movNew); movData = d; redraw(); }
+    const vana = async () => { if (movData && movData.m.some(m => !isDuoM(m))) return; const d = await amzVana('movies', 10); if (d && !(movData && movData.m.some(m => !isDuoM(m)))) { const duo = movData ? movData.m.filter(isDuoM) : []; movData = { ...d, m: [...d.m, ...duo].sort(movNew) }; redraw(); } };
+    setTimeout(vana, 3000);
+    movP = amzLoe('movies', qs, 'm').then(async d => {
+      if (!d) { setTimeout(() => { movP = null; }, 60000); amzUuesti('mov', loadMovies); await vana(); if (!movData && homeView === 'channels' && chMode === 'mov') redraw(); }
+      if (d) { d.m.sort(movNew); movData = d; redraw(); }
       pD.then(dd => {
-        if (!dd || !Array.isArray(dd.m) || !dd.m.length) { if (!movData) setTimeout(() => { movP = null; }, 60000); return; }
+        if (!dd || !Array.isArray(dd.m) || !dd.m.length) return;
         const base = movData ? movData.m.filter(m => !isDuoM(m)) : [];
         const have = new Set(base.map(m => nrm(m[1]) + '|' + (m[2] || '')));
         const add = dd.m.filter(m => !have.has(nrm(m[1]) + '|' + (m[2] || '')));
         movData = Object.assign({}, movData || {}, { m: [...base, ...add].sort(movNew) });
         redraw();
       });
-      if (!(d && Array.isArray(d.m) && d.m.length)) pD.then(dd => { if (!dd) setTimeout(() => { movP = null; }, 60000); });
       return d;
     });
     return movP;
@@ -3966,7 +3968,7 @@
     const gs = movGroups();
     if (!gs.some(g => g.key === movG)) movG = '__new';
     $('chTabs').innerHTML = gs.map((g, i) => `<button class="chtab${g.key === movG ? ' on' : ''}" data-i="${i}">${esc(g.name)}${g.n ? `<small>${g.n}</small>` : ''}</button>`).join('');
-    if (!movData) { $('chGrid').innerHTML = '<p class="hempty" style="padding:0">Laen filme…</p>'; return; }
+    if (!movData) { $('chGrid').innerHTML = `<p class="hempty" style="padding:0;grid-column:1/-1">${amzTeade('filme')}</p>`; return; }
     const q = $('chQ').value.trim().toLowerCase();
     let list = movData.m.map((m, i) => [m, i]);
     if (q) list = list.filter(([m]) => m[1].toLowerCase().includes(q) || m[7].toLowerCase().includes(q));
@@ -4429,18 +4431,51 @@
     if (on) seen.unshift({ k: k || '', id: id || '', at: Date.now() });
     seen = seen.slice(0, 400); store.set('seen', seen);
   }
+  // AmazerTV nimekirjad (sarjad, filmid): viimane õnnestunud vastus jääb seadmesse alles (Cache API) ja seda näidatakse,
+  // kui server ei vasta või vastab aeglaselt. amzErr[f] = viimane viga {st, exp} teate jaoks.
+  const amzErr = {};
+  const amzVana = async (f, aeg) => {         // aeg = välja number, kus on „aegub päevades”
+    try {
+      const r = await (await caches.open('iptv-amz')).match('/iptv-amz/' + f); if (!r) return null;
+      const o = await r.json(), p = Math.floor((Date.now() - o.at) / 864e5), k = f === 'series' ? 's' : 'm';
+      if (p > 7) return null;
+      o.d[k] = o.d[k].filter(x => x[aeg] < 0 || x[aeg] >= p).map(x => { if (x[aeg] >= 0) x[aeg] -= p; return x; });
+      return o.d[k].length ? o.d : null;
+    } catch { return null; }
+  };
+  const amzHoia = async (f, d) => { try { await (await caches.open('iptv-amz')).put('/iptv-amz/' + f, new Response(JSON.stringify({ at: Date.now(), d }))); } catch {} };
+  async function amzLoe(f, qs, k) {
+    try {
+      const r = await fetch('/api/iptv?' + qs), d = await r.json().catch(() => null);
+      if (r.ok && d && Array.isArray(d[k]) && d[k].length) { amzErr[f] = null; amzHoia(f, d); return d; }
+      amzErr[f] = d && d.error === 'pin' ? { pin: 1 } : d && d.error === 'auth' ? { st: 401, exp: 0 } : { st: d && d.st != null ? d.st : r.ok ? 204 : r.status, exp: (d && d.exp) || 0 };
+    } catch { amzErr[f] = { vork: 1 }; }
+    return null;
+  }
+  function amzTeade(mis) {
+    const v = amzErr[mis === 'sarju' ? 'series' : 'movies']; if (!v) return `Laen ${mis}…`;
+    const kp = (t) => new Date(t).toLocaleDateString('et-EE', { day: 'numeric', month: 'long', year: 'numeric' });
+    const t = v.pin ? 'PIN ei kehti. Sisesta see seadetes uuesti.' : v.vork ? 'Internetiühendus katkes.' :
+      v.exp && v.exp < Date.now() ? `AmazerTV sisselogimise võti aegus ${kp(v.exp)}. Vercelis tuleb uuendada muutujat IPTV_AUTH.` :
+      v.st === 401 || v.st === 403 ? `AmazerTV ei võta meie võtit vastu (kood ${v.st}). Vercelis tuleb uuendada muutujat IPTV_AUTH.` :
+      v.st === 0 || v.st === 504 ? 'AmazerTV server ei vasta praegu.' : v.st === 204 ? 'AmazerTV saatis tühja nimekirja.' : `AmazerTV server annab vea (kood ${v.st}).`;
+    return `${t}<br><small>Proovin iga minuti järel ise uuesti.</small>`;
+  }
+  // Viga ja vaade on lahti → proovi minuti pärast ise uuesti
+  const amzUuesti = (mode, fn) => setTimeout(() => { if (homeOpen && homeView === 'channels' && chMode === mode && !document.hidden) fn(); }, 61000);
   function loadSeries() {
     if (serP) return serP;
     const qs = new URLSearchParams({ f: 'series', v: '2' });
     if (store.get('pin', '')) qs.set('pin', store.get('pin', ''));
-    serP = fetch('/api/iptv?' + qs).then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
-      if (d && Array.isArray(d.s) && d.s.length) {
+    const redraw = () => { if (homeOpen && zone !== 'full' && (homeView === 'home' || homeView === 'channels' || homeView === 'favs')) renderHome(); };
+    const last0 = (d) => { const last = (x) => Math.max(x[10] || 0, ...((d.e && d.e[x[0]]) || []).map(y => y[4] || 0)); d.s.sort((a, b) => last(b) - last(a)); return d; };
+    const vana = async () => { if (serData) return; const d = await amzVana('series', 12); if (d && !serData) { serData = last0(d); redraw(); } };
+    setTimeout(vana, 3000);
+    serP = amzLoe('series', qs, 's').then(async d => {
+      if (d) {
         // „Uued osad”: värskeim eetris olnud osa enne (Amazer annab tähestiku järjekorras)
-        const last = (x) => Math.max(x[10] || 0, ...((d.e && d.e[x[0]]) || []).map(y => y[4] || 0));
-        d.s.sort((a, b) => last(b) - last(a));
-        serData = d;
-        if (homeOpen && zone !== 'full' && (homeView === 'home' || homeView === 'channels' || homeView === 'favs')) renderHome();
-      } else setTimeout(() => { serP = null; }, 60000);
+        serData = last0(d); redraw();
+      } else { setTimeout(() => { serP = null; }, 60000); amzUuesti('ser', loadSeries); await vana(); if (!serData && homeView === 'channels' && chMode === 'ser') redraw(); }
       return d;
     });
     return serP;
@@ -4480,7 +4515,7 @@
     if (!gs.some(g => g.key === serG)) serG = '__new';
     $('chTabs').innerHTML = gs.map((g, i) => `<button class="chtab${g.key === serG ? ' on' : ''}" data-i="${i}">${esc(g.name)}${g.n ? `<small>${g.n}</small>` : ''}</button>`).join('');
     $('chGrid').classList.remove('pst');
-    if (!serData) { $('chGrid').innerHTML = '<p class="hempty" style="padding:0">Laen sarju…</p>'; return; }
+    if (!serData) { $('chGrid').innerHTML = `<p class="hempty" style="padding:0;grid-column:1/-1">${amzTeade('sarju')}</p>`; return; }
     const q = $('chQ').value.trim().toLowerCase();
     let list = serData.s.map((x, i) => [x, i]);
     if (q) list = list.filter(([x]) => x[1].toLowerCase().includes(q) || x[2].toLowerCase().includes(q) || x[6].toLowerCase().includes(q));

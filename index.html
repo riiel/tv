@@ -305,17 +305,24 @@
   // --- Ikoonid (Lucide, ISC; samad mis koduvaates) ---
   const ICON = {"sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41\"/>", "moon": "<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>", "cloud": "<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z\"/>", "cloudSun": "<path d=\"M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41M15.947 12.65a4 4 0 0 0-5.925-4.128\"/><path d=\"M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z\"/>", "cloudMoon": "<path d=\"M13 16a3 3 0 1 1 0 6H7a5 5 0 1 1 4.9-6Z\"/><path d=\"M10.1 9A6 6 0 0 1 16 4a4.24 4.24 0 0 0 6 6 6 6 0 0 1-3 5.197\"/>", "cloudRain": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"M16 14v6M8 14v6M12 16v6\"/>", "cloudSunRain": "<path d=\"M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41M15.947 12.65a4 4 0 0 0-5.925-4.128\"/><path d=\"M3 20a5 5 0 1 1 8.9-4H13a3 3 0 0 1 2 5.24M11 20v2M7 19v2\"/>", "cloudSnow": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"M8 15h.01M8 19h.01M12 17h.01M12 21h.01M16 15h.01M16 19h.01\"/>", "cloudSleet": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"M8 14v3M16 14v3M12 16v3M8 21h.01M16 21h.01M12 23h.01\"/>", "cloudLightning": "<path d=\"M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973\"/><path d=\"m13 12-3 5h4l-3 5\"/>", "cloudFog": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"M16 17H7M17 21H9\"/>", "wind": "<path d=\"M12.8 19.6A2 2 0 1 0 14 16H2M17.5 8a2.5 2.5 0 1 1 2 4H2M9.8 4.4A2 2 0 1 1 11 8H2\"/>", "snowflake": "<path d=\"M2 12h20M12 2v20M20 16l-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4M8 20l4-4 4 4\"/>", "sparkles": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/>", "zap": "<path d=\"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z\"/>", "tv": "<rect x=\"2\" y=\"6\" width=\"20\" height=\"13\" rx=\"2\"/><path d=\"M8 2l4 4 4-4M10 10l4 2.5-4 2.5z\"/>"};
   ICON.cloudSunRain = ICON.cloudSunRain.replace('M11 20v2M7 19v2', '"/><path d="M11 20v2M7 19v2');
+  // Saju tugevus: nõrk = 1 piisk, mõõdukas = 2, tugev = 3 (lumel ja lörtsil samamoodi helbed); nimi + 1/2, ilma numbrita on tugev
+  for (const [k, nork, kesk, tugev] of [
+    ['cloudRain', 'M12 15v6', 'M9.5 15v6M14.5 15v6'], ['cloudSunRain', 'M9 19v3', 'M7 19v3M11 19v3', 'M6 19v3M9 20v3M12 19v3'],
+    ['cloudSnow', 'M12 16h.01M12 20h.01', 'M9 16h.01M9 20h.01M15 16h.01M15 20h.01'], ['cloudSleet', 'M10 15v4M14.5 19h.01', 'M9 14v4M15 14v4M9 22h.01M15 22h.01']]) {
+    const vaheta = d => ICON[k].replace(/ d="[^"]*"\/>$/, ` d="${d}"/>`); ICON[k + 1] = vaheta(nork); ICON[k + 2] = vaheta(kesk); if (tugev) ICON[k] = vaheta(tugev);
+  }
   // Värv osade kaupa: s = päike, c = pilv, r = vihm, w = lumi, m = kuu, l = välk
   const PARTS = { sun: 'ss', moon: 'm', cloud: 'c', cloudSun: 'sc', cloudMoon: 'cm', cloudRain: 'cr', cloudSunRain: 'scr', cloudSnow: 'cw', cloudSleet: 'cr', cloudLightning: 'cl', cloudFog: 'c' };
+  for (const k of ['cloudRain', 'cloudSunRain', 'cloudSnow', 'cloudSleet']) PARTS[k + 1] = PARTS[k + 2] = PARTS[k];
   for (const k in PARTS) { let i = 0; ICON[k] = ICON[k].replace(/<(path|circle)/g, m => `${m} class="i-${PARTS[k][i++] || 'x'}"`); }
   const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[n] || ICON.cloud}</svg>`;
   const windArrow = d => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${Math.round(d + 180)}deg)"><path d="M12 21V4M5 11l7-7 7 7"/></svg>`;
   function wxIcon(s) {
-    s = s || 'cloudy'; const night = s.includes('_night'), b = s.replace(/_.*/, '');
+    s = s || 'cloudy'; const night = s.includes('_night'), b = s.replace(/_.*/, ''), n = b.includes('light') ? 1 : b.includes('heavy') ? '' : 2;
     if (b.includes('thunder')) return ico('cloudLightning');
-    if (b.includes('snow')) return ico('cloudSnow');
-    if (b.includes('sleet')) return ico('cloudSleet');
-    if (b.includes('rain')) return ico(b.includes('showers') && !night ? 'cloudSunRain' : 'cloudRain');
+    if (b.includes('snow')) return ico('cloudSnow' + n);
+    if (b.includes('sleet')) return ico('cloudSleet' + n);
+    if (b.includes('rain')) return ico(b.includes('showers') && !night ? 'cloudSunRain' + n : 'cloudRain' + n);
     return ico({ clearsky: night ? 'moon' : 'sun', fair: night ? 'cloudMoon' : 'cloudSun', partlycloudy: night ? 'cloudMoon' : 'cloudSun', fog: 'cloudFog' }[b] || 'cloud');
   }
   function wxText(s) {

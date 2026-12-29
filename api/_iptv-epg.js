@@ -1,3 +1,4 @@
+// GET /api/iptv?f=epg&date=YYYY-MM-DD → sama kuju, terve päeva kava Teliast ja Skyst (telekava varu, kui AmazerTV päevakava puudub)
 // GET /api/iptv?f=epg → { "<tvg-id>": [[algusMs, lõppMs, "Saade"], ...], ... }
 // Telekava järgmiseks ~14 tunniks. Allikad: Telia TV (Eesti kanalid jm) ja Sky UK.
 // Vastus jääb Verceli vahemällu 15 minutiks, nii et allikaid ei koormata.
@@ -10,6 +11,7 @@ const ADULT_IDS = new Set(TEMPLATE.split('\n').filter(l => l.startsWith('#EXTINF
   .map(l => (l.match(/tvg-id="([^"]*)"/) || [])[1]));
 
 const BACK = 3 * 3600e3, AHEAD = 14 * 3600e3;
+const nowWin = (now) => [now - BACK, now + AHEAD];
 
 async function getJson(url, headers = {}, ms = 15000) {
   const ctrl = new AbortController();
@@ -42,14 +44,14 @@ function teliaParse(data, out, byTelia) {
   }
 }
 
-async function telia(now, out) {
+async function telia([from, to], out) {
   const byTelia = {};
   for (const [id, m] of Object.entries(MAP)) {
     if (m.e.startsWith('telia:')) (byTelia[m.e.slice(6)] = byTelia[m.e.slice(6)] || []).push(id);
   }
   const cids = Object.keys(byTelia);
   const q = (ids) => `https://api.teliatv.ee/dtv-api/3.2/et/epg/guide?channelIds=${ids.join(',')}` +
-    `&relations=programmes&startAt=${fmt(now + AHEAD)}&startAtOp=lte&endAt=${fmt(now - BACK)}&endAtOp=gt`;
+    `&relations=programmes&startAt=${fmt(to)}&startAtOp=lte&endAt=${fmt(from)}&endAtOp=gt`;
   // Proovi korraga; mis puudu jäi, küsi kanalite kaupa
   teliaParse(await getJson(q(cids)), out, byTelia);
   const missing = cids.filter(c => !byTelia[c].some(id => out[id]));
@@ -60,13 +62,13 @@ async function telia(now, out) {
   }
 }
 
-async function sky(now, out) {
+async function sky([from, to], out) {
   const bySid = {};
   for (const [id, m] of Object.entries(MAP)) {
     if (m.e.startsWith('sky:')) (bySid[m.e.slice(4)] = bySid[m.e.slice(4)] || []).push(id);
   }
   const sids = Object.keys(bySid);
-  const days = [...new Set([now - BACK, now, now + AHEAD].map(t => new Date(t).toISOString().slice(0, 10).replace(/-/g, '')))];
+  const days = [...new Set([from, (from + to) / 2, to].map(t => new Date(t).toISOString().slice(0, 10).replace(/-/g, '')))];
   const jobs = [];
   for (const d of days) for (let i = 0; i < sids.length; i += 20) {
     jobs.push(getJson(`https://awk.epgsky.com/hawk/linear/schedule/${d}/${sids.slice(i, i + 20).join(',')}`, { 'X-SkyOTT-Territory': 'GB' }));
@@ -139,7 +141,21 @@ async function amazer(out, dbg) {
 export default async function handler(req, res) {
   const now = Date.now();
   const out = {};
-  await Promise.all([telia(now, out).catch(() => {}), sky(now, out).catch(() => {})]);
+  const date = String(req.query.date || '');
+  if (date) {
+    const d0 = /^\d{4}-\d{2}-\d{2}$/.test(date) ? Date.parse(date + 'T00:00:00Z') : NaN;
+    if (!d0 || Math.abs(d0 - now) > 9 * 864e5) return res.status(400).json({ error: 'date' });
+    const win = [d0 - 3 * 3600e3, d0 + 22 * 3600e3];   // Eesti ööpäev, suve- ja talveaeg
+    await Promise.all([telia(win, out).catch(() => {}), sky(win, out).catch(() => {})]);
+    for (const id of Object.keys(out)) {
+      if (ADULT_IDS.has(id) && !adultOk(req)) { delete out[id]; continue; }
+      const seen = new Set();
+      out[id] = out[id].filter(p => p[1] > win[0] && p[0] < win[1] && !seen.has(p[0]) && seen.add(p[0])).sort((a, b) => a[0] - b[0]);
+    }
+    res.setHeader('Cache-Control', Object.keys(out).length ? 'public, s-maxage=3600, stale-while-revalidate=21600' : 'no-store');
+    return res.status(200).json(out);
+  }
+  await Promise.all([telia(nowWin(now), out).catch(() => {}), sky(nowWin(now), out).catch(() => {})]);
   const dbg = [];
   await amazer(out, dbg).catch(() => {});
   if (!adultOk(req)) for (const id of Object.keys(out)) if (ADULT_IDS.has(id)) delete out[id];

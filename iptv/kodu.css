@@ -226,6 +226,8 @@ body{font-weight:500;font-variant-numeric:tabular-nums}
 .gp{background:var(--ink);border-radius:10px}.gp.live{background:#3F5157}.gp.rec{background:#1C272A}
 .gp.sel{background:#fff;color:#10191C;border-color:#fff}.gp.sel span{color:#3D4A4F}.gp b{font-weight:700}
 .gnow{background:#FFD166}
+/* saate nimi jääb nähtavale ka siis, kui saate algus on vasakul serva taga */
+.gp{overflow:clip}.gp b,.gp span{position:sticky;left:calc(1.4*var(--u));display:block;width:fit-content;max-width:100%;box-sizing:border-box}.gp.past{opacity:.6}.gp.past.sel{opacity:1}
 .gtop .gtx b{font-weight:800}
 .gcol,.gch2{background:var(--bg)}
 

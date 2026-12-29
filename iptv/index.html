@@ -2854,6 +2854,15 @@
     }
     return arch[date];
   }
+  const epgD = {}, gData = {};        // päev → Telia/Sky päevakava; päev → { ach, ep, ok } (mis on juba kohal)
+  function loadEpgDay(date) {
+    if (!epgD[date]) {
+      const kohta = date;
+      epgD[date] = fetch('/api/iptv?f=epg&date=' + date + (adultPin ? '&apin=' + encodeURIComponent(adultPin) : '')).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+      epgD[date].then(d => { if (!Object.keys(d).length) setTimeout(() => delete epgD[kohta], 60000); });
+    }
+    return epgD[date];
+  }
   function dayLabel(off) {
     if (off === 0) return 'Täna';
     if (off === -1) return 'Eile';
@@ -2911,10 +2920,26 @@
     $('gPrevDay').style.visibility = gDay > -7 ? 'visible' : 'hidden';
     $('gNextDay').style.visibility = gDay < 7 ? 'visible' : 'hidden';
     $('gTitle').textContent = 'Laen kava…'; $('gTime').textContent = ''; $('gDesc').textContent = '';
-    const want = gDay;
-    const a = await loadArchive(ymd(d0));
-    if (want !== gDay || !guideOpen()) return;
-    const ach = (a && a.ch) || {};
+    // Joonista kohe see, mis olemas; AmazerTV päevakava (salvestused) ja Telia/Sky päevakava lisanduvad, kui kohale jõuavad
+    const date = ymd(d0), D = gData[date] ||= { ach: {}, ep: {}, ok: false }, nr = ++gLaad;
+    gMoved = false; gDraw(D, focusWhere);
+    const uuesti = () => { if (nr === gLaad && guideOpen()) gDraw(D, focusWhere, true); };
+    const pa = loadArchive(date).then(a => { if (a && a.ch && Object.keys(a.ch).length) { D.ach = a.ch; uuesti(); } });
+    const pe = loadEpgDay(date).then(e => { if (e && Object.keys(e).length) { D.ep = e; uuesti(); } });
+    await Promise.all([pa, pe]);
+    if (!D.ok) { D.ok = true; uuesti(); }
+  }
+  let gLaad = 0, gMoved = false, gMoot = '';
+  const gTyhi = (p) => p[2] === 'Kava puudub' || p[2] === 'Laen kava…';
+  // Põhikava + teise allika saated, mis sellega ei kattu
+  const gLiida = (a, b) => !a.length ? b : a.concat((b || []).filter(p => !a.some(x => x[0] < p[1] - 6e4 && x[1] > p[0] + 6e4))).sort((x, y) => x[0] - y[0]);
+  function gDraw(D, focusWhere, jatka) {
+    const now = Date.now(), ach = D.ach, X = $('gX'), Y = $('gBody');
+    gMoot = innerWidth + '/' + U();
+    // jätkamisel: sama kanal, sama saade ja sama koht ekraanil
+    const vr = jatka && gRows[gRow], vana = vr && vr.ps[gCol] ? { c: vr.c, t: gTyhi(vr.ps[gCol]) ? 0 : vr.ps[gCol][0] } : null;
+    const kohad = jatka ? [X.scrollLeft / GPX, Y.scrollTop / (parseFloat($('guide').style.getPropertyValue('--grh')) || 1)] : null;
+    gDims();
     if (!gList.length) {
       gRows = [];
       $('gIn').style.width = '';
@@ -2924,9 +2949,9 @@
     }
     gRows = gList.map(c => {
       const own = (ach[c.id] || []).filter(p => p[1] > gT0 && p[0] < gT1);
-      let ps = own;
-      if (!ps.length) ps = (epg[c.id] || []).filter(p => p[1] > gT0 && p[0] < gT1);
-      if (!ps.length) ps = [[gT0, gT1, 'Kava puudub', '', '', '']];
+      const paev = (l) => (l || []).filter(p => p[1] > gT0 && p[0] < gT1);
+      let ps = gLiida(gLiida(own, paev(D.ep[c.id])), paev(epg[c.id]));
+      if (!ps.length) ps = [[gT0, gT1, D.ok ? 'Kava puudub' : 'Laen kava…', '', '', '']];
       return { c, ps };
     });
     const g = groups.find(x => x.key === curGroup);
@@ -2942,7 +2967,7 @@
       r.ps.forEach((p, pi) => {
         const x0 = Math.max(p[0], gT0), x1 = Math.min(p[1], gT1);
         const cls = p[0] <= now && now < p[1] ? ' live' : p[1] <= now ? (p[5] ? ' rec' : ' past') : hasRem(r.c.id, p[0]) ? ' rem' : '';
-        h += `<div class="gp${cls}" data-r="${ri}" data-p="${pi}" style="left:${gx(x0) + 2}px;width:${Math.max(4, (x1 - x0) / 60000 * GPX - 4)}px"><b>${p[5] && p[1] <= now ? '<i class="rc">⟲</i>' : ''}${esc(p[2])}</b><span>${p[2] === 'Kava puudub' ? '' : hhmm(p[0]) + '–' + hhmm(p[1])}</span></div>`;
+        h += `<div class="gp${cls}" data-r="${ri}" data-p="${pi}" style="left:${gx(x0) + 2}px;width:${Math.max(4, (x1 - x0) / 60000 * GPX - 4)}px"><b>${p[5] && p[1] <= now ? '<i class="rc">⟲</i>' : ''}${esc(p[2])}</b><span>${gTyhi(p) ? '' : hhmm(p[0]) + '–' + hhmm(p[1])}</span></div>`;
       });
       h += '</div>';
     });
@@ -2954,12 +2979,28 @@
     $('guide').style.setProperty('--grh', rh + 'px');
     if (now > gT0 && now < gT1) $('gIn').insertAdjacentHTML('beforeend', `<div class="gnow" style="left:${gx(now)}px;height:${gRows.length * rh}px"></div>`);
     gRulSync();
+    if (vana && gMoved) {
+      gRow = Math.max(0, gRows.findIndex(r => r.c === vana.c));
+      gCol = gNowCol(gRow, vana.t || (gDay === 0 ? now : gT0 + 20 * 3600e3));
+      gFocus(false, true);
+      X.scrollLeft = kohad[0] * GPX; Y.scrollTop = kohad[1] * rh; gRulSync();
+      return;
+    }
     const keepRow = Math.min(gRow, gRows.length - 1);
     gRow = focusWhere === 'now' ? Math.max(0, gRows.findIndex(r => r.c === playing)) : Math.max(0, keepRow);
     const ps = gRows[gRow].ps;
     gCol = focusWhere === 'first' ? 0 : focusWhere === 'last' ? ps.length - 1 : gNowCol(gRow, gDay === 0 ? now : gT0 + 20 * 3600e3);
     gFocus(true);
   }
+  // Telefoni keeramisel või akna suuruse muutumisel on ridade kõrgus ja minuti laius teised: joonista uuesti
+  let gKeer = null;
+  addEventListener('resize', () => { clearTimeout(gKeer); gKeer = setTimeout(() => {
+    if (!guideOpen() || !gRows.length || gMoot === innerWidth + '/' + U()) return;
+    const d = new Date(gT0 + 12 * 3600e3); gDraw(gData[ymd(d)] || { ach: {}, ep: {}, ok: true }, 'now', true);
+  }, 120); });
+  $('gX').addEventListener('touchmove', () => { gMoved = true; }, { passive: true });
+  $('gBody').addEventListener('touchmove', () => { gMoved = true; }, { passive: true });
+  $('gBody').addEventListener('wheel', () => { gMoved = true; }, { passive: true });
   function gNowCol(ri, t) {
     const ps = gRows[ri] ? gRows[ri].ps : [];
     const i = ps.findIndex(p => p[0] <= t && t < p[1]);
@@ -2984,22 +3025,23 @@
     const sv = p[5] && vposGet(p[5]);
     const state = p[0] <= now && now < p[1] ? ' · OTSE' : p[1] <= now ? (p[5] ? (sv ? ` · OK jätka kohast ${tfmt(sv.pos)}` : ' · Salvestus olemas — OK vaata algusest') : ' · Salvestust pole')
       : hasRem(r.c.id, p[0]) ? ' · 🔔 Meeldetuletus pandud (OK eemaldab)' : ' · OK: pane meeldetuletus';
-    $('gTime').textContent = p[2] === 'Kava puudub' ? '' : `${hhmm(p[0])}–${hhmm(p[1])}${state}`;
+    $('gTime').textContent = gTyhi(p) ? '' : `${hhmm(p[0])}–${hhmm(p[1])}${state}`;
     $('gDesc').textContent = p[3] || '';
     if (p[4]) { $('gImg').src = p[4]; $('gImg').style.visibility = ''; } else { $('gImg').removeAttribute('src'); $('gImg').style.visibility = 'hidden'; }
     if (noScroll) return;
     // Keri nii, et valitud saade oleks nähtav (kanalitulba ja ajarea taga mitte)
     const b = $('gBody'), X = $('gX');
     const x0 = el.offsetLeft, x1 = x0 + el.offsetWidth, y0 = el.parentNode.offsetTop, y1 = y0 + el.parentNode.offsetHeight;
-    if (center) { b.scrollTop = Math.max(0, y0 - b.clientHeight / 2); X.scrollLeft = Math.max(0, x0 - 160); }
-    if (x0 < X.scrollLeft) X.scrollLeft = Math.max(0, x0 - 20);
+    if (center) { b.scrollTop = Math.max(0, y0 - b.clientHeight / 2); X.scrollLeft = Math.max(0, gDay === 0 && p[0] <= now && now < p[1] ? gx(now) - X.clientWidth * .3 : x0 - 160); gRulSync(); return; }
+    if (x0 < X.scrollLeft && x1 > X.scrollLeft + Math.min(200, X.clientWidth * .3)) {}   // algus on vasakul peidus, aga saade ise on hästi näha
+    else if (x0 < X.scrollLeft) X.scrollLeft = Math.max(0, x0 - 20);
     else if (x1 > X.scrollLeft + X.clientWidth) X.scrollLeft = Math.min(x0 - 20, x1 - X.clientWidth + 20);
     if (y0 < b.scrollTop) b.scrollTop = y0;
     else if (y1 > b.scrollTop + b.clientHeight) b.scrollTop = y1 - b.clientHeight;
     gRulSync();
   }
   function gMove(dr, dc) {
-    if (!gRows.length) return;
+    gMoved = true;
     if (!gRows.length) return;
     if (dr) {
       const p = gRows[gRow].ps[gCol];
@@ -3023,6 +3065,7 @@
       $('guide').classList.remove('show');
       return playVod(r.c, p);
     }
+    if (p && gTyhi(p) && gDay) return;
     if (p && p[0] > now) {
       toggleRem(r.c, p);
       const el = gEl(); if (el) el.classList.toggle('rem', hasRem(r.c.id, p[0]));
@@ -3773,22 +3816,35 @@
   // Kanalilogo ei avane → proovi AmazerTV logo (assets/img/channels/channel_<id>.png), siis lühend
   // Logo taust heleduse järgi: tume või värviline logo → hele taust, valge/hall logo → tume taust, oma taustaga pilt → taustata.
   // Loetakse väikeselt lõuendilt (vajab CORS-i); kui sait ei luba, jääb keskmine toon, kus paistavad mõlemad. Tulemus on seadmes meeles.
-  const toonid = store.get('logoToon', {}), toonP = {};
+  // Lisaks lõigatakse ära pildi tühi veeris (suurendus k, nihe x/y %), et logod oleksid ühesuurused.
+  const toonid = store.get('logoToon2', {}), toonP = {};
+  try { localStorage.removeItem('iptv.logoToon'); } catch {}
   let toonS = null;
   function logoToon(src) {
     if (toonid[src]) return Promise.resolve(toonid[src]);
     return toonP[src] ||= new Promise(ok => {
-      const im = new Image(); im.crossOrigin = 'anonymous'; im.onerror = () => ok('kesk');
+      const im = new Image(); im.crossOrigin = 'anonymous'; im.onerror = () => ok(['kesk']);
       im.onload = () => {
-        let t = 'kesk';
+        let t = ['kesk'];
         try {
-          const W = 40, H = Math.max(6, Math.min(40, Math.round(40 * (im.naturalHeight || 24) / (im.naturalWidth || 40)))), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+          const W = 60, H = Math.max(6, Math.min(60, Math.round(60 * (im.naturalHeight || 24) / (im.naturalWidth || 60)))), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
           const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data;
-          let n = 0, sum = 0, hele = 0, tume = 0;
-          for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 120) { const l = (d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114) / 255; n++; sum += l; if (l > .72) hele++; if (l < .25) tume++; }
-          t = !n ? 'kesk' : n > W * H * .96 ? 'oma' : sum / n > .58 && tume < hele || hele > n * .35 && tume < hele * .8 ? 'tume' : 'hele';
+          // kummal taustal on rohkem piksleid piisava kontrastiga: heledal (#E6ECED) või tumedal (#10191C)
+          const lin = (v) => { v /= 255; return v <= .04 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+          let n = 0, hele = 0, tume = 0, x0 = W, x1 = -1, y0 = H, y1 = -1;
+          for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 120) {
+            const l = lin(d[i]) * .2126 + lin(d[i + 1]) * .7152 + lin(d[i + 2]) * .0722, x = i / 4 % W, y = i / 4 / W | 0;
+            n++; if (.87 / (l + .05) >= 2.6) hele++; if ((l + .05) / .059 >= 2.6) tume++;
+            if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+          }
+          if (n > W * H * .96) t = ['oma'];
+          else if (n) {
+            const bw = (x1 - x0 + 1) / W, bh = (y1 - y0 + 1) / H, k = Math.min(1 / bw, 1 / bh, 2.2);
+            t = [hele >= tume * .98 ? 'hele' : 'tume'];
+            if (k > 1.06) t.push(+k.toFixed(2), +(50 - (x0 + x1 + 1) / 2 / W * 100).toFixed(1), +(50 - (y0 + y1 + 1) / 2 / H * 100).toFixed(1));
+          }
         } catch {}
-        if (t !== 'kesk') { toonid[src] = t; clearTimeout(toonS); toonS = setTimeout(() => { const k = Object.keys(toonid); if (k.length > 600) k.slice(0, 200).forEach(x => delete toonid[x]); store.set('logoToon', toonid); }, 1500); }
+        if (t[0] !== 'kesk') { toonid[src] = t; clearTimeout(toonS); toonS = setTimeout(() => { const k = Object.keys(toonid); if (k.length > 600) k.slice(0, 200).forEach(x => delete toonid[x]); store.set('logoToon2', toonid); }, 1500); }
         ok(t);
       };
       im.src = src;
@@ -3798,7 +3854,7 @@
     const el = e.target; if (!el || el.tagName !== 'IMG') return;
     const kast = el.closest('.logo,.lg,.lgo,.clogo') || (el.parentNode && el.parentNode.id === 'heroLogo' ? el : null); if (!kast) return;
     const src = el.currentSrc || el.src;
-    logoToon(src).then(t => { if ((el.currentSrc || el.src) === src) kast.dataset.toon = t; });
+    logoToon(src).then(t => { if ((el.currentSrc || el.src) !== src) return; kast.dataset.toon = t[0]; el.style.transform = t[1] && kast !== el && !kast.matches('.lgo') ? `scale(${t[1]}) translate(${t[2]}%,${t[3]}%)` : ''; });
   }, true);
   window.logoAlt = (el) => {
     const id = el.dataset.id;

@@ -787,7 +787,7 @@
   const elRead = (l, mx, k) => { const r = l.length > 12 ? Math.ceil(l.length / Math.ceil(l.length / 12)) : 12; let h = ''; for (let i = 0; i < l.length; i += r) h += `<div class="rida"${r > 12 ? ` style="grid-template-columns:repeat(${r},minmax(0,1fr))"` : ''}>${l.slice(i, i + r).map(x => elPulk(x, mx, k)).join('')}</div>`; return h; };
   function drawBars() {
     const el = $('e-bars'), tel = matchMedia('(max-width: 760px)').matches; if (!EL.up.length) return; el.classList.toggle('koik', tel);
-    if (tel) { const mx = Math.max(3, ...EL.up.map(x => x.p)), a = EL.up.filter(x => x.t < dayStart(1)), b = EL.up.filter(x => x.t >= dayStart(1));
+    if (tel) { const mx = Math.max(3, ...EL.up.map(x => x.p)), a = EL.up.filter(x => x.t < dayStart(1)), b = elPaev(1);
       el.innerHTML = '<b>Täna</b>' + elRead(a, mx, 9) + `<b>Homme, ${npNimi(1)}</b>` + (b.length ? elRead(b, mx, 9) : '<p>Hinnad selguvad umbes kell 14.</p>'); return; }
     const show = EL.up.slice(0, ELN), mx = Math.max(3, ...show.map(x => x.p)), h = show.findIndex(x => x.t >= dayStart(1));
     el.innerHTML = show.map(x => elPulk(x, mx, 11.4)).join(''); if (h >= 0) { const d = el.children[h]; if (h) d.classList.add('hm'); const m = document.createElement('em'); m.textContent = 'homme'; m.style.left = `${h / show.length * 100}%`; el.append(m); }
@@ -795,7 +795,8 @@
   // ---- Kiht „Elekter”: täna ja homme kõik tunnid, vasakul kokkuvõte; varasemate päevade keskmised /api/elering?paevad=30 (km-ta, €/MWh) ----
   const s1 = (v, d = 1) => num(v, d).replace('-', '−'), KM = 1.24;
   async function loadAjalugu() { try { const d = await getJson('/api/elering?paevad=30', 20000); if (d.paevad?.length) { EL.aj = d.paevad.map(x => ({ d: x.d, p: x.avg / 10 * KM })); if (layer === 'elekter') draw(); } } catch (e) {} }
-  const elKesk = l => l.reduce((a, x) => a + x.p, 0) / l.length, elPaev = n => prices.filter(x => x.t >= dayStart(n) && x.t < dayStart(n + 1));
+  const elKesk = l => l.reduce((a, x) => a + x.p, 0) / l.length, elPaev = n => { const l = prices.filter(x => x.t >= dayStart(n) && x.t < dayStart(n + 1)); return n && l.length < 20 ? [] : l; };
+  // Börsi päev algab Eesti aja järgi kell 01, seega on homne tund 00 teada juba eelmisel päeval; homne päev loeb alles siis, kui kõik tunnid on olemas
   function elInfo() {
     if (!EL.cur) return { h: 'Elekter', p: 'Hinnad ei ole veel kohal', rows: [] };
     const up = EL.up, c = EL.cur, nx = up[1], hm = t => t >= dayStart(1) ? 'homme ' : '', top = up.reduce((a, x) => x.p > a.p ? x : a), T = elPaev(0), M = elPaev(1), a = EL.aj, k = n => a && a.length >= n ? `${s1(elKesk(a.slice(-n)))} s` : '–'; let o = null;
@@ -806,12 +807,12 @@
       ['Homme keskmiselt', !M.length ? 'selgub kell 14' : vahe === null || Math.abs(vahe) < 3 ? 'sama mis täna' : `${Math.abs(vahe)}% ${vahe > 0 ? 'kallim' : 'odavam'}`], ['Viimased 7 päeva', k(7)], ['Viimased 30 päeva', k(30)]] };
   }
   function drawElk() {
-    const el = $('elk'); if (layer !== 'elekter' || sportOpen) return; const tel = matchMedia('(max-width: 760px)').matches, mx = Math.max(3, ...prices.map(x => x.p)), sum = [0, 1].reduce((a, n) => a + Math.max(0, ...elPaev(n).map(x => x.p)), 0), kx = Math.min(22, 28 * mx / Math.max(sum, 1));   // mõlemal päeval sama mõõtkava, kõrgus jagatud kahe päeva vahel
+    const el = $('elk'); if (layer !== 'elekter' || sportOpen) return; const tel = matchMedia('(max-width: 760px)').matches, tipp = [0, 1].map(n => Math.max(0, ...elPaev(n).map(x => x.p))), mx = Math.max(3, ...tipp), kx = tipp[1] ? Math.min(22, 28 * mx / Math.max(tipp[0] + tipp[1], 1)) : 38;   // mõlemal päeval sama mõõtkava, kõrgus jagatud kahe päeva vahel; kui homset veel ei ole, saab tänane kogu ruumi
     el.innerHTML = [0, 1].map(n => { const l = elPaev(n), p = l.map(x => x.p), d = new Date(dayStart(n));
-      return `<div class="pv"><h3>${n ? 'Homme' : 'Täna'}, ${npNimi(n)} ${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}${l.length ? `<small>keskmine ${s1(elKesk(l))}, odavaim ${s1(Math.min(...p))}, kalleim ${s1(Math.max(...p))}</small>` : ''}</h3>${!l.length ? '<p>Hinnad selguvad umbes kell 14.</p>' : `<div class="bars${tel ? ' koik' : ''}">${tel ? elRead(l, mx, 9) : l.map(x => elPulk(x, mx, kx)).join('')}</div>`}</div>`; }).join('') + (tel ? '<p>Senti kilovatt-tunni eest koos käibemaksuga, võrgutasu ei ole sees.</p>' : '');
+      return `<div class="pv"><h3>${n ? 'Homme' : 'Täna'}, ${npNimi(n)} ${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}${l.length ? `<small>keskmine ${s1(elKesk(l))}, odavaim ${s1(Math.min(...p))}, kalleim ${s1(Math.max(...p))}</small>` : '<small>hinnad selguvad umbes kell 14</small>'}</h3>${!l.length ? '' : `<div class="bars${tel ? ' koik' : ''}">${tel ? elRead(l, mx, 9) : l.map(x => elPulk(x, mx, kx)).join('')}</div>`}</div>`; }).join('') + (tel ? '<p>Senti kilovatt-tunni eest koos käibemaksuga, võrgutasu ei ole sees.</p>' : '');
   }
   matchMedia('(max-width: 760px)').addEventListener('change', () => drawBars());
-  function elTomorrow() { const l = prices.filter(x => x.t >= dayStart(1)); return l.length > 12 ? `keskm ${num(l.reduce((s, x) => s + x.p, 0) / l.length, 1)} s` : 'selgub kell 14'; }
+  function elTomorrow() { const l = elPaev(1); return l.length ? `keskm ${s1(elKesk(l))} s` : 'selgub kell 14'; }
 
   // --- Raadio ---
   const ST = [

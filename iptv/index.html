@@ -3,17 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d1117">
+<meta name="theme-color" content="#263236">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700;800;900&display=swap">
 <link rel="icon" href="/koduvaade-favicon.svg">
 <title>IPTV · Koduvaade</title>
 <style>
-  /* Grafiit Pro toonid — kohanda vajadusel koduvaate värvidega samaks */
-  /* Grafiit Pro (samad toonid mis koduvaates) */
+  /* Koduvaate toonid; paigutus ja mõõdud on failis kodu.css */
   :root{
-    --bg:#0d1117; --panel:#161b22; --panel2:#1c2129; --line:rgba(240,246,252,.10);
-    --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --accent2:rgba(31,111,235,.18); --gold:#d29922;
+    --bg:#263236; --panel:#1C272A; --panel2:#10191C; --line:#3A494E;
+    --text:#fff; --muted:#BDC9CD; --accent:#FFD166; --accent2:rgba(255,255,255,.12); --gold:#FFD166;
     --row:68px; --radius:14px;
-    --font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font: 'Red Hat Display', Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
   *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:rgba(240,246,252,.18) transparent}
   ::-webkit-scrollbar{width:8px;height:8px}
@@ -68,7 +70,7 @@
   .epg .lbl{color:var(--muted);font-size:13px}
   .osd .t em{display:block;font-style:normal;color:var(--text);font-size:17px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .osd .t em i{font-style:normal;color:var(--accent);margin-right:8px}
-  .osd .t .ds{display:none;color:#c9d1d9;font-size:14px;line-height:1.4;margin-top:4px;max-width:900px;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .osd .t .ds{display:none;color:#E3E9EB;font-size:14px;line-height:1.4;margin-top:4px;max-width:900px;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   #stage.full .osd .t .ds{display:-webkit-box}
   .osd .t .seek{display:none;align-items:center;gap:12px;margin-top:10px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
   .osd.vod .t .seek{display:flex}
@@ -90,7 +92,7 @@
   #stage .sktip.ld video,.sktip.ld.ci .pvw img{opacity:.55}
   .osd .t .sktip .tt{color:#fff;font-weight:700;font-size:15px;background:rgba(0,0,0,.8);padding:3px 9px;border-radius:6px;white-space:nowrap}
   .osd .t .sktip .tt .dl{color:var(--accent);font-size:13px;margin-left:6px}
-  .osd .t .sktip .st{display:none;font-size:12px;color:#c9d1d9;background:rgba(0,0,0,.75);padding:2px 8px;border-radius:5px;white-space:nowrap}
+  .osd .t .sktip .st{display:none;font-size:12px;color:#E3E9EB;background:rgba(0,0,0,.75);padding:2px 8px;border-radius:5px;white-space:nowrap}
   .sktip.slow .st,.sktip.err .st{display:block}
   .sktip.err .st{color:#ff9b9b}
   .osd .t small{display:block;color:var(--muted);font-size:14px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -104,7 +106,7 @@
   #stage{position:relative;background:#000;aspect-ratio:16/9;width:100%}
   #stage video{width:100%;height:100%;display:block;background:#000}
   #stage.full{position:fixed;inset:0;aspect-ratio:auto;z-index:50}
-  .osd{position:absolute;left:24px;right:24px;bottom:24px;padding:18px 24px;border-radius:16px;background:rgba(13,17,23,.84);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(240,246,252,.1);box-shadow:0 12px 40px rgba(0,0,0,.45);display:flex;align-items:center;gap:18px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:4}
+  .osd{position:absolute;left:24px;right:24px;bottom:24px;padding:18px 24px;border-radius:16px;background:rgba(16,25,28,.84);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(240,246,252,.1);box-shadow:0 12px 40px rgba(0,0,0,.45);display:flex;align-items:center;gap:18px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:4}
   #stage:not(.full) .osd{left:10px;right:10px;bottom:10px;padding:10px 14px}
   .osd.show{opacity:1;pointer-events:auto}
   .osd .logo{width:84px;height:58px;border-radius:9px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
@@ -118,9 +120,9 @@
   .osd{flex-wrap:wrap}
   .osd .ctrls{display:none;width:100%;align-items:center;gap:10px;margin-top:16px}
   #stage.full .osd .ctrls{display:flex}
-  .osd .cb{display:inline-flex;align-items:center;gap:8px;height:48px;min-width:48px;justify-content:center;padding:0 14px;border-radius:12px;border:2px solid rgba(240,246,252,.18);background:rgba(13,17,23,.6);color:var(--text);cursor:pointer;font-size:15px}
+  .osd .cb{display:inline-flex;align-items:center;gap:8px;height:48px;min-width:48px;justify-content:center;padding:0 14px;border-radius:12px;border:2px solid rgba(240,246,252,.18);background:rgba(16,25,28,.6);color:var(--text);cursor:pointer;font-size:15px}
   .osd .cb:hover{border-color:rgba(240,246,252,.4)}
-  .osd .cb.sel{border-color:var(--accent);background:rgba(31,111,235,.25)}
+  .osd .cb.sel{border-color:var(--accent);background:rgba(255,255,255,.25)}
   .osd .cb.fav{color:var(--gold)}
   .osd .cb svg{width:22px;height:22px}
   .osd .vol{width:120px;accent-color:var(--accent)}
@@ -129,8 +131,8 @@
   /* ================= AVALEHT (Go3 / Stremio stiilis) ================= */
   .home{position:fixed;inset:0;z-index:40;background:var(--bg);display:none;overflow:hidden}
   .home.show{display:block}
-  .side{position:absolute;left:0;top:0;bottom:0;width:92px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 0;background:linear-gradient(90deg,rgba(13,17,23,.96),rgba(13,17,23,.82));border-right:1px solid rgba(240,246,252,.06);z-index:5}
-  .side .brandm{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#1f6feb,#58a6ff);display:flex;align-items:center;justify-content:center;margin-bottom:18px}
+  .side{position:absolute;left:0;top:0;bottom:0;width:92px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 0;background:linear-gradient(90deg,rgba(16,25,28,.96),rgba(16,25,28,.82));border-right:1px solid rgba(240,246,252,.06);z-index:5}
+  .side .brandm{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#36454A,var(--accent));display:flex;align-items:center;justify-content:center;margin-bottom:18px}
   .side .brandm svg{width:22px;height:22px;stroke:#fff}
   .sb.sbnow{color:#56d364}
   .sb{width:72px;padding:10px 0 8px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--muted);font-size:11px;cursor:pointer;border:2px solid transparent;background:none}
@@ -138,7 +140,7 @@
   .sb:hover{color:var(--text);background:rgba(240,246,252,.05)}
   .sb.on{color:var(--text)}
   .sb.on svg{stroke:var(--accent)}
-  .sb.foc{border-color:var(--accent);background:rgba(31,111,235,.18);color:var(--text)}
+  .sb.foc{border-color:var(--accent);background:rgba(255,255,255,.18);color:var(--text)}
   .side .sp{flex:1}
   .hscroll{position:absolute;left:92px;right:0;top:0;bottom:0;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth}
   .htop{position:absolute;top:22px;right:34px;z-index:4;display:flex;align-items:center;gap:22px;font-size:15px;color:var(--muted)}
@@ -147,8 +149,8 @@
   .htop .clk{color:var(--text);font-weight:700;font-variant-numeric:tabular-nums;font-size:17px}
   .hero{position:relative;height:min(62vh,620px);min-height:380px;overflow:hidden}
   .hero .bg{position:absolute;right:0;top:0;bottom:0;width:72%;background-size:cover;background-position:center;transition:opacity .6s}
-  .hero .bg.logo{background-size:38%;background-repeat:no-repeat;background-color:#111722}
-  .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--bg) 28%,rgba(13,17,23,.82) 45%,rgba(13,17,23,.15) 75%,rgba(13,17,23,0)),linear-gradient(0deg,var(--bg) 0%,rgba(13,17,23,0) 35%);pointer-events:none}
+  .hero .bg.logo{background-size:38%;background-repeat:no-repeat;background-color:#1C272A}
+  .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--bg) 28%,rgba(16,25,28,.82) 45%,rgba(16,25,28,.15) 75%,rgba(16,25,28,0)),linear-gradient(0deg,var(--bg) 0%,rgba(16,25,28,0) 35%);pointer-events:none}
   .hero .hc{position:absolute;left:56px;bottom:56px;width:min(640px,52%);z-index:2}
   .hero .hlogo{height:46px;display:flex;align-items:center;gap:12px;margin-bottom:16px}
   .hero .hlogo img{max-height:46px;max-width:140px;object-fit:contain}
@@ -160,30 +162,30 @@
   .hero .hm > span:not(.hbar){white-space:nowrap}
   .hero .hbar{width:160px;height:4px;border-radius:2px;background:rgba(240,246,252,.15);overflow:hidden}
   .hero .hbar i{display:block;height:100%;background:var(--accent)}
-  .hero p{margin:0 0 22px;color:#c9d1d9;font-size:16px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .hero p{margin:0 0 22px;color:#E3E9EB;font-size:16px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .hbtns{display:flex;gap:12px}
   .hbtn{display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 26px;border-radius:12px;font-size:17px;font-weight:700;border:2px solid transparent;cursor:pointer;background:rgba(240,246,252,.12);color:var(--text)}
   .hbtn svg{width:20px;height:20px}
-  .hbtn.pri{background:#f0f6fc;color:#0d1117}
-  .hbtn.pri svg{stroke:#0d1117;fill:#0d1117}
+  .hbtn.pri{background:#fff;color:#10191C}
+  .hbtn.pri svg{stroke:#10191C;fill:#10191C}
   .hbtn.foc{outline:3px solid var(--accent);outline-offset:3px}
   .hdots{position:absolute;right:48px;bottom:60px;display:flex;gap:8px;z-index:2}
   .hdots i{cursor:pointer}
-  .harr{display:none;position:absolute;top:50%;margin-top:-23px;z-index:3;width:46px;height:46px;border-radius:50%;border:1px solid rgba(240,246,252,.25);background:rgba(13,17,23,.6);color:#fff;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity .2s}
+  .harr{display:none;position:absolute;top:50%;margin-top:-23px;z-index:3;width:46px;height:46px;border-radius:50%;border:1px solid rgba(240,246,252,.25);background:rgba(16,25,28,.6);color:#fff;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity .2s}
   .harr svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
   .harr.l{left:4px} .harr.r{right:14px}
-  .harr:hover{background:rgba(13,17,23,.9);border-color:#58a6ff}
+  .harr:hover{background:rgba(16,25,28,.9);border-color:var(--accent)}
   .hero.multi .harr{display:flex}
   .hero.multi:hover .harr{opacity:1}
   @media (hover:none){ .hero.multi .harr{opacity:.75} }
   /* Jätka vaatamist: eemaldamise rist */
-  .rmx{position:absolute;top:8px;right:8px;z-index:4;width:32px;height:32px;border-radius:50%;border:0;background:rgba(13,17,23,.88);color:#fff;font-size:20px;line-height:32px;text-align:center;padding:0;cursor:pointer;opacity:0;transition:opacity .15s}
+  .rmx{position:absolute;top:8px;right:8px;z-index:4;width:32px;height:32px;border-radius:50%;border:0;background:rgba(16,25,28,.88);color:#fff;font-size:20px;line-height:32px;text-align:center;padding:0;cursor:pointer;opacity:0;transition:opacity .15s}
   .card.cont:hover .rmx,.card.cont.foc .rmx{opacity:1}
   .rmx:hover{background:#da3633}
   .card.cont:hover .th .when,.card.cont.foc .th .when{opacity:0}
   @media (hover:none){ .rmx{opacity:.85} .card.cont .th .when{display:none} }
   .hdots i{width:8px;height:8px;border-radius:4px;background:rgba(240,246,252,.3);transition:width .3s}
-  .hdots i.on{width:26px;background:#f0f6fc}
+  .hdots i.on{width:26px;background:#fff}
   .rails{padding:8px 0 60px}
   .rail{margin:0 0 26px}
   .rail h2{margin:0 0 12px 56px;font-size:21px;font-weight:700;letter-spacing:-.01em}
@@ -191,20 +193,20 @@
   .rtrack{display:flex;gap:16px;overflow-x:auto;padding:6px 56px 10px;scroll-behavior:smooth;scrollbar-width:none}
   .rtrack::-webkit-scrollbar{display:none}
   .card{flex:none;width:300px;cursor:pointer;border-radius:12px;outline:none}
-  .card .th{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#1c2433,#121822);border:3px solid transparent;transition:transform .15s}
+  .card .th{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#36454A,#10191C);border:3px solid transparent;transition:transform .15s}
   .card .th img.pic{width:100%;height:100%;object-fit:cover;display:block}
-  .card .th .clogo{position:absolute;left:10px;bottom:12px;height:34px;max-width:96px;padding:5px 8px;border-radius:8px;background:rgba(13,17,23,.78);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--text)}
+  .card .th .clogo{position:absolute;left:10px;bottom:12px;height:34px;max-width:96px;padding:5px 8px;border-radius:8px;background:rgba(16,25,28,.78);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--text)}
   .card .th .clogo img{max-height:24px;max-width:80px;object-fit:contain}
   .card .th.nopic{display:flex;align-items:center;justify-content:center}
   .card .th.nopic .big{max-width:52%;max-height:46%;object-fit:contain}
   .card .th.nopic .bigt{font-size:34px;font-weight:800;color:#30363d}
   .card .th .pb{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(240,246,252,.18)}
   .card .th .pb i{display:block;height:100%;background:var(--accent)}
-  .card .th .when{position:absolute;right:10px;top:10px;font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;background:rgba(13,17,23,.82)}
+  .card .th .when{position:absolute;right:10px;top:10px;font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;background:rgba(16,25,28,.82)}
   .card .ct{margin-top:9px;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .card .cs{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
   .card:hover .th{border-color:rgba(240,246,252,.25)}
-  .card.foc .th{border-color:#f0f6fc;transform:scale(1.04)}
+  .card.foc .th{border-color:#fff;transform:scale(1.04)}
   .card.foc .ct{color:#fff}
   .card.chan{width:200px}
   .card.chan .th{aspect-ratio:16/10}
@@ -217,7 +219,7 @@
     .htop{display:none}
     .hero{height:58vh;min-height:320px}
     .hero .bg{width:100%}
-    .hero::after{background:linear-gradient(0deg,var(--bg) 8%,rgba(13,17,23,.6) 45%,rgba(13,17,23,.1))}
+    .hero::after{background:linear-gradient(0deg,var(--bg) 8%,rgba(16,25,28,.6) 45%,rgba(16,25,28,.1))}
     .hero .hc{left:18px;right:18px;bottom:24px;width:auto}
     .hero h1{font-size:26px}
     .hero p{-webkit-line-clamp:2;font-size:14px}
@@ -241,10 +243,10 @@
   .chtabs::-webkit-scrollbar{display:none}
   /* Hiirega arvutis: kõik grupid näha mitmel real (rida ei pea kerima) */
   @media (hover:hover) and (min-width:821px){ .chtabs{flex-wrap:wrap;overflow:visible;row-gap:10px} }
-  .chtab{flex:none;display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;background:rgba(240,246,252,.07);color:#c9d1d9;font-size:15px;font-weight:600;cursor:pointer;border:2px solid transparent}
+  .chtab{flex:none;display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;background:rgba(240,246,252,.07);color:#E3E9EB;font-size:15px;font-weight:600;cursor:pointer;border:2px solid transparent}
   .chtab small{color:var(--muted);font-weight:500}
   .chtab:hover{background:rgba(240,246,252,.12)}
-  .chtab.on{background:#f0f6fc;color:#0d1117}
+  .chtab.on{background:#fff;color:#10191C}
   .chtab.on small{color:#57606a}
   .chtab.foc{border-color:var(--accent)}
   .chtab svg{width:15px;height:15px}
@@ -267,13 +269,13 @@
   .home.jup .jhead{display:block}
   .home.jup .hero{display:none}
   .home.jup .rails{padding-top:8px}
-  .hero .hlogo .jb{font-weight:800;font-size:15px;padding:4px 10px;border-radius:6px;background:#ffb800;color:#0d1117;letter-spacing:.02em}
+  .hero .hlogo .jb{font-weight:800;font-size:15px;padding:4px 10px;border-radius:6px;background:#ffb800;color:#10191C;letter-spacing:.02em}
   .card .th .pb.yp i{background:#ff0033}
   .card .cs.ypc{color:#ff6b81}
-  .card .th .ydur.yup{background:#1f6feb}
+  .card .th .ydur.yup{background:#36454A}
   .card .th .ydur.ylive{background:#e5484d}
   .card .th .ydur{position:absolute;right:8px;bottom:8px;font-size:13px;font-weight:700;padding:2px 7px;border-radius:5px;background:rgba(0,0,0,.82);color:#fff;font-variant-numeric:tabular-nums;letter-spacing:.02em}
-  .card .th .jb{position:absolute;left:10px;top:10px;font-size:11px;font-weight:800;padding:2px 7px;border-radius:5px;background:#ffb800;color:#0d1117}
+  .card .th .jb{position:absolute;left:10px;top:10px;font-size:11px;font-weight:800;padding:2px 7px;border-radius:5px;background:#ffb800;color:#10191C}
   @media (max-width:820px){ .jhead{padding:22px 18px 4px} .jhead h1{font-size:26px} }
   .card .th .imdb{position:absolute;right:10px;top:10px;font-size:12px;font-weight:800;padding:3px 7px;border-radius:6px;background:#f5c518;color:#000}
   .card .th .exp{position:absolute;left:10px;bottom:10px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;background:rgba(218,54,51,.9);color:#fff}
@@ -292,7 +294,7 @@
   .modal .addrow input{flex:1}
   .modal small.note{display:block;color:var(--muted);font-size:12.5px;line-height:1.45;margin-top:4px}
   /* Kanalid: otse-TV vaade (kanalid | kava | pilt) */
-  .lv{display:none;grid-template-columns:minmax(170px,240px) minmax(220px,1fr) minmax(300px,45%);border:1px solid var(--line);border-radius:14px;overflow:hidden;background:rgba(13,17,23,.45)}
+  .lv{display:none;grid-template-columns:minmax(170px,240px) minmax(220px,1fr) minmax(300px,45%);border:1px solid var(--line);border-radius:14px;overflow:hidden;background:rgba(16,25,28,.45)}
   #home.channels.lvon .lv{display:grid}
   #home.channels.lvon #chGrid{display:none}
   #home.channels.lvon .hscroll{overflow:hidden}
@@ -311,14 +313,14 @@
   #home.channels.lvon .chtab{padding:7px 14px;font-size:14px}
   .chtw{position:relative;min-width:0}
   .tarr{display:none}
-  #home.channels.lvon .chtw.ovf .tarr{display:flex;position:absolute;top:50%;margin-top:-17px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(240,246,252,.2);background:rgba(13,17,23,.92);color:var(--text);align-items:center;justify-content:center;cursor:pointer;z-index:2;box-shadow:0 0 14px 8px var(--bg)}
+  #home.channels.lvon .chtw.ovf .tarr{display:flex;position:absolute;top:50%;margin-top:-17px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(240,246,252,.2);background:rgba(16,25,28,.92);color:var(--text);align-items:center;justify-content:center;cursor:pointer;z-index:2;box-shadow:0 0 14px 8px var(--bg)}
   #home.channels.lvon .chtw .tarr.l{left:0} #home.channels.lvon .chtw .tarr.r{right:0}
   #home.channels.lvon .chtw.atl .tarr.l,#home.channels.lvon .chtw.atr .tarr.r{display:none}
   .tarr svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4}
   @media (max-width:1150px){ #home.channels.lvon #chTitle{display:none} #home.channels.lvon .chv{grid-template-columns:0 minmax(0,1fr) minmax(150px,200px) auto;column-gap:10px} }
   .lvtog{margin-left:auto;flex:none;height:44px;padding:0 14px;border-radius:10px;border:1px solid rgba(240,246,252,.18);background:rgba(240,246,252,.04);color:var(--text);font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
   .lvtog svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
-  .lvtog.foc,.lvtog:hover{border-color:#58a6ff}
+  .lvtog.foc,.lvtog:hover{border-color:var(--accent)}
   .lvch,.lvpg{overflow-y:auto;overflow-x:hidden;border-right:1px solid var(--line);scrollbar-width:thin;scroll-behavior:smooth}
   .lvc{display:flex;align-items:center;gap:10px;height:62px;padding:0 12px 0 9px;border-left:3px solid transparent;cursor:pointer;border-bottom:1px solid rgba(240,246,252,.04)}
   .lvc .nu{width:24px;flex:none;color:var(--muted);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
@@ -329,15 +331,15 @@
   .lvc .nm small{display:block;color:var(--muted);font-size:12px}
   .lvc .fv{color:var(--gold);flex:none}
   .lvc:hover{background:rgba(240,246,252,.04)}
-  .lvc.sel{background:rgba(88,166,255,.12);border-left-color:var(--accent)}
+  .lvc.sel{background:rgba(255,209,102,.12);border-left-color:var(--accent)}
   .lvc.on .nm{color:var(--accent);font-weight:700}
-  .lvc.foc{background:rgba(240,246,252,.12);box-shadow:inset 0 0 0 2px #f0f6fc}
+  .lvc.foc{background:rgba(240,246,252,.12);box-shadow:inset 0 0 0 2px #fff}
   .lvc.bad .nm{opacity:.55}
   .lvp{display:grid;grid-template-columns:52px 1fr 30px;gap:10px;align-items:start;padding:11px 14px;cursor:pointer;border-bottom:1px solid rgba(240,246,252,.05)}
   .lvp .tm{color:var(--muted);font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;padding-top:1px}
   .lvp .tt{font-size:15px;line-height:1.3;min-width:0}
   .lvp .tt .pb{display:block;height:4px;border-radius:2px;background:rgba(240,246,252,.12);margin-top:8px;overflow:hidden}
-  .lvp .tt .pb i{display:block;height:100%;background:#f0b429}
+  .lvp .tt .pb i{display:block;height:100%;background:#FFD166}
   .lvp .ic{color:var(--muted);text-align:center;font-size:15px}
   .lvp .ic.ok{color:#3fb950}
   .lvp .ic.rem{color:var(--gold)}
@@ -345,26 +347,26 @@
   .lvp.now{background:rgba(240,180,41,.06)}
   .lvp.now .tm,.lvp.now .tt{color:#fff;font-weight:700}
   .lvp:hover{background:rgba(240,246,252,.05)}
-  .lvp.foc{background:rgba(240,246,252,.12);box-shadow:inset 0 0 0 2px #f0f6fc}
-  .lvdays{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:4px;padding:8px 6px;background:#0d1219;border-bottom:1px solid var(--line)}
+  .lvp.foc{background:rgba(240,246,252,.12);box-shadow:inset 0 0 0 2px #fff}
+  .lvdays{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:4px;padding:8px 6px;background:#1C272A;border-bottom:1px solid var(--line)}
   .lvdd{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;scroll-behavior:auto;padding:5px 6px;margin:-5px 0;position:relative}
   .lvdd::-webkit-scrollbar{display:none}
   .lvdays .dar{border:0;padding:2px 8px;font-size:22px;line-height:1;color:var(--text)}
   .lvdays .dar:disabled{opacity:.25;cursor:default}
   .lvdays button{flex:none;font:inherit;font-size:13px;font-weight:650;padding:5px 11px;border-radius:999px;border:1px solid rgba(240,246,252,.14);background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap}
   .lvdays button:hover{color:var(--text);border-color:rgba(240,246,252,.3)}
-  .lvdays button.on{background:var(--text);color:#0d1117;border-color:var(--text)}
-  .lvdays button.foc{outline:3px solid #58a6ff;outline-offset:2px}
+  .lvdays button.on{background:var(--text);color:#10191C;border-color:var(--text)}
+  .lvdays button.foc{outline:3px solid var(--accent);outline-offset:2px}
   .lvpg .lvday{top:45px}
-  .lvday{position:sticky;top:0;z-index:1;padding:6px 14px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:#0f141b;border-bottom:1px solid var(--line)}
+  .lvday{position:sticky;top:0;z-index:1;padding:6px 14px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:#1C272A;border-bottom:1px solid var(--line)}
   .lvpl{display:flex;flex-direction:column;min-width:0;min-height:0}
   .lvscr{position:relative;aspect-ratio:16/9;background:#000 center/cover no-repeat;flex:none;cursor:pointer;overflow:hidden}
   .lvscr .big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}
-  .lvscr .big span{width:72px;height:72px;border-radius:50%;background:rgba(13,17,23,.7);border:3px solid #fff;display:flex;align-items:center;justify-content:center}
+  .lvscr .big span{width:72px;height:72px;border-radius:50%;background:rgba(16,25,28,.7);border:3px solid #fff;display:flex;align-items:center;justify-content:center}
   .lvscr .big svg{width:30px;height:30px;fill:#fff;margin-left:4px}
   .lvscr .lgo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
   .lvscr .lgo img{max-width:40%;max-height:40%;object-fit:contain;opacity:.8}
-  .lvscr.foc{box-shadow:inset 0 0 0 3px #f0f6fc}
+  .lvscr.foc{box-shadow:inset 0 0 0 3px #fff}
   .lvinfo{flex:1;min-height:0;overflow-y:auto;padding:16px 20px 18px}
   .lvinfo .ih{display:flex;align-items:center;gap:14px}
   .lvinfo .ih .lg{width:72px;height:48px;flex:none;display:flex;align-items:center;justify-content:center}
@@ -372,25 +374,25 @@
   .lvinfo .ih h2{margin:0;font-size:22px;line-height:1.2;flex:1;min-width:0}
   .lvinfo .ih .zb{display:flex;gap:6px;flex:none}
   .lvinfo .ih .zb button{width:40px;height:40px;border-radius:10px;border:1px solid rgba(240,246,252,.18);background:rgba(240,246,252,.05);color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center}
-  .lvinfo .ih .zb button:hover{border-color:#58a6ff}
+  .lvinfo .ih .zb button:hover{border-color:var(--accent)}
   .lvinfo .ih .zb button[data-cfav]{font-size:20px;line-height:1}
   .lvinfo .ih .zb button.fon{color:#f2c94c;border-color:rgba(242,201,76,.5)}
   .lvinfo .ih .zb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2}
   .lvinfo .xpk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px}
   .lvinfo .xpk>span{color:var(--muted);font-size:14px}
   .lvinfo .xpk button{font:inherit;font-size:14px;font-weight:650;padding:7px 14px;border-radius:999px;border:1px solid rgba(240,246,252,.2);background:rgba(240,246,252,.06);color:var(--text);cursor:pointer}
-  .lvinfo .xpk button:hover,.lvinfo .xpk button:focus-visible{border-color:#58a6ff;outline:none}
+  .lvinfo .xpk button:hover,.lvinfo .xpk button:focus-visible{border-color:var(--accent);outline:none}
   .lvinfo .xpk button.on{border-color:#3fb950;color:#56d364}
   .lvinfo .xpk button.un{font-weight:500;color:var(--muted)}
   .lvinfo .im{margin:8px 0 10px;color:var(--muted);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 12px}
   .lvinfo .im b{color:var(--accent);font-weight:600}
-  .lvinfo p{margin:0;font-size:15px;line-height:1.5;color:#c9d1d9}
+  .lvinfo p{margin:0;font-size:15px;line-height:1.5;color:#E3E9EB}
   #stage.dock{position:fixed;z-index:45;aspect-ratio:auto;cursor:pointer}
   @media (max-height:700px) and (min-width:821px){ #home.channels.lvon .chv{padding-top:60px} #home.channels.lvon .chhead h1{font-size:22px} #home.channels.lvon .lv{margin-top:8px} .lvc{height:54px} .lvp{padding:9px 12px} .lvinfo{padding:12px 14px} .lvinfo .ih h2{font-size:18px} .lvinfo p{font-size:14px} .lvtog{height:40px} }
   @media (max-width:1150px){ .lvinfo .ih .zb button{width:34px;height:34px} .lvinfo .ih .lg{width:56px} .lvc .lg{width:48px} .lvp{grid-template-columns:46px 1fr 24px;gap:8px} }
   #stage.dock .osd,#stage.dock .ovl,#stage.dock .tmenu,#stage.dock .minbtn,#stage.dock .mini{display:none!important}
   #stage.dock .msg{font-size:13px;padding:10px}
-  #stage.dock.dfoc{box-shadow:inset 0 0 0 3px #f0f6fc;outline:3px solid #f0f6fc;outline-offset:-3px}
+  #stage.dock.dfoc{box-shadow:inset 0 0 0 3px #fff;outline:3px solid #fff;outline-offset:-3px}
   .lvch,.lvpg{position:relative}
   /* Minipleier: video mängib nurgas edasi, kui täisekraanist lahkud */
   #stage.mini{position:fixed;right:24px;bottom:24px;left:auto;top:auto;width:min(420px,40vw);aspect-ratio:16/9;z-index:55;border-radius:12px;overflow:hidden;box-shadow:0 14px 44px rgba(0,0,0,.65);border:1px solid rgba(240,246,252,.18);cursor:pointer}
@@ -402,12 +404,12 @@
   #stage.mini .mini{display:flex;position:absolute;left:0;right:0;top:0;z-index:4;align-items:flex-start;gap:6px;padding:8px 8px 22px 12px;background:linear-gradient(rgba(0,0,0,.8),transparent)}
   #stage .mini .mt{flex:1;min-width:0;line-height:1.25}
   #stage .mini .mt b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #stage .mini .mt span{display:block;font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #stage .mini .mb{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:rgba(13,17,23,.75);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  #stage .mini .mt span{display:block;font-size:12px;color:#E3E9EB;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #stage .mini .mb{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:rgba(16,25,28,.75);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
   #stage .mini .mb svg,.minbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   @media (max-width:820px){ #stage.mini{right:10px;bottom:76px;width:min(320px,60vw)} }
   /* Täisekraanist tagasi menüüsse */
-  .upnext{display:none;position:absolute;right:40px;bottom:40px;z-index:7;width:min(560px,calc(100% - 80px));gap:16px;padding:16px;border-radius:16px;background:rgba(13,17,23,.92);border:1px solid rgba(240,246,252,.16);box-shadow:0 14px 40px rgba(0,0,0,.6);align-items:center}
+  .upnext{display:none;position:absolute;right:40px;bottom:40px;z-index:7;width:min(560px,calc(100% - 80px));gap:16px;padding:16px;border-radius:16px;background:rgba(16,25,28,.92);border:1px solid rgba(240,246,252,.16);box-shadow:0 14px 40px rgba(0,0,0,.6);align-items:center}
   .upnext.show{display:flex}
   #stage.mini .upnext{display:none!important}
   .upnext .unim{flex:none;width:170px;aspect-ratio:16/9;border-radius:10px;background:#000 center/cover no-repeat}
@@ -418,8 +420,8 @@
   .upnext #unCd{color:var(--muted);font-size:14px}
   .upnext .unb{display:flex;gap:8px;margin-top:6px}
   .upnext button{font:inherit;font-size:15px;font-weight:700;padding:9px 16px;border-radius:10px;border:1px solid rgba(240,246,252,.2);background:rgba(240,246,252,.06);color:var(--text);cursor:pointer}
-  .upnext button.sel,.upnext button:hover{background:var(--text);color:#0d1117;border-color:var(--text)}
-  .minbtn{display:none;position:absolute;left:24px;top:24px;z-index:6;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;border:1px solid rgba(240,246,252,.16);background:rgba(13,17,23,.82);color:var(--text);font-size:15px;font-weight:600;cursor:pointer}
+  .upnext button.sel,.upnext button:hover{background:var(--text);color:#10191C;border-color:var(--text)}
+  .minbtn{display:none;position:absolute;left:24px;top:24px;z-index:6;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;border:1px solid rgba(240,246,252,.16);background:rgba(16,25,28,.82);color:var(--text);font-size:15px;font-weight:600;cursor:pointer}
   #stage.full .osd.show ~ .minbtn{display:flex}
   @media (max-width:820px){ .minbtn{left:12px;top:12px;padding:8px 12px;font-size:14px} }
   /* Telekava telefonis */
@@ -432,7 +434,7 @@
   /* Katkised kanalid */
   .card.bad .th{opacity:.5}
   .card .th .warn{position:absolute;left:10px;bottom:10px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;background:rgba(218,54,51,.92);color:#fff}
-  .card .th .star{position:absolute;right:10px;top:10px;font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;background:var(--gold);color:#0d1117}
+  .card .th .star{position:absolute;right:10px;top:10px;font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;background:var(--gold);color:#10191C}
   .card .th .jb.yt,.hero .hlogo .jb.yt{background:#ff0033;color:#fff}
   /* YouTube pleier */
   #ytf{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#000}
@@ -444,17 +446,17 @@
   .rail h2 .rlogo{width:34px;height:34px;border-radius:8px;object-fit:cover;vertical-align:-8px;margin-right:12px}
   /* Lehtede lüliti: sama koht ja suurus nagu Koduvaate ja Spordi lehel */
   .htop{display:none}
-  .ptop{position:absolute;left:0;right:0;top:0;z-index:7;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:2.6vh 3.4vw 14px;background:linear-gradient(rgba(13,17,23,.92),rgba(13,17,23,.6) 70%,transparent);pointer-events:none}
+  .ptop{position:absolute;left:0;right:0;top:0;z-index:7;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:2.6vh 3.4vw 14px;background:linear-gradient(rgba(16,25,28,.92),rgba(16,25,28,.6) 70%,transparent);pointer-events:none}
   .ptop>*{pointer-events:auto}
   .pbrand{display:flex;align-items:center;gap:12px;line-height:normal;font-size:clamp(16px,1.55vw,24px);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text)}
-  .pmark{width:14px;height:14px;border-radius:50%;background:#58a6ff;flex:none}
+  .pmark{width:14px;height:14px;border-radius:50%;background:var(--accent);flex:none}
   .psw{display:flex;gap:.9em}
   .psw a{color:var(--muted);text-decoration:none;font:inherit;letter-spacing:inherit;border-radius:6px;outline:none}
   .psw a[aria-current="page"]{color:var(--text)}
-  .psw a:hover,.psw a:focus-visible,.psw a.foc{color:var(--text);box-shadow:0 0 0 3px rgba(88,166,255,.85);background:rgba(88,166,255,.12)}
+  .psw a:hover,.psw a:focus-visible,.psw a.foc{color:var(--text);box-shadow:0 0 0 3px rgba(255,209,102,.85);background:rgba(255,209,102,.12)}
   .pnow{display:flex;align-items:baseline;gap:10px;font-size:clamp(14px,1.3vw,21px);font-weight:600;color:var(--text)}
   .pnow #hClock{font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-  .pnow .sep{color:#58a6ff}.pnow #hDate{color:#cbd5e1;font-weight:500}
+  .pnow .sep{color:var(--accent)}.pnow #hDate{color:#E3E9EB;font-weight:500}
   .home .side{top:calc(2.6vh + 54px)}
   .home .side .brandm{display:none}
   .home .hscroll{top:0}
@@ -468,9 +470,9 @@
   }
   /* Ridade kerimisnooled (hiirega) */
   .rail{position:relative}
-  .rarr{display:none;position:absolute;z-index:3;top:calc(50% + 14px);transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:1px solid rgba(240,246,252,.2);background:rgba(13,17,23,.88);color:#fff;font-size:30px;line-height:1;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.5);padding:0 0 4px}
+  .rarr{display:none;position:absolute;z-index:3;top:calc(50% + 14px);transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:1px solid rgba(240,246,252,.2);background:rgba(16,25,28,.88);color:#fff;font-size:30px;line-height:1;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.5);padding:0 0 4px}
   .rarr.l{left:8px}.rarr.r{right:12px}
-  .rarr:hover{background:#1f6feb;border-color:#58a6ff}
+  .rarr:hover{background:#36454A;border-color:var(--accent)}
   @media (hover:hover){ .rail:hover .rarr{display:block} .rail:hover .rarr.off{display:none} }
   @media (max-width:820px){ .side .sb[data-v="search"]{display:none} }
   /* Telekava tööriistariba */
@@ -478,17 +480,17 @@
   .gbar .gday{min-width:0;align-self:center;font-size:15px;gap:6px}
   .gsel{position:relative;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 34px 0 12px;border:1px solid rgba(240,246,252,.18);border-radius:10px;background:rgba(240,246,252,.04);font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap}
   .gsel::after{content:'';position:absolute;right:13px;top:15px;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg)}
-  .gsel:hover{border-color:#58a6ff}
+  .gsel:hover{border-color:var(--accent)}
   .gsel svg,.gfind svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
   .gsel select{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:15px}
-  .gsel select option{background:#161b22;color:#e6edf3}
+  .gsel select option{background:#10191C;color:#e6edf3}
   .gfind{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid rgba(240,246,252,.18);border-radius:10px;background:rgba(240,246,252,.04);color:var(--muted);width:min(280px,40vw)}
   .gfind input{flex:1;min-width:0;background:none;border:0;outline:none;color:var(--text);font-size:15px}
-  .gfind:focus-within{border-color:#58a6ff}
+  .gfind:focus-within{border-color:var(--accent)}
   @media (max-width:700px){ .gbar{padding:8px 10px;gap:6px} .gfind{width:100%;order:9} .gsel{padding-right:28px;font-size:14px} #guide .gbar .gday{order:0;flex:none;font-size:14px} .gbar #gNow{padding:8px 10px!important} }
   @media (max-height:700px) and (min-width:701px){ #guide .gtop{height:140px;padding:12px 20px} #guide .gtop .gtx b{font-size:20px} #guide .gtop .gtx p{-webkit-line-clamp:2;font-size:13px} .gbar{padding:6px 20px} .gsel,.gfind{height:34px} .gsel::after{top:12px} .gbar .iconbtn{width:34px;height:34px} .ghint{display:none} }
   /* Teated (meeldetuletus, jätkamine) */
-  .toast{position:fixed;top:24px;right:24px;z-index:300;width:min(460px,calc(100vw - 32px));display:none;gap:14px;align-items:center;padding:14px 16px;border-radius:14px;background:rgba(13,17,23,.95);border:1px solid rgba(240,246,252,.14);box-shadow:0 12px 40px rgba(0,0,0,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  .toast{position:fixed;top:24px;right:24px;z-index:300;width:min(460px,calc(100vw - 32px));display:none;gap:14px;align-items:center;padding:14px 16px;border-radius:14px;background:rgba(16,25,28,.95);border:1px solid rgba(240,246,252,.14);box-shadow:0 12px 40px rgba(0,0,0,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
   .toast.show{display:flex}
   .toast .tl{width:64px;height:44px;border-radius:8px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;font-size:12px;font-weight:700}
   .toast .tl img{max-width:100%;max-height:100%;object-fit:contain}
@@ -498,14 +500,14 @@
   .toast .tx span{color:var(--muted);font-size:13px}
   .toast .tb{display:flex;flex-direction:column;gap:6px}
   .toast .tb button{padding:8px 14px;border-radius:9px;border:1px solid rgba(240,246,252,.18);background:rgba(240,246,252,.06);color:var(--text);font-size:14px;cursor:pointer;white-space:nowrap}
-  .toast .tb button.pri{background:var(--accent);border-color:var(--accent);color:#0d1117;font-weight:700}
+  .toast .tb button.pri{background:var(--accent);border-color:var(--accent);color:#10191C;font-weight:700}
   .toast .tb button.pri::after{content:'  OK';font-size:11px;opacity:.7}
   .toast.nk .tb button.pri::after{content:none}
   .card .th .when.live{background:#da3633;color:#fff}
   .card .th .when.rec{color:var(--accent)}
   /* Lemmikud */
   .hbtn.fav.on svg{fill:#ff6b81;stroke:#ff6b81}
-  .card .th .fvb{position:absolute;left:10px;top:10px;width:26px;height:26px;border-radius:50%;background:rgba(13,17,23,.8);color:#ff6b81;font-size:15px;line-height:26px;text-align:center}
+  .card .th .fvb{position:absolute;left:10px;top:10px;width:26px;height:26px;border-radius:50%;background:rgba(16,25,28,.8);color:#ff6b81;font-size:15px;line-height:26px;text-align:center}
   .card.gone .th img.pic{opacity:.45;filter:grayscale(.6)}
   .card.gone .cs{color:#d29922}
   @media (max-width:820px){ .side{padding:0 2px} .sb{min-width:0;font-size:10px;gap:4px;overflow:hidden;white-space:nowrap} .sb svg{width:22px;height:22px} .hbtns{gap:8px} .hbtn{padding:0 16px;font-size:15px} .hbtn.fav{width:52px;padding:0;justify-content:center;font-size:0;gap:0;flex:none} }
@@ -515,17 +517,17 @@
   .card.ssn i{width:8px;height:8px;border-radius:50%;background:#3fb950}
   .card.ssn:hover{border-color:rgba(240,246,252,.7)}
   .card.ssn.on{border-color:var(--accent);color:var(--accent)}
-  .card.ssn.foc{background:#f0f6fc;border-color:#f0f6fc;color:#0d1117}
+  .card.ssn.foc{background:#fff;border-color:#fff;color:#10191C}
   .card.ep .ct{white-space:normal;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical}
   .card.ep .cd{margin:6px 0 0;font-size:13px;line-height:1.35;color:#b1bac4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .card.ep .th .pl{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;border:3px solid #fff;background:rgba(13,17,23,.35);display:flex;align-items:center;justify-content:center;opacity:.85}
+  .card.ep .th .pl{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;border:3px solid #fff;background:rgba(16,25,28,.35);display:flex;align-items:center;justify-content:center;opacity:.85}
   .card.ep .th .pl svg{width:24px;height:24px;fill:#fff;margin-left:3px}
   .card.ep.foc .th .pl{opacity:1;background:var(--accent);border-color:var(--accent)}
   .card.ep.na .th img.pic{opacity:.4;filter:grayscale(.7)}
   .card.ep.na .ct{color:var(--muted)}
-  a.stl{display:inline-block;margin-left:4px;padding:2px 10px;border-radius:999px;background:rgba(88,166,255,.16);color:var(--accent);font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;pointer-events:auto}
-  a.stl:hover{background:rgba(88,166,255,.3)}
-  .card .th .seen{position:absolute;right:10px;bottom:10px;font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;background:rgba(13,17,23,.85);color:#3fb950;z-index:2}
+  a.stl{display:inline-block;margin-left:4px;padding:2px 10px;border-radius:999px;background:rgba(255,209,102,.16);color:var(--accent);font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;pointer-events:auto}
+  a.stl:hover{background:rgba(255,209,102,.3)}
+  .card .th .seen{position:absolute;right:10px;bottom:10px;font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;background:rgba(16,25,28,.85);color:#3fb950;z-index:2}
   .card.isseen .th img.pic{opacity:.55}
   .card .th .epc{position:absolute;left:10px;top:10px;font-size:12px;font-weight:800;padding:3px 8px;border-radius:6px;background:#a371f7;color:#fff;z-index:2}
   .card.prog .cs .rr{color:var(--muted);opacity:.8}
@@ -544,14 +546,14 @@
   .card.qchip svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;opacity:.6}
   .chsec small{color:var(--muted);font-weight:500;font-size:14px;margin-left:10px}
   /* Heli / subtiitrid / kvaliteet */
-  .tmenu{position:absolute;right:40px;bottom:190px;z-index:6;width:360px;max-width:calc(100% - 40px);max-height:62%;overflow:auto;padding:10px;border-radius:14px;background:rgba(13,17,23,.95);border:1px solid rgba(240,246,252,.14);box-shadow:0 12px 40px rgba(0,0,0,.5);display:none}
+  .tmenu{position:absolute;right:40px;bottom:190px;z-index:6;width:360px;max-width:calc(100% - 40px);max-height:62%;overflow:auto;padding:10px;border-radius:14px;background:rgba(16,25,28,.95);border:1px solid rgba(240,246,252,.14);box-shadow:0 12px 40px rgba(0,0,0,.5);display:none}
   .tmenu.show{display:block}
   .tmenu h4{margin:10px 10px 6px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
   .tmenu .ti{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border-radius:9px;border:2px solid transparent;background:none;color:var(--text);font-size:16px;text-align:left;cursor:pointer}
   .tmenu .ti::before{content:'';width:18px;flex:none;color:var(--accent);font-weight:700}
   .tmenu .ti.on::before{content:'✓'}
   .tmenu .ti:hover{background:rgba(240,246,252,.06)}
-  .tmenu .ti.foc{border-color:var(--accent);background:rgba(31,111,235,.18)}
+  .tmenu .ti.foc{border-color:var(--accent);background:rgba(255,255,255,.18)}
   .tmenu p{margin:4px 10px 8px;color:var(--muted);font-size:14px;line-height:1.45}
   .gp.rem{box-shadow:inset 4px 0 0 var(--gold)}
   .gp.rem b::before{content:'🔔 ';font-size:12px}
@@ -597,18 +599,18 @@
   .grw.on .gch2 .nm{color:var(--accent)}
   .gp{position:absolute;top:4px;height:55px;padding:6px 10px;border-radius:8px;background:var(--panel);border:2px solid transparent;overflow:hidden;cursor:pointer}
   .gp:hover{background:var(--panel2)}
-  .gp.live{background:#1a2230}
+  .gp.live{background:#36454A}
   .gp.past{opacity:.45}
-  .gp.rec{background:#141b26}
+  .gp.rec{background:#1C272A}
   .gp .rc{font-style:normal;color:var(--accent);margin-right:6px}
   .gday{display:flex;align-items:center;gap:10px;align-self:flex-start;font-size:18px;font-weight:700;min-width:250px;justify-content:center;text-transform:capitalize}
-  .gp.sel{border-color:var(--accent);background:rgba(31,111,235,.28);z-index:1}
+  .gp.sel{border-color:var(--accent);background:rgba(255,255,255,.28);z-index:1}
   .gp b{display:block;font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .gp span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
   .gnow{position:absolute;top:0;bottom:0;width:2px;background:#f85149;z-index:1;pointer-events:none}
   .ghint{padding:8px 24px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
   /* Täisekraani kanalinimekiri (läbipaistev paneel vasakul) */
-  .ovl{position:absolute;right:0;top:0;bottom:0;width:min(460px,92vw);background:rgba(13,17,23,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-left:1px solid rgba(240,246,252,.1);display:none;flex-direction:column;z-index:5}
+  .ovl{position:absolute;right:0;top:0;bottom:0;width:min(460px,92vw);background:rgba(16,25,28,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-left:1px solid rgba(240,246,252,.1);display:none;flex-direction:column;z-index:5}
   .ovl.show{display:flex}
   .ovl .oh{display:flex;align-items:center;gap:10px;padding:22px 22px 12px;font-size:20px;font-weight:600}
   .ovl .oh .arr{color:var(--muted);cursor:pointer;padding:4px 8px;border-radius:8px}
@@ -617,7 +619,7 @@
   .ovl .ol{flex:1;overflow-y:auto;padding:0 12px 12px}
   .ovl .oi{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:10px;border:2px solid transparent;cursor:pointer}
   .ovl .oi:hover{background:rgba(240,246,252,.06)}
-  .ovl .oi.sel{border-color:var(--accent);background:rgba(31,111,235,.2)}
+  .ovl .oi.sel{border-color:var(--accent);background:rgba(255,255,255,.2)}
   .ovl .oi.on .nm{color:var(--accent)}
   .ovl .oi .num{width:30px;text-align:right;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
   .ovl .oi .logo{width:52px;height:36px;border-radius:7px;background:rgba(240,246,252,.06);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;font-size:12px;font-weight:700;color:var(--muted)}
@@ -630,7 +632,7 @@
   .msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--muted);font-size:17px;line-height:1.5;background:rgba(0,0,0,.6)}
   .msg.show{display:flex}
   .inapp #stage:not(.ytm){display:none}   /* äpis mängib video äpi pleieris; YouTube ja veebimängija lehed (ESTLAT) lehe sees */
-  .rbuf{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;min-width:280px;padding:84px 26px 22px;border-radius:16px;background:rgba(13,17,23,.85);text-align:center;flex-direction:column;gap:6px}
+  .rbuf{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;min-width:280px;padding:84px 26px 22px;border-radius:16px;background:rgba(16,25,28,.85);text-align:center;flex-direction:column;gap:6px}
   .rbuf.show{display:flex}
   .rbuf .spin{top:42px}
   .rbuf b{font-size:18px}
@@ -662,7 +664,7 @@
   .chk{display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--text);font-size:15px}
   .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
   .btn{padding:11px 20px;border-radius:10px;border:2px solid var(--line);background:var(--panel2);cursor:pointer;font-size:16px}
-  .btn.pri{background:#1f6feb;border-color:#1f6feb;color:#fff;font-weight:600}
+  .btn.pri{background:#36454A;border-color:#36454A;color:#fff;font-weight:600}
   .btn:focus{outline:none;border-color:var(--text)}
 
   /* Telefon */
@@ -712,6 +714,7 @@
   }
   @media (max-height:420px) and (min-width:821px){ .sb{font-size:0;gap:0;padding:6px 0} .sb svg{width:20px;height:20px} }
 </style>
+<link rel="stylesheet" href="/iptv/kodu.css">
 </head>
 <body>
 <div class="app zone-list" id="app">
@@ -790,16 +793,17 @@
     <button class="sb sbnow" data-v="nowplaying" id="sbNow" style="display:none" title="Väike pilt nurgas suureks"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5l5 2.5-5 2.5z"/></svg>Mängib</button>
     <button class="sb on" data-v="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Avaleht</button>
     <button class="sb" data-v="channels"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Kanalid</button>
+    <button class="sb" data-v="guide"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Telekava</button>
     <button class="sb" data-v="movies"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>Filmid</button>
     <button class="sb" data-v="series"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M8 3l4 3 4-3"/><path d="M7 10h6M7 14h4"/></svg>Sarjad</button>
     <button class="sb" data-v="favs"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.2-8.6C1.2 8.3 3 4.8 6.4 4.5c2-.2 3.9.9 5.6 2.9 1.7-2 3.6-3.1 5.6-2.9 3.4.3 5.2 3.8 3.6 6.9C19 15.6 12 20 12 20z"/></svg>Lemmikud</button>
-    <button class="sb" data-v="guide"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Telekava</button>
     <button class="sb" data-v="jupiter"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.5 9.5c5 2 12 2 17 0M3.5 14.5c5 2 12 2 17 0"/></svg>Jupiter</button>
     <button class="sb" data-v="duo"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M10 9l5 3-5 3z"/></svg>Duoplay</button>
-    <button class="sb" data-v="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Otsing</button>
+    <button class="sb ik" data-v="search" title="Otsing"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Otsing</button>
     <span class="sp"></span>
-    <button class="sb" data-v="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Seaded</button>
+    <button class="sb ik" data-v="settings" title="Seaded"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Seaded</button>
   </nav>
+  <div class="vinfo" id="vInfo"></div>
   <div class="hscroll" id="hScroll">
     <div id="hHome">
     <div class="jhead" id="jHead"><h1><b>ERR</b> Jupiter</h1><p>Tasuta saated, sarjad, filmid ja dokumentaalid</p></div>
@@ -810,6 +814,7 @@
         <h1 id="heroTitle">Laen…</h1>
         <div class="hm" id="heroMeta"></div>
         <p id="heroDesc"></p>
+        <div class="vnext" id="vNext"></div>
         <div class="hbtns"><button class="hbtn pri" id="heroPlay"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Vaata otse</button><button class="hbtn" id="heroGuide"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Telekava</button><button class="hbtn fav" id="heroFav" style="display:none"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.2-8.6C1.2 8.3 3 4.8 6.4 4.5c2-.2 3.9.9 5.6 2.9 1.7-2 3.6-3.1 5.6-2.9 3.4.3 5.2 3.8 3.6 6.9C19 15.6 12 20 12 20z"/></svg>Lemmikutesse</button></div>
       </div>
       <div class="hdots" id="heroDots"></div>
@@ -825,7 +830,7 @@
       </div>
       <div class="chtw" id="chTw"><button class="tarr l" id="chTL" tabindex="-1" aria-label="Vasakule"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><div class="chtabs" id="chTabs"></div><button class="tarr r" id="chTR" tabindex="-1" aria-label="Paremale"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button></div>
       <div class="chgrid" id="chGrid"></div>
-      <!-- Otse-TV vaade: kanalid | kava | pilt + info -->
+      <!-- Otse-TV vaade: ekraanil kava | kanalid | pilt + info (järjekord kodu.css) -->
       <div class="lv" id="lv"><div class="lvch" id="lvCh"></div><div class="lvpg" id="lvPg"></div><div class="lvpl"><div class="lvscr" id="lvScr"></div><div class="lvinfo" id="lvInfo"></div></div></div>
     </div>
   </div>
@@ -2022,7 +2027,7 @@
   }
   function markCh() {
     saveView();
-    document.querySelectorAll('#chv .foc').forEach(e => e.classList.remove('foc'));
+    document.querySelectorAll('#home .foc').forEach(e => e.classList.remove('foc'));
     stage.classList.remove('dfoc');
     if (zone !== 'home' || homeView !== 'channels') return;
     if (chFoc.r >= 0 && lvActive()) { lvMark(); return; }
@@ -2040,7 +2045,7 @@
     if (g.locked) { openLock(); return; }
     chKey = g.key; $('chQ').value = ''; renderCh();
   }
-  // Otsingu leht (vasak menüü „Otsing”): eraldi vaade, mitte kanalite leht
+  // Otsingu leht (ülemine menüü, luup): eraldi vaade, mitte kanalite leht
   let srch = false;
   const recentQ = () => store.get('recentQ', []);
   function addRecentQ(q) { q = q.trim(); if (q.length < 3) return; store.set('recentQ', [q, ...recentQ().filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, 10)); }
@@ -2075,15 +2080,18 @@
     // Otsingulahter: tähed lähevad lahtrisse
     if (chFoc.r === -2) {
       if (k === 'ArrowDown' || k === 'Enter') { e.preventDefault(); $('chQ').blur(); if (srch) { if (k === 'Enter') addRecentQ($('chQ').value); chFoc = chCards().length ? { r: 0, c: 0 } : { r: -2, c: 0 }; if (chFoc.r === -2) $('chQ').focus(); markCh(); return; } chFoc = { r: -1, c: Math.max(0, curTabRaw()) }; if (k === 'Enter' && chItems.length) chFoc = { r: 0, c: 0 }; markCh(); }
-      else if (k === 'Escape' || k === 'ArrowLeft' && !$('chQ').value) { e.preventDefault(); $('chQ').blur(); zone = 'side'; sideIdx = sideOn(); markHome(); }
+      else if (k === 'ArrowLeft' && !$('chQ').value && $('home').classList.contains('lvon')) { e.preventDefault(); $('chQ').blur(); chFoc = { r: -1, c: chTabEls().length - 1 }; markCh(); }
+      else if (k === 'Escape' || k === 'ArrowUp') { e.preventDefault(); $('chQ').blur(); zone = 'side'; sideIdx = sideOn(); markHome(); }
       return;
     }
     e.preventDefault();
     const n = chCards().length, cols = chCols();
     if (chFoc.r === -1) {
       const tn = chTabEls().length;
-      if (k === 'ArrowLeft') { if (chFoc.c > 0) { chFoc.c--; } else { zone = 'side'; sideIdx = sideOn(); markHome(); return; } }
+      if (k === 'ArrowLeft') chFoc.c = Math.max(0, chFoc.c - 1);
+      else if (k === 'ArrowRight' && lvActive() && chFoc.c >= tn - 1) { chFoc = { r: -2, c: 0 }; markCh(); $('chQ').focus(); return; }
       else if (k === 'ArrowRight') chFoc.c = Math.min(tn - 1, chFoc.c + 1);
+      else if (k === 'ArrowUp' && lvActive()) { zone = 'side'; sideIdx = sideOn(); markHome(); return; }
       else if (k === 'ArrowUp') { chFoc = { r: -2, c: 0 }; markCh(); $('chQ').focus(); return; }
       else if (k === 'ArrowDown') { if (n || lvActive()) chFoc = { r: 0, c: 0 }; }
       else if (k === 'Enter') { chPick(chFoc.c); chFoc = { r: -1, c: chFoc.c }; }
@@ -2091,7 +2099,7 @@
       markCh(); return;
     }
     if (lvActive()) { lvKey(k, back); return; }
-    if (k === 'ArrowLeft') { if (chFoc.c % cols === 0) { zone = 'side'; sideIdx = sideOn(); markHome(); return; } chFoc.c--; }
+    if (k === 'ArrowLeft') { if (chFoc.c % cols) chFoc.c--; }
     else if (k === 'ArrowRight') { if (chFoc.c + 1 < n) chFoc.c++; }
     else if (k === 'ArrowDown') { const b = chVert(1); if (b >= 0) chFoc.c = b; }
     else if (k === 'ArrowUp') { const b = chVert(-1); if (b >= 0) chFoc.c = b; else if (srch) { chFoc = { r: -2, c: 0 }; markCh(); $('chQ').focus(); return; } else chFoc = { r: -1, c: Math.max(0, curTabRaw()) }; }
@@ -2202,11 +2210,12 @@
     const lv = $('lv'); $('hScroll').scrollTop = 0;
     lv.style.height = Math.max(260, innerHeight - lv.getBoundingClientRect().top - 14) + 'px';
   }
+  const lvNyyd = c => { const p = liveProg(c, Date.now()); return p ? `<small>${esc(p[2])}</small></span><span class="ku">kuni ${hhmm(p[1])}` : ''; };
   function renderLv(list) {
     lvList = list;
     if (!lvSel || !list.includes(lvSel)) { const last = store.get('last', ''); lvSel = list.find(isPlayingCh) || list.find(c => c.url === last) || list[0] || null; }
     const lockRow = chKey === '__all' && groups.some(g => g.locked);
-    $('lvCh').innerHTML = list.map((c, i) => `<div class="lvc${c === lvSel ? ' sel' : ''}${isPlayingCh(c) ? ' on' : ''}${badCh[c.id] ? ' bad' : ''}" data-i="${i}"><span class="nu">${c.i + 1}</span><span class="lg">${lvLogo(c)}</span><span class="nm">${esc(c.name)}</span>${favs.has(c.url) ? '<span class="fv">★</span>' : ''}</div>`).join('')
+    $('lvCh').innerHTML = list.map((c, i) => `<div class="lvc${c === lvSel ? ' sel' : ''}${isPlayingCh(c) ? ' on' : ''}${badCh[c.id] ? ' bad' : ''}" data-i="${i}"><span class="nu">${c.i + 1}</span><span class="lg">${lvLogo(c)}</span><span class="nm">${esc(c.name)}${lvNyyd(c)}</span>${favs.has(c.url) ? '<span class="fv">★</span>' : ''}</div>`).join('')
       + (lockRow ? `<div class="lvc lock" data-lock="1"><span class="nu"></span><span class="lg">${LOCK}</span><span class="nm">Täiskasvanud<small>avamiseks sisesta kood</small></span></div>` : '')
       + (list.length ? '' : '<p class="hempty" style="padding:20px">Kanaleid pole.</p>');
     if (lvFoc.i >= lvRows().length) lvFoc.i = Math.max(0, lvRows().length - 1);
@@ -2333,8 +2342,8 @@
       else if (k === 'ArrowUp') { if (lvFoc.i > 0) { lvFoc.i--; pre(); } else toTabs(); }
       else if (k === 'PageDown' || k === 'ChannelDown') { lvFoc.i = Math.min(n - 1, lvFoc.i + 8); pre(); }
       else if (k === 'PageUp' || k === 'ChannelUp') { lvFoc.i = Math.max(0, lvFoc.i - 8); pre(); }
-      else if (k === 'ArrowRight') { clearTimeout(lvT); const c = lvList[lvFoc.i]; if (c && c !== lvSel) lvShow(c, true); lvFoc.col = 1; lvFoc.p = lvPs.length ? lvCurIdx() : -1; }
-      else if (k === 'ArrowLeft' || back) { zone = 'side'; sideIdx = sideOn(); markHome(); return; }
+      else if (k === 'ArrowRight' || k === 'ArrowLeft') { clearTimeout(lvT); const c = lvList[lvFoc.i]; if (c && c !== lvSel) lvShow(c, true); if (k === 'ArrowRight') lvFoc.col = 2; else { lvFoc.col = 1; lvFoc.p = lvPs.length ? lvCurIdx() : -1; } }
+      else if (back) { zone = 'side'; sideIdx = sideOn(); markHome(); return; }
       else if (k === 'Enter') {
         const r = lvRows()[lvFoc.i]; if (!r) return;
         if (r.dataset.lock) { openLock(); return; }
@@ -2342,18 +2351,17 @@
       }
     } else if (lvFoc.col === 1 && lvFoc.p < 0) {
       // päevade rida: vasak/parem vahetab päeva
-      if (k === 'ArrowLeft' || k === 'ArrowRight') { const o = lvDay + (k === 'ArrowLeft' ? -1 : 1); if (o >= -7 && o <= 7) { lvSetDay(o); lvFoc.p = -1; } else if (k === 'ArrowLeft') lvFoc.col = 0; else lvFoc.col = 2; }
+      if (k === 'ArrowLeft' || k === 'ArrowRight') { const o = lvDay + (k === 'ArrowLeft' ? -1 : 1); if (o >= -7 && o <= 7) { lvSetDay(o); lvFoc.p = -1; } else if (k === 'ArrowRight') lvFoc.col = 0; }
       else if (back) lvFoc.col = 0;
       else if (k === 'ArrowDown' || k === 'Enter') { if (lvPs.length) lvFoc.p = lvCurIdx(); }
       else if (k === 'ArrowUp') toTabs();
     } else if (lvFoc.col === 1) {
       if (k === 'ArrowDown') lvFoc.p = Math.min(lvPs.length - 1, lvFoc.p + 1);
       else if (k === 'ArrowUp') { if (lvFoc.p > 0) lvFoc.p--; else lvFoc.p = -1; }
-      else if (k === 'ArrowLeft' || back) lvFoc.col = 0;
-      else if (k === 'ArrowRight') lvFoc.col = 2;
+      else if (k === 'ArrowRight' || back) lvFoc.col = 0;
       else if (k === 'Enter') { lvProgAct(lvFoc.p); return; }
     } else {
-      if (k === 'ArrowLeft' || back) { lvFoc.col = 1; if (!lvPs.length) lvFoc.p = -1; }
+      if (k === 'ArrowLeft' || back) lvFoc.col = 0;
       else if (k === 'ArrowUp' || k === 'ChannelUp') { lvZap(-1); return; }
       else if (k === 'ArrowDown' || k === 'ChannelDown') { lvZap(1); return; }
       else if (k === 'Enter') { lvPlay(lvSel); return; }
@@ -2537,6 +2545,7 @@
     // Vahetub ise iga 9 s; ei vaheta ainult siis, kui oled puldiga hetk tagasi hero nupul või hiir on hero peal
     heroTimer = setInterval(() => {
       if (!homeOpen || zone !== 'home' || homeView !== 'home' || heroList.length < 2 || heroHover) return;
+      if (hFoc.r >= 0 && lai()) return;   // vasakul on parajasti valitud kaardi info
       if (hFoc.r === -1 && Date.now() - lastKeyAt < 20000) return;
       heroIdx = (heroIdx + 1) % heroList.length; showHero();
     }, 9000);
@@ -2560,8 +2569,27 @@
       .map((x, i) => ({ m: x.m, r: rnd(i) })).sort((a, b) => a.r - b.r).slice(0, 8).map(x => ({ mov: x.m }));
   }
   const INFO = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>';
-  function showHero() {
-    const h = heroList[heroIdx]; if (!h) return;
+  // Vasak veerg (arvuti, teler): suure pildi tekst on kella all, telefonis pildi all. Klass „vas” = suur kell ja info vasakul
+  const lai = () => innerWidth > 820, U = () => Math.min(innerWidth / 192, innerHeight / 108);
+  function vinfoKoht() { const to = lai() ? $('vInfo') : $('hero').querySelector('.hc'), el = ['heroLogo', 'heroTitle', 'heroMeta', 'heroDesc', 'vNext'].map($); if (el[0].parentNode !== to) el.forEach(e => to.append(e)); }
+  addEventListener('resize', vinfoKoht); vinfoKoht();
+  {
+    const kuju = () => { const h = $('home').classList, v = !guideOpen() && (h.contains('channels') ? h.contains('lvon') : !h.contains('jup')); if (h.contains('vas') !== v) h.toggle('vas', v); };
+    const mo = new MutationObserver(kuju); mo.observe($('home'), { attributes: true, attributeFilter: ['class'] }); mo.observe($('guide'), { attributes: true, attributeFilter: ['class'] }); setTimeout(kuju, 0);
+    new MutationObserver(() => { if (lai()) return; const s = $('side'), b = s.querySelector('.sb.on'); if (b) s.scrollLeft = b.offsetLeft - (s.clientWidth - b.offsetWidth) / 2; }).observe($('side'), { attributes: true, subtree: true, attributeFilter: ['class'] });
+    $('hScroll').addEventListener('scroll', () => $('hScroll').classList.toggle('kerit', $('hScroll').scrollTop > 12), { passive: true });
+  }
+  // Mis tuleb samal kanalil pärast seda saadet
+  function vNext(c, p) { const t = p ? p[1] : Date.now(); $('vNext').innerHTML = !c ? '' : (epg[c.id] || []).filter(x => x[0] >= t - 6e4).slice(0, lai() ? 6 : 4).map(x => `<div><b>${hhmm(x[0])}</b><span>${esc(x[2])}</span></div>`).join(''); }
+  let heroKaart = false;   // suur pilt näitab parajasti rea kaarti, mitte heroList'i
+  function heroCard(it, el) {
+    if (it && it.c && !it.h) { showHero({ c: it.c, p: it.p || liveProg(it.c, Date.now()) }); heroKaart = true; return; }
+    const im = el.querySelector('img.pic'), tx = q => (el.querySelector(q) || {}).textContent || ''; heroKaart = true;
+    $('heroBg').className = 'bg'; $('heroBg').style.backgroundImage = im ? `url("${im.currentSrc || im.src}")` : 'none';
+    $('heroLogo').innerHTML = ''; $('heroTitle').textContent = tx('.ct'); $('heroMeta').innerHTML = `<span>${esc(tx('.cs'))}</span>`; $('heroDesc').textContent = tx('.cd'); vNext(null);
+  }
+  function showHero(h) {
+    if (!h) { h = heroList[heroIdx]; heroKaart = false; } if (!h) return;
     const bg = $('heroBg');
     $('heroDots').innerHTML = heroList.map((_, i) => `<i class="${i === heroIdx ? 'on' : ''}"></i>`).join('');
     if (h.mov) {
@@ -2574,7 +2602,7 @@
         m[10] >= 0 ? (m[10] === 0 ? 'aegub täna' : `aegub ${m[10]} p`) : ''].filter(Boolean).map(t => `<span>${esc(String(t))}</span>`).join('');
       $('heroDesc').textContent = m[7] || '';
       $('heroPlay').lastChild.textContent = sv ? 'Jätka ' + tfmt(sv.pos) : 'Vaata';
-      $('heroGuide').innerHTML = INFO + 'Info';
+      $('heroGuide').innerHTML = INFO + 'Info'; vNext(null);
       return;
     }
     $('heroPlay').lastChild.textContent = 'Vaata otse'; $('heroGuide').innerHTML = CAL.replace(' style="width:16px;height:16px"', '') + 'Telekava';
@@ -2584,8 +2612,8 @@
     else { bg.className = 'bg logo'; bg.style.backgroundImage = lg ? `url("${lg}")` : 'none'; }
     $('heroLogo').innerHTML = (lg ? `<img src="${esc(lg)}" alt="" data-id="${esc(c.id || '')}" onerror="logoAlt(this)">` : '') + `<span class="cn">${esc(c.name)}</span><span class="live-badge">OTSE</span>${h.sport ? `<span class="live-badge" style="background:var(--gold);color:#0d1117">${h.sport === 'Sport' ? 'SPORT' : '★ ' + esc(h.sport).toUpperCase() + ' TIIM'}</span>` : ''}`;
     $('heroTitle').textContent = p ? p[2] : c.name;
-    $('heroMeta').innerHTML = p ? `<span>${hhmm(p[0])}–${hhmm(p[1])}</span><span class="hbar"><i style="width:${Math.round((now - p[0]) / (p[1] - p[0]) * 100)}%"></i></span><span>${esc(c.group)}</span>` : esc(c.group);
-    $('heroDesc').textContent = (p && p[3]) || '';
+    $('heroMeta').innerHTML = p ? `<span>${hhmm(p[0])}–${hhmm(p[1])}</span><span class="hbar"><i style="width:${Math.max(0, Math.min(100, Math.round((now - p[0]) / (p[1] - p[0]) * 100)))}%"></i></span><span>${esc(c.group)}</span>` : esc(c.group);
+    $('heroDesc').textContent = (p && p[3]) || ''; vNext(c, p);
   }
   function heroGo(d) { if (heroList.length < 2) return; heroIdx = (heroIdx + d + heroList.length) % heroList.length; showHero(); }
   $('heroPrev').addEventListener('click', (e) => { e.stopPropagation(); heroGo(-1); });
@@ -2599,15 +2627,17 @@
     if (zone === 'side') { SB()[sideIdx] && SB()[sideIdx].classList.add('foc'); return; }
     if (zone !== 'home') return;
     if (homeView === 'channels') return markCh();
-    if (hFoc.r === -1) { const hb = heroBtns(); (hb[hFoc.c] || hb[0]).classList.add('foc'); if (!noScroll) $('hScroll').scrollTop = 0; return; }
+    $('vNext').hidden = homeView !== 'home';
+    if (hFoc.r === -1) { if (heroKaart && homeView === 'home') showHero(); const hb = heroBtns(); (hb[hFoc.c] || hb[0]).classList.add('foc'); if (!noScroll) $('hScroll').scrollTop = 0; return; }
     const el = railEls(hFoc.r)[hFoc.c]; if (!el) return;
     el.classList.add('foc');
+    if (homeView === 'home' && lai()) heroCard(hRails[hFoc.r] && hRails[hFoc.r].items[hFoc.c], el);
     if (noScroll) return;
     const tr = el.parentNode, sc = $('hScroll');
-    const pad = 56;
+    const pad = parseFloat(getComputedStyle(tr).paddingLeft) || 56;
     if (el.offsetLeft - pad < tr.scrollLeft) tr.scrollLeft = el.offsetLeft - pad;
     else if (el.offsetLeft + el.offsetWidth + pad > tr.scrollLeft + tr.clientWidth) tr.scrollLeft = el.offsetLeft + el.offsetWidth + pad - tr.clientWidth;
-    const sec = tr.parentNode, top = sec.offsetTop - 70;
+    const sec = tr.parentNode, top = sec.offsetTop - (lai() ? 14 * U() : 12);
     if (top < sc.scrollTop || sec.offsetTop + sec.offsetHeight > sc.scrollTop + sc.clientHeight) sc.scrollTop = Math.max(0, top);
   }
   function homeKey(e, k, back) {
@@ -2620,16 +2650,17 @@
     if (back && zone === 'home' && homeView === 'jdet') { heroSecond(); return; }
     if (zone === 'side') {
       const n = SB().length;
-      if (k === 'ArrowUp') { if (sideIdx === 0) { SB().forEach(b => b.classList.remove('foc')); const a = pswA(); (a[2] || a[0]).focus(); return; } sideIdx = Math.max(0, sideIdx - 1); }
-      else if (k === 'ArrowDown') sideIdx = Math.min(n - 1, sideIdx + 1);
-      else if (k === 'ArrowRight' || back) { zone = 'home'; }
+      const lehed = () => { SB().forEach(b => b.classList.remove('foc')); const a = pswA(); (a[2] || a[0]).focus(); };
+      if (k === 'ArrowUp') return lehed();
+      if (k === 'ArrowLeft') { if (sideIdx === 0) return lehed(); sideIdx--; }
+      else if (k === 'ArrowRight') sideIdx = Math.min(n - 1, sideIdx + 1);
+      else if (k === 'ArrowDown' || back) { zone = 'home'; }
       else if (k === 'Enter') { sideGo(SB()[sideIdx].dataset.v); return; }
       markHome(); return;
     }
     if (k === 'ArrowLeft') {
       if (hFoc.r === -1 && hFoc.c > 0) hFoc.c--;
       else if (hFoc.r >= 0 && hFoc.c > 0) hFoc.c--;
-      else { zone = 'side'; sideIdx = sideOn(); }
     } else if (k === 'ArrowRight') {
       if (hFoc.r === -1) { if (hFoc.c < heroBtns().length - 1) hFoc.c++; else if (homeView === 'home') heroGo(1); }
       else hFoc.c = Math.min(railEls(hFoc.r).length - 1, hFoc.c + 1);
@@ -2638,6 +2669,7 @@
     } else if (k === 'ArrowUp') {
       if (hFoc.r > 0) { const x = curX(); hFoc.r--; hFoc.c = nearest(hFoc.r, x); }
       else if (hFoc.r === 0 && homeView !== 'jupiter' && homeView !== 'favs' && homeView !== 'duo') { hFoc.r = -1; hFoc.c = 0; }
+      else { zone = 'side'; sideIdx = sideOn(); }
     } else if (k === 'Enter') {
       if (hFoc.r === -1) { const b = heroBtns()[hFoc.c]; if (b) b.click(); return; }
       const el = railEls(hFoc.r)[hFoc.c], rm = el && el.querySelector('.rmx');
@@ -2785,14 +2817,14 @@
     $('hDate').textContent = d.toLocaleDateString('et-EE', { weekday: 'long', day: 'numeric', month: 'long' });
   };
   setInterval(hTick, 10000); hTick();
-  // Puldiga: menüü ülemiselt nupult ▲ → lehtede lüliti (◀ ▶ vali, OK ava, ▼ tagasi)
+  // Puldiga: sakkidelt ▲ või esimeselt sakilt ◀ → lehtede lüliti (◀ ▶ vali, OK ava, ▼ tagasi)
   const pswA = () => [...document.querySelectorAll('#ptop .psw a')];
   addEventListener('keydown', (e) => {
     const a = pswA(), i = a.indexOf(document.activeElement);
     if (i < 0) return;
     const k = e.key;
-    if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); a[Math.max(0, Math.min(a.length - 1, i + (k === 'ArrowRight' ? 1 : -1)))].focus(); }
-    else if (k === 'ArrowDown' || k === 'Escape' || k === 'Backspace') { e.preventDefault(); e.stopImmediatePropagation(); a[i].blur(); zone = 'side'; sideIdx = 0; markHome(); }
+    if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); if (k === 'ArrowRight' && i === a.length - 1) { a[i].blur(); zone = 'side'; sideIdx = 0; markHome(); return; } a[Math.max(0, Math.min(a.length - 1, i + (k === 'ArrowRight' ? 1 : -1)))].focus(); }
+    else if (k === 'ArrowDown' || k === 'Escape' || k === 'Backspace') { e.preventDefault(); e.stopImmediatePropagation(); a[i].blur(); zone = 'side'; sideIdx = sideOn(); markHome(); }
     else if (k === 'Enter') { e.stopImmediatePropagation(); }
     else if (k === 'ArrowUp') { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
@@ -2801,8 +2833,8 @@
   let GPX = 6, GCH = 230;            // px minutis, kanalitulba laius (telefonis kitsam)
   function gDims() {
     const w = innerWidth;
-    GCH = w < 700 ? 76 : w < 1000 ? 170 : 180;
-    GPX = w < 700 ? 4.5 : 6;
+    GCH = w < 700 ? 76 : lai() ? Math.round(34 * U()) : 170;
+    GPX = w < 700 ? 4.5 : lai() ? Math.round(10.5 * U()) / 10 : 6;
     $('guide').style.setProperty('--gch', GCH + 'px');
   }
   let gT0 = 0, gT1 = 0, gRow = 0, gCol = 0, gRows = [], gDay = 0, gList = [];
@@ -2856,6 +2888,7 @@
   $('gFind').addEventListener('input', () => { clearTimeout(gFindT); gFindT = setTimeout(() => { gBuildList(); gRow = 0; showDay(gDay); }, 200); });
   function openGuide() {
     if (zone === 'full') exitFull();
+    SB().forEach(b => b.classList.remove('foc'));
     setTimeout(saveView, 0);
     gFillBar();
     gBuildList();
@@ -2915,8 +2948,8 @@
     $('gIn').style.width = W + 'px';
     // kanalitulba lahtrid täpselt sama kõrged kui saadete read
     // (mõõtmine ei sobi: kui kava on peidus, on kõrgus 0 → kanalitulp kadus)
-    const rh = innerWidth <= 700 ? 58 : 64;
-    $('gColL').style.setProperty('--grh', rh + 'px');
+    const rh = innerWidth <= 700 ? 58 : lai() ? Math.round(9.6 * U()) : 64;
+    $('guide').style.setProperty('--grh', rh + 'px');
     if (now > gT0 && now < gT1) $('gIn').insertAdjacentHTML('beforeend', `<div class="gnow" style="left:${gx(now)}px;height:${gRows.length * rh}px"></div>`);
     gRulSync();
     const keepRow = Math.min(gRow, gRows.length - 1);
@@ -3834,7 +3867,7 @@
     const hp = [m[6], ...(m[12] || [])].filter(Boolean);
     bg.className = 'bg'; bg.style.backgroundImage = hp.length ? hp.map(u => `url("${u}")`).join(', ') : 'none';
     const gn = m[8];
-    $('heroLogo').innerHTML = `<span class="jb" style="background:#58a6ff">FILM</span>${m[4] ? `<span class="jb" style="background:#f5c518">IMDb ${esc(m[4])}</span>` : ''}${isDuoM(m) ? '<span class="jb duo">DUOPLAY · TASUTA</span>' : ''}`;
+    $('heroLogo').innerHTML = `<span class="jb" style="background:#ffb800">FILM</span>${m[4] ? `<span class="jb" style="background:#f5c518">IMDb ${esc(m[4])}</span>` : ''}${isDuoM(m) ? '<span class="jb duo">DUOPLAY · TASUTA</span>' : ''}`;
     $('heroTitle').textContent = m[1];
     $('heroMeta').innerHTML = [m[2] || '', durTxt(m[3]), gn.join(', '), m[10] >= 0 ? `aegub ${m[10] === 0 ? 'täna' : m[10] + ' päeva pärast'}` : ''].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('');
     $('heroDesc').textContent = m[7] || '';

@@ -44,7 +44,7 @@
     .dot.on { background: #FFD166; border-color: var(--ink); width: 2.2rem; height: 2.2rem; margin: -1.1rem; z-index: 3; } .dot[hidden] { display: none; }
     #rain { position: absolute; left: 0; top: 0; width: calc(1400 * var(--m)); height: calc(1080 * var(--m)); pointer-events: none; }
     .rkey { position: absolute; left: calc(170 * var(--m)); top: calc(722 * var(--m)); width: 24rem; font-size: 2.4rem; font-weight: 700; } .rkey[hidden] { display: none; }
-    .rkey i { display: block; height: 1.3rem; border-radius: .7rem; margin: .5rem 0 .3rem; background: linear-gradient(90deg, #5CB2AC 25%, #3E927E 25% 50%, #E2BE62 50% 75%, #E27854 75%); } .teler .rkey i { background: linear-gradient(90deg, #8AB85C 25%, #4E8E38 25% 50%, #ECC04E 50% 75%, #E46C42 75%); } .rkey span { display: flex; justify-content: space-between; font-weight: 600; }
+    .rkey i { display: block; height: 1.3rem; border-radius: .7rem; margin: .5rem 0 .3rem; background: linear-gradient(90deg, #5CB2AC 25%, #3E927E 25% 50%, #E2BE62 50% 75%, #E27854 75%); } .teler .rkey { display: none; } .rkey span { display: flex; justify-content: space-between; font-weight: 600; }
     .town.sea { color: #fff; } .town.sea:not(.on) { text-shadow: 0 0 .3rem var(--sea), 0 0 .5rem var(--sea), 0 0 .7rem var(--sea), 0 0 .9rem var(--sea); } .town.sea:not(.on) b .ico { filter: drop-shadow(0 0 .3rem var(--sea)) drop-shadow(0 0 .4rem var(--sea)); }
     .town em i { font-style: normal; } #app[data-layer="rand"] .a-nl { margin-left: -1.8rem; } .town em { display: block; font-style: normal; font-size: 2.2rem; font-weight: 700; line-height: 1.15; color: #0D3F82; } .town em[hidden] { display: none; } .town.sea em, .town.on em { color: #9CCBFF; }
     .town b { display: flex; align-items: center; justify-content: center; gap: .7rem; font-size: 4.2rem; font-weight: 800; letter-spacing: -.02em; }
@@ -690,17 +690,36 @@
     } catch (e) {}
   }
   // Sajualad on ühtlased astmed nagu ilmaradaril (mm/h alates, värv, läbipaistvus): roheline ja kollane eristuvad sinisest merest, heledast maast ja ööst
-  // Teler (960×540) tugevdab sinist nii palju, et telefoni rohekas toon sulab seal merega kokku: seal on peaaegu sinise vabad ja katvamad värvid
-  const RVARV = { tava: [[.1, 92, 178, 172, .46], [.5, 62, 146, 126, .6], [1.5, 226, 190, 98, .68], [4, 226, 120, 84, .78]], teler: [[.1, 138, 184, 92, .66], [.5, 78, 142, 56, .8], [1.5, 236, 192, 78, .84], [4, 228, 108, 66, .88]] };
-  const onTeler = () => innerWidth > 760 && innerWidth <= 1100; let RC = RVARV.tava;
+  const RC = [[.1, 92, 178, 172, .46], [.5, 62, 146, 126, .6], [1.5, 226, 190, 98, .68], [4, 226, 120, 84, .78]];
+  // Teleris (960×540) värvilaigud ei tööta: ekraan moonutab toone (rohekas sulab merega kokku, roheline karjub). Seal näitavad sadu vihmatriibud: tugevam sadu = tihedamad ja pikemad.
+  // Triibud ei lähe linnade, tundide ega nuppude alla. [mm/h alates, samm, pikkus, paksus] kaardi ühikutes
+  const onTeler = () => innerWidth > 760 && innerWidth <= 1100, VT = [[.1, 45, 17, 3], [.5, 35, 24, 3.4], [1.5, 28, 30, 4], [4, 23, 36, 4.8]];
+  const BS = f => [(1 - f) ** 3 / 6, (3 * f ** 3 - 6 * f * f + 4) / 6, (-3 * f ** 3 + 3 * f * f + 3 * f + 1) / 6, f ** 3 / 6];
+  function drawTriibud(VV) {
+    const cv = $('rain'); if (cv.width !== 1400) { cv.width = 1400; cv.height = 1080; } const g = cv.getContext('2d'); g.clearRect(0, 0, 1400, 1080); if (!VV) return;
+    const m = $('map').getBoundingClientRect(), q = m.width / 1400; if (!q) return; const cl = (v, n) => Math.max(0, Math.min(n - 1, v));
+    const sadu = (x, y) => { const gx = (x / 154.762 + 20.6 - RG.lon) / RG.dx, gy = (RG.lat - 60.15 + y / 297.04) / RG.dy, i = Math.floor(gx), j = Math.floor(gy), u = BS(gx - i), w = BS(gy - j); let v = 0; for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) v += w[b] * u[a] * VV[cl(j - 1 + b, RG.y) * RG.x + cl(i - 1 + a, RG.x)]; return v; };
+    const ees = [...document.querySelectorAll('.town:not([hidden]), .tabs, #vaade, #hours, #teade, .info, .clock')].map(e => e.getBoundingClientRect()).filter(b => b.width).map(b => [(b.left - m.left) / q - 12, (b.top - m.top) / q - 10, (b.right - m.left) / q + 12, (b.bottom - m.top) / q + 10]);
+    const koht = drawTriibud.koht ||= new Map(), maa = drawTriibud.maa ||= new Path2D(document.getElementById('est').getAttribute('d')), jarv = drawTriibud.jarv ||= new Path2D(document.querySelector('.map .lake').getAttribute('d')); g.lineCap = 'round';
+    VT.forEach(([, st, len, w], n) => {
+      for (let b = 0, y = 10; y < 860; y += st * .8, b++) for (let x = 20 + (b % 2) * st / 2; x < 1390; x += st) {
+        const v = sadu(x, y); if (v < VT[n][0] || (VT[n + 1] && v >= VT[n + 1][0])) continue; const dx = len * .38, x2 = x - dx, y2 = y + len;
+        if (ees.some(e => x > e[0] && x2 < e[2] && y2 > e[1] && y < e[3])) continue;
+        const mx = x - dx / 2, my = y + len / 2, id = n + ':' + x + ':' + b; let peal = koht.get(id); if (peal === undefined) koht.set(id, peal = g.isPointInPath(maa, mx, my) && !g.isPointInPath(jarv, mx, my));
+        g.strokeStyle = peal ? 'rgba(24,62,132,.72)' : 'rgba(196,220,255,.72)'; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
+      }
+    });
+  }
   function drawRain(ms) {
-    RC = onTeler() ? RVARV.teler : RVARV.tava; $('app').classList.toggle('teler', onTeler());
-    const k = ms === null || !RAIN ? -1 : Math.floor((ms - RAIN.t0) / H) + 1, on = RAIN && RAIN.v[0][k] != null, key = on ? RAIN.at + ':' + k + (onTeler() ? 't' : '') : '', VV = on ? RAIN.v.map(v => v[k]) : null; let any = false;   // väärtus kell X = eelmise tunni summa
-    if (key !== rainShown) {
-      const cv = $('rain'), g = cv.getContext('2d'), W = cv.width, HH = cv.height; g.clearRect(0, 0, W, HH); rainShown = key; drawRain.any = false;
+    const tv = onTeler(); $('app').classList.toggle('teler', tv);
+    const k = ms === null || !RAIN ? -1 : Math.floor((ms - RAIN.t0) / H) + 1, on = RAIN && RAIN.v[0][k] != null, key = on ? RAIN.at + ':' + k + (tv ? `t${layer}${sel}${jsel}${at}` : '') : '', VV = on ? RAIN.v.map(v => v[k]) : null; let any = false;   // väärtus kell X = eelmise tunni summa
+    if (tv) {   // pärast linnade paigutamist, et triibud neist mööda läheksid
+      if (key !== rainShown) { rainShown = key; requestAnimationFrame(() => { if (rainShown !== key) return; drawTriibud(key ? VV : null); }); }
+    } else if (key !== rainShown) {
+      const cv = $('rain'); if (cv.width !== 700) { cv.width = 700; cv.height = 540; } const g = cv.getContext('2d'), W = cv.width, HH = cv.height; g.clearRect(0, 0, W, HH); rainShown = key; drawRain.any = false;
       if (key) {
         // Sujuv pind (kuup-B-splain) 13×9 võrgust, iga astme serv on terav
-        const d = g.createImageData(W, HH), bs = f => [(1 - f) ** 3 / 6, (3 * f ** 3 - 6 * f * f + 4) / 6, (-3 * f ** 3 + 3 * f * f + 3 * f + 1) / 6, f ** 3 / 6], cl = (v, n) => Math.max(0, Math.min(n - 1, v)), sx = 1400 / W, sy = 1080 / HH;
+        const d = g.createImageData(W, HH), bs = BS, cl = (v, n) => Math.max(0, Math.min(n - 1, v)), sx = 1400 / W, sy = 1080 / HH;
         const X = Array.from({ length: W }, (_, x) => { const gx = ((x + .5) * sx / 154.762 + 20.6 - RG.lon) / RG.dx, i = Math.floor(gx); return [i, bs(gx - i)]; });
         for (let y = 0; y < HH; y++) {
           const gy = (RG.lat - 60.15 + (y + .5) * sy / 297.04) / RG.dy, j = Math.floor(gy), w = bs(gy - j), row = Array.from({ length: RG.x }, (_, a) => w.reduce((t, q, m) => t + q * VV[cl(j - 1 + m, RG.y) * RG.x + a], 0));

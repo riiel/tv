@@ -603,7 +603,7 @@
     const days = [1, 2, 3].map(n => [n, dayInfo(t, n)]).filter(x => x[1]).map(([n, d]) => [dayName(n), wxIcon(d.sym) + range(d)]);
     const sun = s ? `${s.rise}–${s.set}` : '–', mv = vesi(t, at);
     if (layer === 'ilm')
-      return { h: `${t.n} ${deg(r.T)}`, p: `${at ? kl + ' ' : ''}${wxText(r.sym)}, tajutav ${deg(feels(r.T, r.w))}`, rows: [['Tuul', `${Math.round(r.w)} m/s ${ILMAKAAR[Math.round(r.dir / 45) % 8]}`], at ? ['Sadu sel tunnil', r.p1 == null ? '–' : r.p1 < .1 ? 'ei ole' : `${num(r.p1, 1)} mm`] : rainNext(t), ...(mv == null ? [] : [[t.jarv ? 'Järvevesi' : 'Merevesi', kraad1(mv)]]), ['Päike', sun], ...days].slice(0, 6) };
+      return { h: `${t.n} ${deg(r.T)}`, p: `${at ? kl + ' ' : ''}${wxText(r.sym)}, tajutav ${deg(feels(r.T, r.w))}`, rows: [['Tuul', `${Math.round(r.w)} m/s ${ILMAKAAR[Math.round(r.dir / 45) % 8]}`], at ? ['Sadu sel tunnil', r.p1 == null ? '–' : r.p1 < .1 ? 'ei ole' : `${num(r.p1, 1)} mm`] : rainNext(t), ...(mv == null ? [] : [['Vesi', kraad1(mv)]]), ['Päike', sun], ...days].slice(0, 6) };
     if (layer === 'tuul') { const m = dayInfo(t, 1), w12 = (t.wx || []).filter(x => x.t > Date.now() && x.t < Date.now() + 12 * H).reduce((a, x) => Math.max(a, x.w), 0);
       return { h: `${t.n} ${Math.round(r.w)} m/s`, p: `${at ? kl + ' ' : ''}puhub ${ILMAKAAR[Math.round(r.dir / 45) % 8]}`, rows: [['12 tunni tugevaim', `${Math.round(w12)} m/s`], ['Homme kuni', m ? `${Math.round(m.wind)} m/s` : '–'], ['Tajutav', deg(feels(r.T, r.w))], ['Õhurõhk', `${Math.round(r.hpa)} hPa`], ['Niiskus', `${Math.round(r.hum)}%`], ['Pilvi', `${Math.round(r.c)}%`]] }; }
     if (layer === 'rand') {

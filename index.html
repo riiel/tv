@@ -44,7 +44,7 @@
     .dot.on { background: #FFD166; border-color: var(--ink); width: 2.2rem; height: 2.2rem; margin: -1.1rem; z-index: 3; } .dot[hidden] { display: none; }
     #rain { position: absolute; left: 0; top: 0; width: calc(1400 * var(--m)); height: calc(1080 * var(--m)); pointer-events: none; }
     .rkey { position: absolute; left: calc(170 * var(--m)); top: calc(722 * var(--m)); width: 24rem; font-size: 2.4rem; font-weight: 700; } .rkey[hidden] { display: none; }
-    .rkey i { display: block; height: 1.3rem; border-radius: .7rem; margin: .5rem 0 .3rem; background: linear-gradient(90deg, #5CB2AC 25%, #3E927E 25% 50%, #E2BE62 50% 75%, #E27854 75%); } .rkey span { display: flex; justify-content: space-between; font-weight: 600; }
+    .rkey i { display: block; height: 1.3rem; border-radius: .7rem; margin: .5rem 0 .3rem; background: linear-gradient(90deg, #5CB2AC 25%, #3E927E 25% 50%, #E2BE62 50% 75%, #E27854 75%); } .teler .rkey i { background: linear-gradient(90deg, #8AB85C 25%, #4E8E38 25% 50%, #ECC04E 50% 75%, #E46C42 75%); } .rkey span { display: flex; justify-content: space-between; font-weight: 600; }
     .town.sea { color: #fff; } .town.sea:not(.on) { text-shadow: 0 0 .3rem var(--sea), 0 0 .5rem var(--sea), 0 0 .7rem var(--sea), 0 0 .9rem var(--sea); } .town.sea:not(.on) b .ico { filter: drop-shadow(0 0 .3rem var(--sea)) drop-shadow(0 0 .4rem var(--sea)); }
     .town em i { font-style: normal; } #app[data-layer="rand"] .a-nl { margin-left: -1.8rem; } .town em { display: block; font-style: normal; font-size: 2.2rem; font-weight: 700; line-height: 1.15; color: #0D3F82; } .town em[hidden] { display: none; } .town.sea em, .town.on em { color: #9CCBFF; }
     .town b { display: flex; align-items: center; justify-content: center; gap: .7rem; font-size: 4.2rem; font-weight: 800; letter-spacing: -.02em; }
@@ -690,9 +690,12 @@
     } catch (e) {}
   }
   // Sajualad on ühtlased astmed nagu ilmaradaril (mm/h alates, värv, läbipaistvus): roheline ja kollane eristuvad sinisest merest, heledast maast ja ööst
-  const RC = [[.1, 92, 178, 172, .46], [.5, 62, 146, 126, .6], [1.5, 226, 190, 98, .68], [4, 226, 120, 84, .78]];
+  // Teler (960×540) tugevdab sinist nii palju, et telefoni rohekas toon sulab seal merega kokku: seal on peaaegu sinise vabad ja katvamad värvid
+  const RVARV = { tava: [[.1, 92, 178, 172, .46], [.5, 62, 146, 126, .6], [1.5, 226, 190, 98, .68], [4, 226, 120, 84, .78]], teler: [[.1, 138, 184, 92, .66], [.5, 78, 142, 56, .8], [1.5, 236, 192, 78, .84], [4, 228, 108, 66, .88]] };
+  const onTeler = () => innerWidth > 760 && innerWidth <= 1100; let RC = RVARV.tava;
   function drawRain(ms) {
-    const k = ms === null || !RAIN ? -1 : Math.floor((ms - RAIN.t0) / H) + 1, on = RAIN && RAIN.v[0][k] != null, key = on ? RAIN.at + ':' + k : '', VV = on ? RAIN.v.map(v => v[k]) : null; let any = false;   // väärtus kell X = eelmise tunni summa
+    RC = onTeler() ? RVARV.teler : RVARV.tava; $('app').classList.toggle('teler', onTeler());
+    const k = ms === null || !RAIN ? -1 : Math.floor((ms - RAIN.t0) / H) + 1, on = RAIN && RAIN.v[0][k] != null, key = on ? RAIN.at + ':' + k + (onTeler() ? 't' : '') : '', VV = on ? RAIN.v.map(v => v[k]) : null; let any = false;   // väärtus kell X = eelmise tunni summa
     if (key !== rainShown) {
       const cv = $('rain'), g = cv.getContext('2d'), W = cv.width, HH = cv.height; g.clearRect(0, 0, W, HH); rainShown = key; drawRain.any = false;
       if (key) {

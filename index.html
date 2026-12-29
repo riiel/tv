@@ -144,9 +144,9 @@
     .ra .art { font-size: 2.5rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: .3rem; }
     .sp { align-self: center; display: block; min-width: 0; }
     .sp .lab { color: #FFC794; } .sp .big { font-size: 3.6rem; font-weight: 800; line-height: 1.1; margin: .2rem 0; }
-    .sp .nx { font-size: 2.5rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sp .nx { font-size: 2.6rem; font-weight: 700; line-height: 1.2; margin-top: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sp .nx span { display: block; font-size: 2.3rem; font-weight: 600; color: #FFC794; }
     .sp .cnt { font-size: 2.6rem; font-weight: 700; }
-    .sp .sc { font-size: 7.4rem; font-weight: 800; line-height: 1; letter-spacing: -.03em; } .sp .sc + .big { font-size: 2.9rem; }
+    .sp .sc { font-size: 7.4rem; font-weight: 800; line-height: 1; letter-spacing: -.03em; } .sp .sc + .big { font-size: 2.9rem; } .sp .sc.vaike { font-size: 5.4rem; }
     .sp .live::before { content: ''; display: inline-block; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #FF5B5B; flex: none; }
     .ft { grid-column: 1 / -1; align-self: end; display: flex; justify-content: space-between; gap: 3rem; font-size: 2.4rem; font-weight: 600; color: #B4C3D2; white-space: nowrap; overflow: hidden; }
     .ft div { display: flex; gap: 3.4rem; } .ft .up { color: #7FE3AE; } .ft .dn { color: #FF9C8F; }
@@ -891,9 +891,9 @@
     const up = nextEvents(), today = iso(Date.now()), done = events.filter(e => e.score && e.date === today && e.title).sort((x, y) => start(y) - start(x))[0], n = up[0], el = $('sport');
     el.setAttribute('href', sportOpen ? '/' : '/sport/');
     if (sportOpen) { const t = TOWNS[sel], r = nowRow(t); sportInfo(); el.innerHTML = `<div class="lab">${t.n} praegu</div>` + (r ? `<div class="ilmake">${wxIcon(r.sym)}${deg(r.T)}</div><div class="cnt">${wxText(r.sym)}, tuul ${Math.round(r.w)} m/s</div>` : ''); return; }
-    const nx = e => e ? `<div class="nx">${alaIco(e)}${esc(when(e))}: ${esc(e.title)}</div>` : '', big = e => `<div class="big">${esc(e.title)}</div>`, sc = v => `<div class="sc">${esc(String(v).replace(':', '–'))}</div>`;
+    const nx = e => e ? `<div class="nx"><span>${alaIco(e)}${esc(when(e))}</span>${esc(e.title)}</div>` : '', big = e => `<div class="big">${esc(e.title)}</div>`, sc = v => `<div class="sc">${esc(String(v).replace(':', '–'))}</div>`;
     if (n && n.live && n.live.score) { const l = n.live; el.innerHTML = `<div class="lab live">${alaIco(n)}${esc(l.pause || [l.period, l.clock].filter(Boolean).join(', ') || 'Mäng käib')}</div>${sc(l.score)}${big(n)}`; return; }
-    if (done && !(n && n.date === today)) { el.innerHTML = `<div class="lab">${alaIco(done)}${done.result === 'W' ? 'Võit!' : 'Lõppes'}</div>${sc(done.score)}${big(done)}${nx(n)}`; return; }
+    if (done && !(n && n.date === today)) { el.innerHTML = `<div class="lab">${alaIco(done)}${done.result === 'W' ? 'Võit!' : 'Lõppes'}</div>${sc(done.score).replace('"sc"', n ? '"sc vaike"' : '"sc"')}${big(done)}${nx(n)}`; return; }
     if (!n) { el.innerHTML = '<div class="lab">Sport</div><div class="big">Mänge ei ole</div>'; return; }
     const min = n.time && !n.end ? Math.ceil((start(n) - Date.now()) / 60000) : -1, h = Math.floor(min / 60);
     el.innerHTML = `<div class="lab">${alaIco(n)}${esc(when(n))}</div>${big(n)}${min > 0 && min < 12 * 60 ? `<div class="cnt">algab ${h ? `${h} t ` : ''}${min % 60 ? `${min % 60} min ` : ''}pärast</div>` : nx(up[1])}`;

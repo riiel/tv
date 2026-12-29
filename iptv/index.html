@@ -2967,7 +2967,7 @@
       r.ps.forEach((p, pi) => {
         const x0 = Math.max(p[0], gT0), x1 = Math.min(p[1], gT1);
         const cls = p[0] <= now && now < p[1] ? ' live' : p[1] <= now ? (p[5] ? ' rec' : ' past') : hasRem(r.c.id, p[0]) ? ' rem' : '';
-        h += `<div class="gp${cls}" data-r="${ri}" data-p="${pi}" style="left:${gx(x0) + 2}px;width:${Math.max(4, (x1 - x0) / 60000 * GPX - 4)}px"><b>${p[5] && p[1] <= now ? '<i class="rc">⟲</i>' : ''}${esc(p[2])}</b><span>${gTyhi(p) ? '' : hhmm(p[0]) + '–' + hhmm(p[1])}</span></div>`;
+        h += `<div class="gp${cls}" data-r="${ri}" data-p="${pi}" style="left:${gx(x0) + 2}px;width:${Math.max(4, (x1 - x0) / 60000 * GPX - 4)}px"><b>${p[5] && p[1] <= now ? '<i class="rc">⟲</i>' : ''}${esc(p[2])}</b><span>${gTyhi(p) ? '' : hhmm(p[0]) + ((x1 - x0) / 60000 * GPX < (lai() ? 17 * U() : 100) ? '' : '–' + hhmm(p[1]))}</span></div>`;
       });
       h += '</div>';
     });
@@ -3112,8 +3112,24 @@
     $('gX').scrollLeft += e.deltaY * 1.5;
   }, { passive: false });
   // Ajarida liigub saadetega külgsuunas kaasa
-  function gRulSync() { $('gRul').style.transform = `translateX(${-$('gX').scrollLeft}px)`; }
+  // Saade, mille algus on vasaku serva taga: nihuta tekst nähtavasse ossa (pikk nimi lõpeb siis kolme punktiga, mitte ei lõiku algusest)
+  let gNihe = [];
+  function gTekstid() {
+    const X = $('gX').scrollLeft, b = $('gBody'), rh = parseFloat($('guide').style.getPropertyValue('--grh')) || 60, uus = [];
+    const a = Math.max(0, Math.floor(b.scrollTop / rh) - 2), z = Math.min(gRows.length, Math.ceil((b.scrollTop + b.clientHeight) / rh) + 2);
+    for (let ri = a; ri < z; ri++) {
+      const pi = gRows[ri].ps.findIndex(p => gx(Math.max(p[0], gT0)) + 2 < X && gx(Math.min(p[1], gT1)) - 2 > X); if (pi < 0) continue;
+      const rida = $('gIn').children[ri], el = rida && rida.children[pi]; if (!el) continue;
+      const x0 = gx(Math.max(gRows[ri].ps[pi][0], gT0)) + 2, w = gx(Math.min(gRows[ri].ps[pi][1], gT1)) - 2 - x0;
+      el.style.setProperty('--nihe', Math.max(0, Math.min(X - x0, w - 40)) + 'px'); uus.push(el);
+    }
+    gNihe.forEach(el => { if (!uus.includes(el)) el.style.removeProperty('--nihe'); });
+    gNihe = uus;
+  }
+  let gTk = 0;
+  function gRulSync() { $('gRul').style.transform = `translateX(${-$('gX').scrollLeft}px)`; if (!gTk) gTk = requestAnimationFrame(() => { gTk = 0; gTekstid(); }); }
   $('gX').addEventListener('scroll', gRulSync, { passive: true });
+  $('gBody').addEventListener('scroll', gRulSync, { passive: true });
   $('gNextDay').addEventListener('click', () => showDay(gDay + 1, 'keep'));
   $('gClose').addEventListener('click', closeGuide);
 

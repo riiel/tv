@@ -97,7 +97,7 @@
     .sub [aria-pressed="true"] { background: #7DF0BE; color: #083138; }
     #app:not([data-layer="virmalised"]) #sub, #app:not([data-sakk="ilm"]) #vaade { display: none; }
     #vaade button[hidden] { display: none; } #vaade [aria-pressed="true"] { background: rgba(255,255,255,.2); color: #fff; } #vaade .kinni[aria-pressed="true"] { background: #fff; color: #0A1622; }
-    .map.vahetus .town > * { animation: numbrid .7s ease-out both; } @keyframes numbrid { from { opacity: 0; } }
+    .map.vahetus .town > *, .map.vahetus ~ .hours :is(h2, .h > *) { animation: numbrid .7s ease-out both; } @keyframes numbrid { from { opacity: 0; } }
     @media (min-width: 761px) { :is([data-layer="virmalised"], [data-sakk="ilm"]) .hours { top: 17.8rem; } :is([data-layer="virmalised"], [data-sakk="ilm"]) .hours .h { padding-top: .5rem; padding-bottom: .5rem; } }
     .world { display: none; }
     /* Öö on lehe enda taustavärv, päev on heledam: kaart sulab servades lehe sisse */
@@ -226,7 +226,7 @@
       .jaamad { grid-template-columns: 1fr 1fr; gap: 1.4rem; } .jaamad button { height: 21rem; } .jaamad svg { width: 8rem; height: 8rem; } .m-muusika .body { display: block; } .s2 { display: block; } .pilt { width: 22rem; height: 22rem; margin: 0 auto; } #s-l { text-align: center; } .nupud { justify-content: center; } #s-r { display: block; margin-top: 3rem; } .lood { overflow: visible; } .hrida { grid-template-columns: 1fr 7rem 12rem 7rem; font-size: 2.9rem; } .kes { gap: 1.6rem; } .seg button { padding: 0 2.4rem; font-size: 2.5rem; }
       .ft { align-self: stretch; white-space: normal; flex-direction: column; gap: 1rem; } .ft div { flex-wrap: wrap; gap: .6rem 2.4rem; }
     }
-    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .map.vahetus .town > * { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .map.vahetus .town > *, .map.vahetus ~ .hours :is(h2, .h > *) { animation: none; } }
   </style>
 </head>
 <body>
@@ -363,7 +363,7 @@
   const suvi = () => { const d = new Date(), k = (d.getMonth() + 1) * 100 + d.getDate(); return k >= 515 && k <= 915; };
   siinLinn();
   const LAYERS = { ilm: 'Ilm', homme: '5 päeva', virmalised: 'Virmalised', elekter: 'Elekter' };
-  // Saki „Ilm” kolm vaadet: kaart, värv ja vasak veerg jäävad samaks, linnade juures vahetuvad ainult numbrid
+  // Saki „Ilm” kolm vaadet: kaart, värv ja vasak veerg jäävad samaks, vahetuvad linnade numbrid ja paremal tunnid
   const VAATED = { ilm: 'Temperatuur', tuul: 'Tuul', rand: suvi() ? 'Rand' : 'Meri' };
   // Värvid: [meri, naabermaad, Eesti, tekst]. Ilmakihil hommik/päev/õhtu/öö, teised kihid lähevad öösel tumedamaks.
   const PAL = { elekter: ['#24433F', '#34544F', '#D3E3DE', '#112522'], ilm: ['#1D4A8C', '#315D9E', '#C9DDFB', '#0D2A57'], virmalised: ['#0F4C55', '#29636C', '#B9EBDB', '#083138'], homme: ['#33435A', '#43546C', '#D9E0E9', '#18222F'],
@@ -534,8 +534,8 @@
   $('vaade').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; const k = b.dataset.v; kinni = kinni === k ? '' : k; kinniAjuti = false; if (kinni) setVaade(k); keriNupp(); draw(); });
   // Vajutatud vaade jääb ette (kinni), kuni vajutad uuesti, valid teise saki või ▶; teatest avatud vaade ainult 2 minutiks
   let kinni = '', kinniAjuti = false;
-  function setVaade(k) { if (k === layer) return; layer = k; jsel = -1; draw(); const m = $('map'); m.classList.remove('vahetus'); void m.offsetWidth; m.classList.add('vahetus'); }
-  const vorm = () => VAATED[layer] ? kinni || (jsel >= 0 ? 'rand' : 'ilm') : layer;   // mida näitavad vasak veerg ja tunnid
+  function setVaade(k) { if (k === layer) return; layer = k; jsel = -1; draw(); const m = $('map'); m.classList.remove('vahetus'); void m.offsetWidth; m.classList.add('vahetus'); clearTimeout(setVaade.t); setVaade.t = setTimeout(() => m.classList.remove('vahetus'), 800); }
+  const vorm = () => VAATED[layer] ? kinni || (jsel >= 0 ? 'rand' : 'ilm') : layer;   // mida näitab vasak veerg
   function setLayer(k, ise) { layer = k; at = null; paev = 1; jsel = -1; kinni = VAATED[k] && k !== 'ilm' ? k : ''; kinniAjuti = !!kinni; if (kinni && !ise) keriOota = performance.now() + KERI_PAUS; keriNupp(); clearTimeout(atTimer); if (!ise) { store.set('kaart_kiht', VAATED[layer] ? 'ilm' : layer); world = store.get('kaart_maailm') === '1'; } else if (k === 'virmalised') world = maaVaated()[0]; draw(); drawWorld(); }
 
   // Ise vahetumine sakkide järjekorras: Ilm (3 vaadet × 10 s) → 5 päeva (5 × 6 s) → Virmalised (Eesti 15 s, maailm 15 s) → Elekter (20 s) → algusest.
@@ -624,12 +624,12 @@
     const kesk = d.rows.reduce((p, x) => Math.abs(x.t - dayStart(paev) - 13 * H) < Math.abs(p.t - dayStart(paev) - 13 * H) ? x : p);
     return { h: `${t.n} ${at ? deg(r.T) : range(d)}`, p: at ? `${kl} ${wxText(r.sym)}, tuul ${Math.round(r.w)} m/s` : `${pn} ${wxText(d.sym)}`, rows: [['Tuul kuni', `${Math.round(d.wind)} m/s`], ['Sademeid', d.rain < .1 ? 'ei ole' : `${num(d.rain, 1)} mm`], ['Tajutav päeval', deg(feels(kesk.T, kesk.w))], ['Päike', s1 ? `${s1.rise}–${s1.set}` : '–'], ...(paev === 1 ? [['Elekter', elTomorrow()]] : []), ['Mäng', ev ? alaIco(ev) + (ev.time || 'jah') : 'ei ole']] };
   }
-  function hourRows(t) {
-    const layer = vorm();
-    let list, f, head = 'Tunnid', first = 'Nüüd'; const pick = true, laine = layer === 'rand' && !suvi() && !(t.jarv && !t.ee);
+  function hourRows(t) {   // tunnid näitavad alati sama asja mis kaart (temperatuur, tuul või meri), ka ise vahetudes
+    const sisemaa = layer === 'rand' && t.sst == null && !t.ee; if (sisemaa) t = TOWNS[0];   // sisemaal merd ei ole: Pärnu laine
+    let list, f, head = layer === 'tuul' ? 'Tuul, m/s' : 'Tunnid', first = 'Nüüd'; const pick = true, laine = layer === 'rand' && !suvi() && !(t.jarv && !t.ee);
     if (layer === 'virmalised') { const n = night(t), st = Math.max(1, Math.ceil(n.length / 8)); head = 'Öösel'; first = 'Öö'; list = n.filter((_, i) => i % st === 0).slice(0, 8); f = ms => [ico(rowAt(t, ms)?.c > 65 ? 'cloud' : rowAt(t, ms)?.c > 25 ? 'cloudMoon' : 'moon'), Math.round(auroraAt(t, ms) || 0) + '%']; }
     else {
-      const from = Math.floor(Date.now() / H) * H + H; if (laine) head = t.ee ? 'Laine ≈ m' : 'Laine, m';
+      const from = Math.floor(Date.now() / H) * H + H; if (laine) head = t.ee ? 'Laine ≈ m' : sisemaa ? 'Pärnu laine' : 'Laine, m';
       list = layer === 'homme' ? [8, 14, 20].map(h => new Date(dayStart(paev)).setHours(h)).filter(ms => rowAt(t, ms)) : Array.from({ length: 8 }, (_, i) => from + i * 2 * H);
       f = ms => { if (laine) { const m = meri(t, ms); return m.h == null ? ['', '–'] : [m.dir == null || m.h < .1 ? '' : windArrow(m.dir), num(m.h, 1)]; } const r = rowAt(t, ms); return !r ? ['', '–'] : layer === 'tuul' ? [windArrow(r.dir), `${Math.round(r.w)}`] : [wxIcon(r.sym), deg(r.T)]; };
     }

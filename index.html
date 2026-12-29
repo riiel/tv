@@ -536,11 +536,10 @@
   const vorm = () => VAATED[layer] ? kinni || (jsel >= 0 ? 'rand' : 'ilm') : layer;   // mida näitavad vasak veerg ja tunnid
   function setLayer(k, ise) { layer = k; at = null; paev = 1; jsel = -1; kinni = VAATED[k] && k !== 'ilm' ? k : ''; kinniAjuti = !!kinni; if (kinni && !ise) keriOota = performance.now() + KERI_PAUS; keriNupp(); clearTimeout(atTimer); if (!ise) { store.set('kaart_kiht', VAATED[layer] ? 'ilm' : layer); world = store.get('kaart_maailm') === '1'; } else if (k === 'virmalised') world = maaVaated()[0]; draw(); drawWorld(); }
 
-  // Ise vahetumine: Ilm (3 vaadet × 10 s) → 5 päeva (5 × 6 s) → virmalised (Eesti 15 s, maailm 15 s; ainult pimedal ajal, kui neid on lootust näha) → algusest.
-  // Elekter avaneb ainult vajutades. Puudutus, klõps või puldi nupp peatab 2 minutiks; nupp sakkide ees lülitab päris välja.
+  // Ise vahetumine sakkide järjekorras: Ilm (3 vaadet × 10 s) → 5 päeva (5 × 6 s) → Virmalised (Eesti 15 s, maailm 15 s) → Elekter (20 s) → algusest.
+  // Puudutus, klõps või puldi nupp peatab 2 minutiks; nupp sakkide ees lülitab päris välja.
   const KERI = 20000, KERI_PAEV = 6000, KERI_MAA = 15000, KERI_PAUS = 120000, KERI_VAADE = 10000; let kerib = store.get('kaart_keri') !== '0', keriNext = 0, keriOota = 0;
-  const kihtOlemas = k => k === 'rand' ? TOWNS.some(t => t.sst != null) : TOWNS.some(t => (t.wx || []).length);
-  const virmLootust = () => sunAlt(TOWNS[sel], Date.now()) < -6 && bestNight(TOWNS[sel])?.p >= 10;   // valitud linna järgi, sest vasak veerg räägib temast
+  const kihtOlemas = k => k === 'rand' ? TOWNS.some(t => t.sst != null) : k === 'virmalised' ? maaVaated().length > 0 : k === 'elekter' ? !!EL.cur : TOWNS.some(t => (t.wx || []).length);
   // Virmaliste kihil näitame kõigepealt Eestit, siis maailma (false = Eesti, true = maailm). Suvel, kui Eestis on öö liiga valge, jääb ainult maailm.
   const maaVaated = () => [...(TOWNS.some(bestNight) ? [false] : []), ...(OV.n ? [true] : [])];
   function setMaa(w) { if (w === world) return; world = w; draw(); drawWorld(); }
@@ -562,7 +561,7 @@
     document.querySelector('.info').setAttribute('aria-live', 'off');
     if (!keriNext) { S.tee(0); alusta(); $('app').classList.add('kerib'); }
     else if (n < keriNext) S.tee(Math.max(0, S.n - 1 - Math.floor((keriNext - n - 1) / S.ms)));
-    else { setLayer(VAATED[layer] ? 'homme' : layer === 'homme' && virmLootust() ? 'virmalised' : 'ilm', true); S = sammud(); alusta(); }
+    else { const L = Object.keys(LAYERS); let i = L.indexOf(VAATED[layer] ? 'ilm' : layer); do i = (i + 1) % L.length; while (i && !kihtOlemas(L[i])); setLayer(L[i], true); S = sammud(); alusta(); }
     setTimeout(() => document.querySelector('.info').setAttribute('aria-live', 'polite'), 300);
   }
   $('map').addEventListener('click', e => { const b = e.target.closest('.town'); if (b) { const i = +b.dataset.i; jsel = TOWNS[i].ee ? i : -1; if (jsel >= 0) return draw(); sel = i; store.set('kaart_linn', TOWNS[sel].siin ? '@siin' : TOWNS[sel].n); draw(); } });

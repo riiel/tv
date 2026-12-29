@@ -2847,7 +2847,9 @@
       const qs = new URLSearchParams({ f: 'archive', date });
       if (store.get('pin', '')) qs.set('pin', store.get('pin', ''));
       if (adultPin) qs.set('apin', adultPin);
-      arch[date] = fetch('/api/iptv?' + qs).then(r => r.ok ? r.json() : { ch: {} }).catch(() => ({ ch: {} }));
+      const kysi = () => fetch('/api/iptv?' + qs).then(r => r.ok ? r.json() : { ch: {} }).catch(() => ({ ch: {} }));
+      // esimene katse ebaõnnestub vahel (AmazerTV aeglane): küsi 1,5 s pärast korra uuesti, muidu jääks õhtune kava enne praegust aega tühjaks
+      arch[date] = kysi().then(d => d && d.ch && Object.keys(d.ch).length ? d : new Promise(ok => setTimeout(ok, 1500)).then(kysi));
       arch[date].then(d => { if (!d || !d.ch || !Object.keys(d.ch).length) setTimeout(() => delete arch[date], 60000); });
     }
     return arch[date];
@@ -3769,6 +3771,35 @@
     else el.remove();
   };
   // Kanalilogo ei avane → proovi AmazerTV logo (assets/img/channels/channel_<id>.png), siis lühend
+  // Logo taust heleduse järgi: tume või värviline logo → hele taust, valge/hall logo → tume taust, oma taustaga pilt → taustata.
+  // Loetakse väikeselt lõuendilt (vajab CORS-i); kui sait ei luba, jääb keskmine toon, kus paistavad mõlemad. Tulemus on seadmes meeles.
+  const toonid = store.get('logoToon', {}), toonP = {};
+  let toonS = null;
+  function logoToon(src) {
+    if (toonid[src]) return Promise.resolve(toonid[src]);
+    return toonP[src] ||= new Promise(ok => {
+      const im = new Image(); im.crossOrigin = 'anonymous'; im.onerror = () => ok('kesk');
+      im.onload = () => {
+        let t = 'kesk';
+        try {
+          const W = 40, H = Math.max(6, Math.min(40, Math.round(40 * (im.naturalHeight || 24) / (im.naturalWidth || 40)))), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+          const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data;
+          let n = 0, sum = 0, hele = 0, tume = 0;
+          for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 120) { const l = (d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114) / 255; n++; sum += l; if (l > .72) hele++; if (l < .25) tume++; }
+          t = !n ? 'kesk' : n > W * H * .96 ? 'oma' : sum / n > .58 && tume < hele || hele > n * .35 && tume < hele * .8 ? 'tume' : 'hele';
+        } catch {}
+        if (t !== 'kesk') { toonid[src] = t; clearTimeout(toonS); toonS = setTimeout(() => { const k = Object.keys(toonid); if (k.length > 600) k.slice(0, 200).forEach(x => delete toonid[x]); store.set('logoToon', toonid); }, 1500); }
+        ok(t);
+      };
+      im.src = src;
+    });
+  }
+  document.addEventListener('load', (e) => {
+    const el = e.target; if (!el || el.tagName !== 'IMG') return;
+    const kast = el.closest('.logo,.lg,.lgo,.clogo') || (el.parentNode && el.parentNode.id === 'heroLogo' ? el : null); if (!kast) return;
+    const src = el.currentSrc || el.src;
+    logoToon(src).then(t => { if ((el.currentSrc || el.src) === src) kast.dataset.toon = t; });
+  }, true);
   window.logoAlt = (el) => {
     const id = el.dataset.id;
     if (id && !el.dataset.t && /^[a-z0-9]+$/.test(id) && el.src.indexOf('f=img') < 0) { el.dataset.t = '1'; el.src = amzLogo(id); return; }

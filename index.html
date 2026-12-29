@@ -290,6 +290,8 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (v, d = 0) => Number(v).toLocaleString('et-EE', { minimumFractionDigits: d, maximumFractionDigits: d });
+  // Kirja põhimõõt pikslites, sama valem mis CSS-is. Mitte getComputedStyle: Androidi veebivaade tõstab alla 8 px kirja 8-ks ja siis läheb kõik teleris 1,6 korda liiga suureks
+  const remPx = () => matchMedia('(max-width: 760px)').matches ? innerWidth / 62 : Math.min(innerWidth / 192, innerHeight / 108);
   const deg = v => { const r = Math.round(v); return (r < 0 ? '−' + -r : String(Math.abs(r))) + '°'; };
   const hh = t => String(new Date(t).getHours()).padStart(2, '0');
   const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -484,7 +486,7 @@
     c1.putImageData(a, 0, 0); c2.putImageData(b, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(off, 0, 0, W, W); g.drawImage(o2, 0, 0, W, W);
     const fade = g.createRadialGradient(R, R, R * .62, R, R, R * .99); fade.addColorStop(0, '#000'); fade.addColorStop(.5, 'rgba(0,0,0,.55)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
     g.globalCompositeOperation = 'destination-in'; g.fillStyle = fade; g.fillRect(0, 0, W, W); g.globalCompositeOperation = 'source-over';
-    const fs = W / cv.clientWidth * parseFloat(getComputedStyle(document.documentElement).fontSize) * 2.4;
+    const fs = W / cv.clientWidth * remPx() * 2.4;
     const put = (lat, lon, txt, me) => { const q = (90 - s * lat) * 10 * u, an = (lon - lon0) * r, x = R + q * Math.sin(an), y = R + s * q * Math.cos(an), z = me ? fs * .38 : fs * .2;
       g.beginPath(); g.arc(x, y, z, 0, 7); g.fillStyle = me ? '#FFD166' : '#fff'; g.fill(); if (me) { g.lineWidth = fs * .14; g.strokeStyle = '#083138'; g.stroke(); }
       g.font = `${me ? 800 : 700} ${me ? fs * 1.15 : fs}px 'Red Hat Display', sans-serif`; g.textBaseline = 'middle'; const w = g.measureText(txt).width, left = txt === 'Reykjavík' || x + w + fs > R + Math.sqrt(Math.max(0, R * R - (y - R) ** 2)) - fs * .4; g.textAlign = left ? 'right' : 'left';
@@ -965,7 +967,7 @@
   // ================= SPORDILEHT KAARDI PEAL (raadio ja Spotify ei katke) =================
   const phone = matchMedia('(max-width: 760px)');
   // Sport on kaardist tihedam: sisu on teleris 90%, arvutis 74% kaardi kirja suurusest
-  function sportStyle() { const tel = phone.matches, k = parseFloat(getComputedStyle(document.documentElement).fontSize) / 5, z = tel ? 1 : k < 1.2 ? k * .9 : Math.max(1, k * .74); try { sportFrame.contentWindow.koduStiil(sportCol, z, tel, tel ? 1 : k / z); } catch (e) {} }
+  function sportStyle() { const tel = phone.matches, k = remPx() / 5, z = tel ? 1 : k < 1.2 ? k * .9 : Math.max(1, k * .74); try { sportFrame.contentWindow.koduStiil(sportCol, z, tel, tel ? 1 : k / z); } catch (e) {} }
   addEventListener('resize', () => { if (sportOpen) sportStyle(); });
   // Spordileht (sport/index.html) räägib kaardilehega selle kaudu
   window.koduKaart = {

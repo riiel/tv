@@ -55,7 +55,7 @@ html.uus{--card:rgba(0,0,0,.22);--card2:rgba(0,0,0,.22);--ink:#fff;--muted:rgba(
 /* Meie järgmised mängud on teleris ja arvutis vasakus veerus kella all */
 @media (min-width:0){.uus:not(.tel) .twocol>section:has(#upcoming){display:none}}
 .uus.kbd-nav :focus,.uus .kbd-nav :focus{outline:2.5px solid #fff!important;outline-offset:2px!important;box-shadow:none!important;border-radius:14px}
-.uus.kbd-nav .bnav :focus{border-radius:17px}.uus.kbd-nav tr:focus{outline-offset:-2px!important}
+#kerija:focus{outline:none!important}.uus.kbd-nav #kerija:focus{outline:none!important}.uus.kbd-nav .bnav :focus{border-radius:17px}.uus.kbd-nav tr:focus{outline-offset:-2px!important}
 
 /* Laius sees on väiksem kui aknal (vasak veerg on kaardilehe oma), seepärast eraldi piirid */
 .uus:not(.tel) .next{flex-wrap:nowrap;align-items:center}.uus:not(.tel) .next>div:first-child{min-width:0}.uus:not(.tel) .cd{flex:none}.uus:not(.tel) .cd b{font-size:38px}.uus:not(.tel) .cd .livesc b{font-size:52px}.uus:not(.tel) #cards .flag{display:none}

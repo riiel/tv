@@ -511,7 +511,7 @@ footer{padding:14px 0 24px;font-size:12px}
 <script>
 if(uusHost)(function(){
   // Kogu sisu omaette keritavasse kasti, vaadete nupud jäävad üles paigale
-  var k=document.createElement('div');k.id='kerija';document.body.insertBefore(k,document.body.firstChild);
+  var k=document.createElement('div');k.id='kerija';k.tabIndex=-1;document.body.insertBefore(k,document.body.firstChild);
   ['header','main','footer'].forEach(function(t){var e=document.querySelector('body>'+t);if(e)k.appendChild(e);});
   window.scrollTo=function(o){k.scrollTo(o);};window.scrollBy=function(o){k.scrollBy(o);};
   // Kaardileht kutsub: värvid ja suurus
@@ -519,7 +519,7 @@ if(uusHost)(function(){
   // Puldiga kaardilehelt siia: alt tulles alumine nähtav nupp, muidu valitud vaade
   window.koduSisse=function(dir){document.documentElement.classList.add('kbd-nav');var b=document.querySelector('.bnav [aria-current]'),q=null;
     if(dir==='up'){var m=-1;k.querySelectorAll('a[href],button,[tabindex="0"]').forEach(function(e){var r=e.getBoundingClientRect();if(r.width>2&&r.bottom<=innerHeight&&r.top>=0&&r.bottom>m){m=r.bottom;q=e;}});}
-    window.focus();(q||b).focus({preventScroll:true});};
+    window.focus();(q||(dir==='up'&&k.scrollTop>4?k:b)).focus({preventScroll:true});};
   uusHost.valmis();
 })();
 // --- TEEMA, HELEDUS JA VAATAJAD (ühised koduvaatega; seaded on samas brauseri mälus) ---
@@ -684,19 +684,75 @@ if(uusHost)(function(){
     }
     return best;
   }
+  // --- Kaardilehe sees (uusHost): sisu keritakse väikeste sammudega, nii et midagi ei jää vahele ---
+  // Reegel: valik liigub alles siis, kui järgmine nupp on nähtaval; muidu keri kuni SAMM osa vaatest. Üles minnes ei hüpata sakkidele enne, kui sisu on algusest näha.
+  const SAMM = .55, K = () => document.getElementById('kerija');
+  let siht = null, sihtT = 0, viimane = null;   // kuhu sujuv kerimine parajasti jõuab; viimase valiku koht sisus
+  const koht = k => siht !== null && performance.now() - sihtT < 450 ? siht : k.scrollTop;
+  function vaade(k) { const r = k.getBoundingClientRect(), q = r.height / k.clientHeight; return { q, top: r.top + 10 * q, bot: r.bottom - 20 * q, h: r.height - 30 * q, nihe: (koht(k) - k.scrollTop) * q }; }   // nihe: nii palju on pooleli kerimist veel ees
+  const kast = (el, v) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top - v.nihe, bottom: r.bottom - v.nihe, width: r.width, height: r.height }; };
+  function keri(k, v, d) {   // d ekraani pikslites
+    const max = k.scrollHeight - k.clientHeight; let y = koht(k) + d / v.q; if (y < 45) y = d < 0 ? 0 : y; if (y > max - 25 && d > 0) y = max; y = Math.max(0, Math.min(max, y));
+    if (Math.abs(y - koht(k)) < 1) return false; siht = y; sihtT = performance.now(); k.scrollTo({ top: y, behavior: 'smooth' }); return true;
+  }
+  function pealkirjaga(el, r) {   // kui nupu kohal on kohe kasti algus või pealkiri, näita ka seda
+    let t = r.top; for (let p = el.parentElement; p && p.id !== 'kerija' && p.tagName !== 'MAIN'; p = p.parentElement) { const a = p.getBoundingClientRect().top - (el.getBoundingClientRect().top - r.top); if (r.top - a > 80) break; t = Math.min(t, a); } return t;
+  }
+  function vali(el, k) { el.focus({ preventScroll: true }); const v = vaade(k), r = kast(el, v); viimane = k.contains(el) ? { x: r.left, y: r.top + koht(k) * v.q } : null; }
+  function kaardiSees(dir) {
+    const k = K(), v = vaade(k), all = list(), sisu = all.filter(e => k.contains(e)), cur = document.activeElement, R = new Map(sisu.map(e => [e, kast(e, v)]));
+    const naha = e => { const r = R.get(e); return r.height > v.h ? r.top < v.bot - 40 * v.q && r.bottom > v.top + 40 * v.q : r.top >= v.top - 3 && r.bottom <= v.bot + 3; };
+    const pysti = dir === 'down' || dir === 'up', alla = dir === 'down';
+    if (cur === k) {   // alumiselt ribalt tuldud, aga nähtaval ei olnud ühtegi nuppu: keri, kuni mõni tuleb
+      if (!pysti) return uusHost.valja(dir);
+      const n = sisu.filter(naha); if (n.length && !alla) return vali(n.reduce((p, e) => R.get(e).bottom > R.get(p).bottom ? e : p), k);
+      return keri(k, v, (alla ? 1 : -1) * v.h * SAMM) || (alla ? uusHost.valja(dir) : vali(document.querySelector('.bnav [aria-current]'), k));
+    }
+    if (!all.includes(cur)) {   // leht joonistas end vahepeal uuesti: jätka samast kohast
+      const n = sisu.filter(naha); if (!viimane || !n.length) return vali(document.querySelector('.bnav [aria-current]') || all[0], k);
+      const y = viimane.y - koht(k) * v.q, d = e => { const r = R.get(e); return Math.abs(r.top - y) * 2 + Math.abs(r.left - viimane.x); }; return vali(n.reduce((a, b) => d(b) < d(a) ? b : a), k);
+    }
+    if (!k.contains(cur)) {   // sakkidel
+      if (dir === 'up') return uusHost.valja(dir);
+      if (!pysti) { const el = pick(dir); return el && !k.contains(el) ? vali(el, k) : uusHost.valja(dir); }
+      const a = cur.getBoundingClientRect(), n = sisu.filter(naha); if (!n.length) return keri(k, v, v.h * SAMM) || uusHost.valja(dir);
+      const y0 = Math.min(...n.map(e => R.get(e).top)), rida = n.filter(e => R.get(e).top < y0 + 12), d = e => Math.abs(R.get(e).left + R.get(e).width / 2 - a.left - a.width / 2); return vali(rida.find(e => e.getAttribute('aria-selected') === 'true') || rida.reduce((p, e) => d(e) < d(p) ? e : p), k);
+    }
+    const a = R.get(cur);
+    if (!pysti) {   // kõrvale ainult samal real ja sisu sees, muidu välja
+      let b = null, bs = 1e9; for (const e of sisu) { const r = R.get(e); if (e === cur || (dir === 'right' ? r.left < a.right - 4 : r.right > a.left + 4) || Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) <= 0) continue; const m = (dir === 'right' ? r.left - a.right : a.left - r.right) + Math.abs(r.top - a.top) * .5; if (m < bs) { bs = m; b = e; } }
+      if (!b) return uusHost.valja(dir); vali(b, k); const r = R.get(b); if (r.top < v.top) keri(k, v, r.top - v.top); else if (r.bottom > v.bot) keri(k, v, Math.min(r.bottom - v.bot, r.top - v.top)); return;
+    }
+    // Lähim järgmine rida. Kui praegune valik on vahepeal vaatest välja keritud, tule kõigepealt selle juurde tagasi
+    let el = null;
+    if (alla ? a.top > v.bot : a.bottom < v.top) el = cur;
+    else {
+      const kaugel = alla ? a.bottom < v.top : a.top > v.bot;   // sisu on keritud valikust mööda: vali nähtavate hulgast
+      let bs = 1e9; for (const e of sisu) { if (e === cur) continue; const r = R.get(e); if (alla ? r.top + r.height / 2 <= a.top + a.height / 2 + 2 : r.top + r.height / 2 >= a.top + a.height / 2 - 2) continue; if (kaugel && (alla ? r.top < v.top - 3 : r.bottom > v.bot + 3)) continue;
+        const ov = Math.min(a.right, r.right) - Math.max(a.left, r.left), m = Math.max(0, alla ? r.top - (kaugel ? v.top : a.bottom) : (kaugel ? v.bot : a.top) - r.bottom) + (ov > 0 ? 0 : Math.abs(r.left + r.width / 2 - a.left - a.width / 2) * (kaugel ? .2 : 2.5)); if (m < bs) { bs = m; el = e; } }
+      // kõrvalveerus võib olla midagi palju lähemal kui otse all: ära hüppa sellest üle
+      if (el && !naha(el)) { let l = null; for (const e of sisu) { if (e === cur || e === el || !naha(e)) continue; const r = R.get(e); if (alla ? r.top >= a.bottom - 2 : r.bottom <= a.top + 2) if (!l || (alla ? r.top < R.get(l).top : r.bottom > R.get(l).bottom)) l = e; } if (l) el = l; }
+    }
+    if (!el) return keri(k, v, (alla ? 1 : -1) * v.h * SAMM) || (alla ? uusHost.valja(dir) : vali(document.querySelector('.bnav [aria-current]'), k));
+    const r = R.get(el), max = v.h * SAMM, t = pealkirjaga(el, r);
+    const d = alla ? (r.bottom > v.bot ? Math.min(r.bottom - v.bot + 8 * v.q, t - v.top) : r.top < v.top ? r.top - v.top : 0) : (t < v.top ? t - v.top : r.bottom > v.bot ? r.bottom - v.bot : 0);
+    if (Math.abs(d) > max) {   // liiga kaugel: keri samm edasi; valik liigub kaasa alles siis, kui nupp on näha
+      keri(k, v, Math.sign(d) * max); const r2 = r.top - Math.sign(d) * max, b2 = r.bottom - Math.sign(d) * max; if (r2 >= v.top - 3 && b2 <= v.bot + 3) vali(el, k); return;
+    }
+    if (Math.abs(d) > 1) keri(k, v, d); vali(el, k);
+  }
   const DIRS = { ArrowRight: 'right', ArrowLeft: 'left', ArrowDown: 'down', ArrowUp: 'up' };
   document.addEventListener('keydown', e => {
     const dir = DIRS[e.key];
     if (!dir || e.ctrlKey || e.altKey || e.metaKey || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     if (typeof window.__beforeRemoteNav === 'function' && window.__beforeRemoteNav() === false) return;
     document.documentElement.classList.add('kbd-nav');
-    const el = pick(dir);
     e.preventDefault();
+    if (uusHost && !document.querySelector('.dimback.open, .globe-modal-backdrop.open')) return kaardiSees(dir);
+    const el = pick(dir);
     if (el) {
       el.focus({ preventScroll: true });
       el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    } else if (uusHost && !document.querySelector('.dimback.open') && (() => { const k = document.getElementById('kerija'); return dir === 'left' || dir === 'right' || (dir === 'down' ? k.scrollTop + k.clientHeight >= k.scrollHeight - 4 : k.scrollTop < 4); })()) {
-      uusHost.valja(dir);
     } else if (dir === 'down' || dir === 'up') {
       window.scrollBy({ top: (dir === 'down' ? 1 : -1) * innerHeight * 0.6 });   // lehe lõpus/alguses keri edasi
     }

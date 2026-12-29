@@ -3814,47 +3814,63 @@
     else el.remove();
   };
   // Kanalilogo ei avane → proovi AmazerTV logo (assets/img/channels/channel_<id>.png), siis lühend
-  // Logo taust heleduse järgi: tume või värviline logo → hele taust, valge/hall logo → tume taust, oma taustaga pilt → taustata.
-  // Loetakse väikeselt lõuendilt (vajab CORS-i); kui sait ei luba, jääb keskmine toon, kus paistavad mõlemad. Tulemus on seadmes meeles.
-  // Lisaks lõigatakse ära pildi tühi veeris (suurendus k, nihe x/y %), et logod oleksid ühesuurused.
-  const toonid = store.get('logoToon2', {}), toonP = {};
-  try { localStorage.removeItem('iptv.logoToon'); } catch {}
-  let toonS = null;
-  function logoToon(src) {
-    if (toonid[src]) return Promise.resolve(toonid[src]);
-    return toonP[src] ||= new Promise(ok => {
-      const im = new Image(); im.crossOrigin = 'anonymous'; im.onerror = () => ok(['kesk']);
-      im.onload = () => {
-        let t = ['kesk'];
-        try {
-          const W = 60, H = Math.max(6, Math.min(60, Math.round(60 * (im.naturalHeight || 24) / (im.naturalWidth || 60)))), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-          const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data;
-          // kummal taustal on rohkem piksleid piisava kontrastiga: heledal (#E6ECED) või tumedal (#10191C)
-          const lin = (v) => { v /= 255; return v <= .04 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
-          let n = 0, hele = 0, tume = 0, x0 = W, x1 = -1, y0 = H, y1 = -1;
-          for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 120) {
-            const l = lin(d[i]) * .2126 + lin(d[i + 1]) * .7152 + lin(d[i + 2]) * .0722, x = i / 4 % W, y = i / 4 / W | 0;
-            n++; if (.87 / (l + .05) >= 2.6) hele++; if ((l + .05) / .059 >= 2.6) tume++;
-            if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-          }
-          if (n > W * H * .96) t = ['oma'];
-          else if (n) {
-            const bw = (x1 - x0 + 1) / W, bh = (y1 - y0 + 1) / H, k = Math.min(1 / bw, 1 / bh, 2.2);
-            t = [hele >= tume * .98 ? 'hele' : 'tume'];
-            if (k > 1.06) t.push(+k.toFixed(2), +(50 - (x0 + x1 + 1) / 2 / W * 100).toFixed(1), +(50 - (y0 + y1 + 1) / 2 / H * 100).toFixed(1));
-          }
-        } catch {}
-        if (t[0] !== 'kesk') { toonid[src] = t; clearTimeout(toonS); toonS = setTimeout(() => { const k = Object.keys(toonid); if (k.length > 600) k.slice(0, 200).forEach(x => delete toonid[x]); store.set('logoToon2', toonid); }, 1500); }
-        ok(t);
-      };
+  // Kõigil logodel on üks tume taust (--ink). Pilt töödeldakse lõuendil (vajab CORS-i): ühtlane valge/must taust ja tühi veeris
+  // lõigatakse ära, tumedad logod pööratakse heledaks (mustad tähed → valged, värvid jäävad). Kui sait ei luba lugeda, saab logo heleda serva (data-toon="kesk").
+  const LTUME = [16, 25, 28], logoP = {}, logoOk = new Set();
+  function logoPuhas(im) {
+    const nw = im.naturalWidth || 200, nh = im.naturalHeight || 100, m = Math.min(1, 320 / Math.max(nw, nh));
+    const W = Math.max(8, Math.round(nw * m)), H = Math.max(8, Math.round(nh * m));
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H);
+    const D = g.getImageData(0, 0, W, H), d = D.data;
+    const lin = (v) => { v /= 255; return v <= .04 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+    const lum = (r, gr, b) => lin(r) * .2126 + lin(gr) * .7152 + lin(b) * .0722;
+    const kast = () => { let x0 = W, x1 = -1, y0 = H, y1 = -1, n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 60) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return { x0, x1, y0, y1, n }; };
+    let k = kast(); if (!k.n) return null;
+    // ühevärviline hall/valge/must taust: nurgad või servade keskkohad on sama värvi → tee läbipaistvaks
+    const px = (x, y) => { const i = (Math.max(0, Math.min(H - 1, y | 0)) * W + Math.max(0, Math.min(W - 1, x | 0))) * 4; return [d[i], d[i + 1], d[i + 2], d[i + 3]]; };
+    const bw = k.x1 - k.x0, bh = k.y1 - k.y0, sx = bw * .03 + 1, sy = bh * .03 + 1, cx = (k.x0 + k.x1) / 2, cy = (k.y0 + k.y1) / 2;
+    const yhte = (a) => a.every(c => c[3] > 230 && Math.max(...c.slice(0, 3)) - Math.min(...c.slice(0, 3)) < 30 && [0, 1, 2].every(q => Math.abs(c[q] - a[0][q]) < 26)) && a[0];
+    const nurk = yhte([px(k.x0 + 1, k.y0 + 1), px(k.x1 - 1, k.y0 + 1), px(k.x0 + 1, k.y1 - 1), px(k.x1 - 1, k.y1 - 1)]);
+    const serv = yhte([px(cx, k.y0 + sy), px(cx, k.y1 - sy), px(k.x0 + sx, cy), px(k.x1 - sx, cy)]);
+    const tb = nurk || (serv && Math.min(serv[0], serv[1], serv[2]) > 215 && serv);
+    if (tb) {
+      const vana = new Uint8ClampedArray(d);
+      for (let i = 0; i < d.length; i += 4) { const e = Math.max(Math.abs(d[i] - tb[0]), Math.abs(d[i + 1] - tb[1]), Math.abs(d[i + 2] - tb[2])); d[i + 3] = d[i + 3] * Math.min(1, Math.max(0, e - 14) / 60); }
+      const k2 = kast(); if (k2.n < (bw * bh) * .06) d.set(vana); else k = k2;
+    }
+    let hele = 0, tume = 0, hs = 0, hn = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 120) {
+      const l = lum(d[i], d[i + 1], d[i + 2]), mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
+      if (.87 / (l + .05) >= 2.6) hele++; if ((l + .05) / .059 >= 2.6) tume++;
+      if (mx - mn < 46) { hs += (mx + mn) / 510; hn++; }
+    }
+    const poora = hele > tume * 1.02, hk = hn ? hs / hn : 1, tos = !poora && hn && hk < .8 ? Math.min(1.8, .92 / hk) : 1;
+    if (poora || tos > 1) for (let i = 0; i < d.length; i += 4) if (d[i + 3]) {
+      const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]), kr = mx - mn, L = (mx + mn) / 510;
+      const hall = Math.max(0, Math.min(1, (70 - kr) / 40));          // 1 = hall toon, 0 = värv
+      const uusL = poora ? Math.min(1, (1 - L) * 1.08) : Math.min(1, L * tos);
+      const v = uusL * 255, t = L < .56 && poora ? (.56 - L) / (1 - L) : 0;   // tume värv (nt tumesinine) heledamaks
+      for (let q = 0; q < 3; q++) { const c = d[i + q], varv = c + (255 - c) * t; d[i + q] = varv + (v - varv) * hall; }
+    }
+    g.putImageData(D, 0, 0);
+    const o = document.createElement('canvas'); o.width = k.x1 - k.x0 + 1; o.height = k.y1 - k.y0 + 1;
+    o.getContext('2d').drawImage(cv, -k.x0, -k.y0);
+    return new Promise(ok => o.toBlob(b => ok(b ? URL.createObjectURL(b) : null), 'image/png'));
+  }
+  function logoTee(src) {
+    return logoP[src] ||= new Promise(ok => {
+      const im = new Image(); im.crossOrigin = 'anonymous'; im.onerror = () => ok(null);
+      im.onload = () => { let r = null; try { r = logoPuhas(im); } catch {} Promise.resolve(r).then(u => { if (u) logoOk.add(u); ok(u); }); };
       im.src = src;
     });
   }
   document.addEventListener('load', (e) => {
-    const el = e.target; if (!el || el.tagName !== 'IMG') return;
-    const kast = el.closest('.logo,.lg,.lgo,.clogo') || (el.parentNode && el.parentNode.id === 'heroLogo' ? el : null); if (!kast) return;
-    const src = el.currentSrc || el.src;
-    logoToon(src).then(t => { if ((el.currentSrc || el.src) !== src) return; kast.dataset.toon = t[0]; el.style.transform = t[1] && kast !== el && !kast.matches('.lgo') ? `scale(${t[1]}) translate(${t[2]}%,${t[3]}%)` : ''; });
+    const el = e.target; if (!el || el.tagName !== 'IMG' || el.matches('.pic,.jb,.chl')) return;
+    if (el.closest('.osd .logo.pst,.osd .logo.pic')) return;
+    if (!el.closest('.logo,.lg,.lgo,.clogo,.tl') && !el.matches('.big') && !(el.parentNode && el.parentNode.id === 'heroLogo')) return;
+    const src = el.currentSrc || el.src; if (logoOk.has(src)) { el.dataset.toon = 'ok'; return; }
+    logoTee(src).then(u => { if ((el.currentSrc || el.src) !== src) return; if (u) el.src = u; else el.dataset.toon = 'kesk'; });
   }, true);
   window.logoAlt = (el) => {
     const id = el.dataset.id;

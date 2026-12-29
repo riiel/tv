@@ -44,7 +44,7 @@ function teliaParse(data, out, byTelia) {
   }
 }
 
-async function telia([from, to], out) {
+async function telia([from, to], out, paev) {
   const byTelia = {};
   for (const [id, m] of Object.entries(MAP)) {
     if (m.e.startsWith('telia:')) (byTelia[m.e.slice(6)] = byTelia[m.e.slice(6)] || []).push(id);
@@ -52,9 +52,13 @@ async function telia([from, to], out) {
   const cids = Object.keys(byTelia);
   const q = (ids) => `https://api.teliatv.ee/dtv-api/3.2/et/epg/guide?channelIds=${ids.join(',')}` +
     `&relations=programmes&startAt=${fmt(to)}&startAtOp=lte&endAt=${fmt(from)}&endAtOp=gt`;
-  // Proovi korraga; mis puudu jäi, küsi kanalite kaupa
-  teliaParse(await getJson(q(cids)), out, byTelia);
-  const missing = cids.filter(c => !byTelia[c].some(id => out[id]));
+  // Proovi korraga (päevakava 15 kanali kaupa, suur vastus jäi mõnel kanalil poolikuks); mis puudu jäi, küsi kanalite kaupa
+  const tk = paev ? 15 : cids.length, osad = [];
+  for (let i = 0; i < cids.length; i += tk) osad.push(cids.slice(i, i + tk));
+  (await Promise.all(osad.map(o => getJson(q(o))))).forEach(d => teliaParse(d, out, byTelia));
+  // päevakava: kanal on puudulik, kui algus puudub või vahel on üle tunni pikkune auk
+  const auk = (id) => { let t = from + 6 * 3600e3; for (const p of [...out[id]].sort((x, y) => x[0] - y[0])) { if (p[0] - t > 3600e3) return true; t = Math.max(t, p[1]); } return false; };
+  const missing = cids.filter(c => !byTelia[c].some(id => out[id]) || (paev && byTelia[c].some(id => out[id] && auk(id)))).slice(0, paev ? 40 : 999);
   for (let i = 0; i < missing.length; i += 8) {
     const part = missing.slice(i, i + 8);
     const res = await Promise.all(part.map(c => getJson(q([c]), {}, 10000)));
@@ -146,7 +150,7 @@ export default async function handler(req, res) {
     const d0 = /^\d{4}-\d{2}-\d{2}$/.test(date) ? Date.parse(date + 'T00:00:00Z') : NaN;
     if (!d0 || Math.abs(d0 - now) > 9 * 864e5) return res.status(400).json({ error: 'date' });
     const win = [d0 - 3 * 3600e3, d0 + 22 * 3600e3];   // Eesti ööpäev, suve- ja talveaeg
-    await Promise.all([telia(win, out).catch(() => {}), sky(win, out).catch(() => {})]);
+    await Promise.all([telia(win, out, true).catch(() => {}), sky(win, out).catch(() => {})]);
     for (const id of Object.keys(out)) {
       if (ADULT_IDS.has(id) && !adultOk(req)) { delete out[id]; continue; }
       const seen = new Set();

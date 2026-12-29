@@ -231,16 +231,13 @@ body{font-weight:500;font-variant-numeric:tabular-nums}
 .gtop .gtx b{font-weight:800}
 .gcol,.gch2{background:var(--bg)}
 
-/* Kanalilogod: taust logo heleduse järgi (data-toon paneb logoToon) */
-[data-toon="hele"]{background:#E6ECED!important}
-[data-toon="tume"]{background:var(--ink)!important}
-[data-toon="kesk"]{background:#8FA1A7!important}
-[data-toon="oma"]{background:none!important}
-.lgo[data-toon]{background:none!important}.lgo[data-toon] img{opacity:1;padding:calc(1.6*var(--u)) calc(2.2*var(--u));border-radius:calc(1.4*var(--u))}
-.lgo[data-toon="hele"] img{background:#E6ECED}.lgo[data-toon="kesk"] img{background:#8FA1A7}
-#heroLogo img[data-toon]{padding:calc(.6*var(--u)) calc(1*var(--u));border-radius:calc(.9*var(--u))}#heroLogo img[data-toon="tume"]{background:none!important;padding:0}
-.ch .logo img,.lvc .lg img,.gch2 .logo img,#guide .gch2 .logo img,.ovl .oi .logo img,.osd .logo:not(.pst):not(.pic) img{max-width:80%;max-height:74%}
-[data-toon="oma"]>img{max-width:100%!important;max-height:100%!important;border-radius:inherit}
+/* Kanalilogod: kõigil üks tume taust; pildi teeb sobivaks logoPuhas (iptv/index.html). Kuni töötlus käib, on logo peidus. */
+.ch .logo,.lvc .lg,.lvinfo .lg,.gch2 .logo,#guide .gch2 .logo,.ovl .oi .logo,.osd .logo:not(.pst):not(.pic),.card .th .clogo{background:var(--ink)!important}
+.ch .logo img,.lvc .lg img,.gch2 .logo img,#guide .gch2 .logo img,.ovl .oi .logo img,.osd .logo:not(.pst):not(.pic) img{width:80%;height:72%;max-width:80%;max-height:72%;object-fit:contain}
+.logo img:not([data-toon]),.lg img:not([data-toon]),.lgo img:not([data-toon]),.clogo img:not([data-toon]){opacity:0;animation:logoNahta 0s 2.5s forwards}
+.osd .logo.pst img,.osd .logo.pic img{opacity:1;animation:none}
+@keyframes logoNahta{to{opacity:1}}
+img[data-toon="kesk"]{filter:drop-shadow(0 0 .6px #fff) drop-shadow(0 0 .6px #fff)}
 
 /* ---------- Telefon ---------- */
 @media (max-width:820px){

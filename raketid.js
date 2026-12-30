@@ -1,6 +1,7 @@
 // Aastavahetuse ilutulestik koduvaatele (kasutaja soov 30.12.2026). index.html laeb selle ainult 27.12–1.01.
-// 31.12 alates 18:00 aeg-ajalt mõned raketid, viimasel minutil loendus, südaööl 15 minutit ilutulestikku, siis kuni 02:00 harvem.
-// Raketid.demo() = eelvaade (nupp aknas „Seaded”), Raketid.saalv() = mõned raketid, Raketid.tekst(ms) = teade kaardi kohal.
+// 31.12 alates 9:00 üksikud raketid, iga tunniga tihedamini ja rohkem korraga (TUNNID), viimasel minutil loendus, südaööl 15 minutit ilutulestikku.
+// 1.01 kell 00:05–06:00 ootab ekraanil nupp „Alusta saluuti” (pere on südaööl õues): loendus ja 3 minutit ilutulestikku. Kuni 02:00 lisaks üksikud raketid.
+// Raketid.demo() = lühike eelvaade (nupp aknas „Seaded”), saluut() = täispikk, saalv(n) = n raketti, tekst(ms) = teade kaardi kohal.
 (() => {
   const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), vali = a => a[Math.floor(Math.random() * a.length)];
   const PUN = '#FF2A3F', KULD = '#FFB520', ROH = '#27E065', SIN = '#2F86FF', LIL = '#A34DFF', ROO = '#FF5CBB', VAL = '#FFF3D6', TYR = '#1FE0DA', ORA = '#FF7A1F', KOIK = [PUN, KULD, ROH, SIN, LIL, ROO, TYR, ORA];
@@ -9,8 +10,10 @@
     #rak-t { position: fixed; left: 0; right: 0; top: 0; height: calc(100vh - 27.8rem); z-index: 101; pointer-events: none; display: grid; place-content: center; text-align: center; color: #fff; font-weight: 900; line-height: 1; letter-spacing: -.03em; text-shadow: 0 0 2rem rgba(5,10,18,.8), 0 0 5rem rgba(5,10,18,.8); } #rak-t[hidden] { display: none; }
     #rak-t b { font-size: 46rem; font-weight: 900; display: block; animation: raklugu 1s ease-out both; } #rak-t span { font-size: 11rem; display: block; animation: raktekst 1.2s ease-out both; } #rak-t small { font-size: 4.4rem; font-weight: 700; letter-spacing: 0; display: block; margin-bottom: 1rem; }
     #rak-t.all { place-content: end center; padding-bottom: 5rem; }
+    #rak-n { position: fixed; left: 50%; top: calc(100vh - 27.8rem - 16rem); transform: translateX(-50%); z-index: 102; font: inherit; font-size: 4.6rem; font-weight: 900; color: #10191C; background: #FFD166; border: 0; border-radius: 6rem; padding: 2rem 5rem; box-shadow: 0 0 0 1rem rgba(255,209,102,.25), 0 1.5rem 5rem rgba(5,10,18,.6); cursor: pointer; } #rak-n[hidden] { display: none; }
+    #rak-n.vaike { font-size: 2.6rem; font-weight: 700; padding: 1rem 2.6rem; top: auto; bottom: 29.4rem; left: auto; right: 4rem; transform: none; background: rgba(16,25,28,.85); color: #fff; box-shadow: none; }
     @keyframes raklugu { from { transform: scale(1.35); opacity: 0; } 25% { opacity: 1; } to { transform: scale(1); } } @keyframes raktekst { from { transform: translateY(3rem); opacity: 0; } }
-    @media (max-width: 760px) { #rak, #rak-t { height: 100vh; height: 100dvh; } #rak-t b { font-size: 34rem; } #rak-t span { font-size: 7.4rem; } #rak-t.all { padding-bottom: 14rem; } }
+    @media (max-width: 760px) { #rak, #rak-t { height: 100vh; height: 100dvh; } #rak-t b { font-size: 34rem; } #rak-t span { font-size: 7.4rem; } #rak-t.all { padding-bottom: 14rem; } #rak-n { top: auto; bottom: 5rem; white-space: nowrap; } #rak-n.vaike { bottom: 3rem; right: 3rem; } }
     @media (prefers-reduced-motion: reduce) { #rak-t b, #rak-t span { animation: none; } }`;
   document.head.append(css);
   const cv = document.createElement('canvas'), tx = document.createElement('div'); cv.id = 'rak'; cv.hidden = true; cv.setAttribute('aria-hidden', 'true'); tx.id = 'rak-t'; tx.hidden = true; document.body.append(cv, tx);
@@ -59,7 +62,7 @@
   function kaader(nyyd) {
     if (!jookseb) return; const dt = Math.min(.05, (nyyd - enne) / 1000 || .016); enne = nyyd;
     aegl = aegl * .95 + dt * .05; if (aegl > .034 && q > .45) q -= .01; else if (aegl < .022 && q < 1) q += .002;   // aeglasel seadmel vähem täppe
-    if (Date.now() < kuni && nyyd >= jargm && P.length < 1100) { lase(liik()); if (vahe < 780 && Math.random() < .35) lase(liik()); jargm = nyyd + vahe * rnd(.6, 1.4) * (rahulik ? 2 : 1); }
+    if ((Date.now() < kuni || jrk.length) && nyyd >= jargm && P.length < 1100) { lase(liik()); if (vahe < 780 && Math.random() < .35) lase(liik()); jargm = nyyd + vahe * rnd(.6, 1.4) * (rahulik ? 2 : 1); }
     // saba hajub: iga ~2 kaadri järel korraga, muidu jäävad ümardamise tõttu nõrgad jäljed ekraanile
     hajuta += dt; if (hajuta > .03) { g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 1; g.fillStyle = `rgba(0,0,0,${1 - Math.pow(.0016, hajuta)})`; g.fillRect(0, 0, W, HH); hajuta = 0; } g.globalCompositeOperation = 'lighter';
     R = R.filter(r => {
@@ -90,17 +93,43 @@
   const loendus = n => kirjuta(n > 10 ? `<small>Aasta ${uusAasta()} algab</small><b style="animation:none">${n}</b>` : `<b>${n}</b>`), onn = () => kirjuta('<span>Head uut aastat!</span>', true);
   const FINAAL = ['aasta', 'lipp', 'pojeng', 'syda', 'paju', 'taht', 'krysanteem', 'rongas', 'palm', 'kaheastmeline', 'sarin'];
 
+  // n raketti järjest (n = 1…8)
+  function saalv(n) { if (jookseb || Date.now() < demoKuni) return; const l = []; for (let i = 0; i < n; i++) l.push(liik()); show(0, n > 4 ? 600 : 1000, l); }
+
+  // Nupp pärast südaööd: pult jääb kohe selle peale, OK alustab
+  const nupp = document.createElement('button'); nupp.id = 'rak-n'; nupp.type = 'button'; nupp.hidden = true; document.body.append(nupp);
+  let kaib = 0, olnud = false;
+  function naita(on) {
+    const t = kaib ? 'Lõpeta' : olnud ? 'Veel üks saluut' : 'Alusta saluuti'; if (nupp.textContent !== t) { nupp.textContent = t; nupp.classList.toggle('vaike', !!kaib); }
+    if (nupp.hidden === !on) return; nupp.hidden = !on;
+    const a = document.activeElement; if (on && !document.querySelector('.modal:not([hidden])') && a && a.tagName !== 'IFRAME') nupp.focus({ preventScroll: true });
+  }
+  function lopetaSaluut() { clearInterval(kaib); kaib = 0; demoKuni = 0; kuni = 0; jrk = []; kirjuta(''); olnud = true; }
+  function saluut() {
+    if (kaib) return lopetaSaluut(); if (Date.now() < demoKuni) return;
+    const a = Date.now() + 10200, z = a + 180000; let algas = false, lopp = false; demoKuni = z + 4000; kuni = 0; jrk = [];
+    kaib = setInterval(() => {
+      const now = Date.now(), n = Math.ceil((a - now) / 1000); if (n > 0) return loendus(n);
+      if (!algas) { algas = true; show(180000, 520, FINAAL); }
+      if (!lopp && now > z - 14000) { lopp = true; vahe = 260; jrk = ['aasta', 'paju', 'lipp', 'krysanteem', 'syda', 'sarin', 'paju', 'krysanteem']; }   // tihe lõpp
+      if (now < a + 15000 || lopp && now < z) onn(); else kirjuta(''); if (now > z + 3000) lopetaSaluut();
+    }, 100); naita(true);
+  }
+  nupp.onclick = saluut;
+
   // ---- Kellaaja järgi ----
+  // 31. detsember: tund → [mitme minuti tagant, mitu raketti korraga]
+  const TUNNID = { 9: [40, 1], 10: [30, 1], 11: [25, 1], 12: [20, 1], 13: [17, 2], 14: [14, 2], 15: [12, 2], 16: [10, 3], 17: [8, 3], 18: [6, 3], 19: [5, 4], 20: [4, 4], 21: [3, 5], 22: [2, 6], 23: [1, 7] };
   let peatatud = false, demoKuni = 0, tehtud = false, viimane = 0;
   function uusHetk(now) { const d = new Date(now); return new Date(d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(), 0, 1).getTime(); }
   function samm() {
-    const now = Date.now(); if (now < demoKuni) return; const d = new Date(now), eve = d.getMonth() === 11 && d.getDate() === 31, uus = d.getMonth() === 0 && d.getDate() === 1;
+    const now = Date.now(), kell = new Date(now), ootab = !peatatud && kell.getMonth() === 0 && kell.getDate() === 1 && kell.getHours() < 6 && now - uusHetk(now) > 5 * 60000; naita(!!kaib || ootab); if (now < demoKuni) return; const d = kell, eve = d.getMonth() === 11 && d.getDate() === 31, uus = d.getMonth() === 0 && d.getDate() === 1;
     if (peatatud || document.hidden || !(eve || uus)) { if (!eve && !uus || peatatud) kirjuta(''); return; }
     const dt = now - uusHetk(now), M = 60000;
     if (dt >= -M && dt < 0) return loendus(Math.ceil(-dt / 1000));
     if (dt >= 0 && dt < 15 * M) { if (!tehtud) { tehtud = true; show(15 * M - dt, 560, dt < M ? FINAAL : null); } if (dt < 5 * M) onn(); else kirjuta(''); return; }
-    kirjuta(''); const samme = dt < -6 * 60 * M || dt > 2 * 60 * M ? 0 : dt < -60 * M ? 120000 : dt < 0 ? 40000 : 60000;
-    if (samme && now - viimane > samme && !document.querySelector('.modal:not([hidden])')) { viimane = now; if (dt < -M * 1.2 || dt > 0) show(3500, 800); }
+    kirjuta(''); const [min, n] = eve ? (dt > -10 * M ? [.5, 8] : TUNNID[d.getHours()] || [0, 0]) : dt < 120 * M ? [1, 3] : [0, 0];
+    if (min && now - viimane > min * M && !(dt > -M * 1.3 && dt < 0) && !document.querySelector('.modal:not([hidden])')) { viimane = now; saalv(n); }
   }
   setInterval(samm, 200);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { P = []; R = []; } else enne = performance.now(); });
@@ -111,8 +140,8 @@
     const t = setInterval(() => { const n = Math.ceil((a - Date.now()) / 1000); if (n > 0) return loendus(n); onn(); if (!tehtud) { tehtud = true; show(24000, 650, FINAAL); } if (Date.now() > a + 9000) { clearInterval(t); kirjuta(''); tehtud = false; } }, 100);
   }
   window.Raketid = {
-    demo, saalv: () => show(4000, 700), lyliti: v => { peatatud = !v; if (!v) { kuni = 0; jrk = []; } },
+    demo, saluut, saalv, lyliti: v => { peatatud = !v; if (!v) { if (kaib) lopetaSaluut(); kuni = 0; jrk = []; } },
     tekst(now) { const d = new Date(now), T = uusHetk(now) - now; return d.getMonth() === 0 && d.getDate() === 1 ? ['Head uut aastat!', `Algas aasta ${d.getFullYear()}`] : d.getMonth() === 11 && d.getDate() === 31 ? ['Aastavahetuseni', T >= 3600000 ? `${Math.floor(T / 3600000)} t ${Math.floor(T % 3600000 / 60000)} min` : `${Math.max(1, Math.ceil(T / 60000))} min`] : null; },
-    _: () => ({ p: P.length, r: R.length, jookseb, q, tekst: tx.innerText, hidden: cv.hidden })
+    _: () => ({ p: P.length, r: R.length, jookseb, q, nupp: nupp.hidden ? '' : nupp.textContent, foc: document.activeElement === nupp, tekst: tx.innerText, hidden: cv.hidden })
   };
 })();

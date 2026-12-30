@@ -18,7 +18,7 @@
   document.head.append(css);
   const cv = document.createElement('canvas'), tx = document.createElement('div'); cv.id = 'rak'; cv.hidden = true; cv.setAttribute('aria-hidden', 'true'); tx.id = 'rak-t'; tx.hidden = true; document.body.append(cv, tx);
   const g = cv.getContext('2d'), rahulik = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let W = 0, HH = 0, U = 1, P = [], R = [], kuni = 0, vahe = 900, jargm = 0, jrk = [], kott = [], jookseb = false, enne = 0, q = 1, aegl = 0, hajuta = 0;
+  let kirjaks = '', W = 0, HH = 0, U = 1, P = [], R = [], kuni = 0, vahe = 900, jargm = 0, jrk = [], kott = [], jookseb = false, enne = 0, q = 1, aegl = 0, hajuta = 0;
 
   // Helendav täpp igale värvile (valmis pilt on teleris palju kiirem kui varjud)
   const tapid = {};
@@ -43,9 +43,9 @@
     sarin(x, y) { kera(50, (c, s) => osa(x, y, c * 34, s * 34, KULD, rnd(.8, 1.1))); kera(90, (c, s) => { const m = rnd(14, 46); osa(x, y, c * m, s * m, VAL, rnd(1.5, 2.6), { l: 1, viiv: .7, k: 1.9, gr: 6, s: 1.7 }); }); },
     kaheastmeline(x, y) { const a = vali(KOIK); kera(9, (c, s) => osa(x, y, c * 44, s * 44, VAL, rnd(.65, .95), { s: 2, gr: 5, lahku: a })); kera(40, (c, s) => osa(x, y, c * 24, s * 24, a, 1.1)); },
     lipp(x, y) { kera(170, (c, s) => osa(x, y, c * 48, s * 48, s < -.3 ? '#2F8CFF' : s < .3 ? '#59646E' : '#FFFFFF', rnd(1.7, 2.1), { k: 1.6, gr: 4, s: 1.6 })); },
-    aasta(x, y) {   // aastaarv täppidest
-      const c = document.createElement('canvas'), w = 260, h = 90, k = c.getContext('2d', { willReadFrequently: true }); c.width = w; c.height = h; k.font = '900 92px "Red Hat Display", Arial, sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(String(uusAasta()), w / 2, h / 2 + 4);
-      const d = k.getImageData(0, 0, w, h).data, m = Math.min(108, W / U * .86) / w, samm = q < .7 ? 7 : 5; x = W / 2; y = Math.max(HH * .3, 30 * U);
+    aasta(x, y) {   // aastaarv või nimi (pidu) täppidest
+      const c = document.createElement('canvas'), w = 260, h = 90, k = c.getContext('2d', { willReadFrequently: true }); c.width = w; c.height = h; const kiri = kirjaks || String(uusAasta()), font = z => k.font = `900 ${z}px "Red Hat Display", Arial, sans-serif`; font(92); const laius = k.measureText(kiri).width; if (laius > w - 4) font(Math.max(30, 92 * (w - 4) / laius)); k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(kiri, w / 2, h / 2 + 4);
+      const d = k.getImageData(0, 0, w, h).data, m = Math.min(108, W / U * .86) / w, samm = kirjaks && laius > w ? 4 : q < .7 ? 7 : 5; x = W / 2; y = Math.max(HH * .3, 30 * U);
       for (let j = 0; j < h; j += samm) for (let i = 0; i < w; i += samm) if (d[(j * w + i) * 4 + 3] > 120) osa(x, y, 0, 0, i < w / 2 ? KULD : VAL, rnd(4, 4.9), { s: 1.5, gr: 7, k: 1, siht: [x + (i - w / 2) * m * U, y + (j - h / 2) * m * U] });
     }
   };
@@ -117,6 +117,13 @@
   }
   nupp.onclick = saluut;
 
+  // Sünnipäeva saluut (synnipaev.js): nimi täppidest ja „Palju õnne”
+  function pidu(nimi, ms = 60000) {
+    if (kaib) lopetaSaluut(); clearInterval(pidu.t); const a = Date.now(), z = a + ms; demoKuni = z + 5000; kirjaks = String(nimi).toUpperCase().slice(0, 12); let lopp = false; const e = String(nimi).replace(/[&<>"]/g, '');
+    kuni = 0; jrk = []; show(ms, 620, ['aasta', 'syda', 'pojeng', 'taht', 'krysanteem', 'paju', 'rongas', 'palm', 'sarin']);
+    pidu.t = setInterval(() => { const n = Date.now(); if (!lopp && n > z - 11000) { lopp = true; vahe = 300; jrk = ['aasta', 'syda', 'krysanteem', 'paju', 'syda', 'pojeng']; } kirjuta(n < a + 14000 || n > z - 10000 && n < z + 3000 ? `<span>Palju õnne, ${e}!</span>` : '', true); if (n > z + 4000) { clearInterval(pidu.t); kirjuta(''); kirjaks = ''; demoKuni = 0; } }, 150);
+  }
+
   // ---- Kellaaja järgi ----
   // 31. detsember: tund → [mitme minuti tagant, mitu raketti korraga]
   const TUNNID = { 9: [40, 1], 10: [30, 1], 11: [25, 1], 12: [20, 1], 13: [17, 2], 14: [14, 2], 15: [12, 2], 16: [10, 3], 17: [8, 3], 18: [6, 3], 19: [5, 4], 20: [4, 4], 21: [3, 5], 22: [2, 6], 23: [1, 7] };
@@ -140,7 +147,7 @@
     const t = setInterval(() => { const n = Math.ceil((a - Date.now()) / 1000); if (n > 0) return loendus(n); onn(); if (!tehtud) { tehtud = true; show(24000, 650, FINAAL); } if (Date.now() > a + 9000) { clearInterval(t); kirjuta(''); tehtud = false; } }, 100);
   }
   window.Raketid = {
-    demo, saluut, saalv, lyliti: v => { peatatud = !v; if (!v) { if (kaib) lopetaSaluut(); kuni = 0; jrk = []; } },
+    demo, saluut, saalv, pidu, lyliti: v => { peatatud = !v; if (!v) { if (kaib) lopetaSaluut(); kuni = 0; jrk = []; } },
     tekst(now) { const d = new Date(now), T = uusHetk(now) - now; return d.getMonth() === 0 && d.getDate() === 1 ? ['Head uut aastat!', `Algas aasta ${d.getFullYear()}`] : d.getMonth() === 11 && d.getDate() === 31 ? ['Aastavahetuseni', T >= 3600000 ? `${Math.floor(T / 3600000)} t ${Math.floor(T % 3600000 / 60000)} min` : `${Math.max(1, Math.ceil(T / 60000))} min`] : null; },
     _: () => ({ p: P.length, r: R.length, jookseb, q, nupp: nupp.hidden ? '' : nupp.textContent, foc: document.activeElement === nupp, tekst: tx.innerText, hidden: cv.hidden })
   };

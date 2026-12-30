@@ -1092,7 +1092,7 @@
   function setSrc(s) { src = s; store.set('kaart_allikas', s); song = s === 'radio' ? song : ''; drawRadio(); spLoop(); if (mType === 'muusika') MODAL.muusika(); }
   async function spCmd(cmd, extra = '') {
     try { SP.local && SP.local.activateElement && SP.local.activateElement(); } catch (e) {}
-    const starts = ['play', 'liked', 'ctx', 'transfer', 'playat'].includes(cmd);
+    const starts = ['play', 'liked', 'ctx', 'transfer', 'playat', 'lugu'].includes(cmd);
     if (starts && cmd !== 'transfer' && SP.localId && !/&dev=/.test(extra) && !spOn()) {   // arvutis: kui kuskil ei mängi, mängi siin
       extra += '&dev=' + enc(SP.localId); if (cmd === 'play') cmd = SP.st && SP.st.track ? (SP.st.device && SP.st.device.id !== SP.localId ? 'transfer' : 'play') : 'liked';
     }
@@ -1247,8 +1247,15 @@
     try { if (sportFrame) sportFrame.contentWindow.koduDimReload(); } catch (e) {}
   }
   MODAL.heledus = () => { $('m-h').textContent = 'Seaded';
-    $('m-b').innerHTML = (pyhad() ? '<h3>Aastavahetus</h3><p>31. detsembril lendavad lehel raketid, iga tunniga tihedamini. Pärast südaööd ootab ekraanil nupp „Alusta saluuti”.</p><div class="seg"><button data-raketid="demo">Vaata rakette</button><button data-raketid="lyliti"></button></div>' : '') + '<h3>Ekraani heledus</h3>' + [['day', 'Päeval', 10], ['night', 'Öösel', 10], ['from', 'Öö algab', 1], ['to', 'Öö lõpeb', 1]].map(([k, n, s]) => `<div class="hrida"><span>${n}</span><button data-k="${k}" data-d="-${s}" aria-label="${n}: vähem">−</button><b id="h-${k}"></b><button data-k="${k}" data-d="${s}" aria-label="${n}: rohkem">+</button></div>`).join('') + '<p id="h-now"></p><button class="nupp" data-nulli>Taasta esialgne</button><div id="h-app"></div><h3>Andmed</h3><p>Ilm: MET Norway ja Open-Meteo. Järvede veetemperatuur: Keskkonnaagentuur, <a href="https://www.ilmateenistus.ee/" target="_blank" rel="noopener" tabindex="-1">ilmateenistus.ee</a>. Kuu pilt: NASA’s Scientific Visualization Studio.</p><h3>Vana koduvaade</h3><p>Eelmine avaleht on alles.</p><a class="nupp" href="/vana/">Ava vana koduvaade</a>'; applyDim(); drawApp(); rakNupp(); };
+    $('m-b').innerHTML = (pyhad() ? '<h3>Aastavahetus</h3><p>31. detsembril lendavad lehel raketid, iga tunniga tihedamini. Pärast südaööd ootab ekraanil nupp „Alusta saluuti”.</p><div class="seg"><button data-raketid="demo">Vaata rakette</button><button data-raketid="lyliti"></button></div>' : '') + '<h3>Sünnipäevad</h3><p>Pere sünnipäevad koos tordi, saluudi ja loendusega.</p><button class="nupp" data-synna>Sünnipäevad</button><h3>Ekraani heledus</h3>' + [['day', 'Päeval', 10], ['night', 'Öösel', 10], ['from', 'Öö algab', 1], ['to', 'Öö lõpeb', 1]].map(([k, n, s]) => `<div class="hrida"><span>${n}</span><button data-k="${k}" data-d="-${s}" aria-label="${n}: vähem">−</button><b id="h-${k}"></b><button data-k="${k}" data-d="${s}" aria-label="${n}: rohkem">+</button></div>`).join('') + '<p id="h-now"></p><button class="nupp" data-nulli>Taasta esialgne</button><div id="h-app"></div><h3>Andmed</h3><p>Ilm: MET Norway ja Open-Meteo. Järvede veetemperatuur: Keskkonnaagentuur, <a href="https://www.ilmateenistus.ee/" target="_blank" rel="noopener" tabindex="-1">ilmateenistus.ee</a>. Kuu pilt: NASA’s Scientific Visualization Studio.</p><h3>Vana koduvaade</h3><p>Eelmine avaleht on alles.</p><a class="nupp" href="/vana/">Ava vana koduvaade</a>'; applyDim(); drawApp(); rakNupp(); };
   $('b-dim').onclick = () => openModal('heledus', $('b-dim'));
+
+  // Pere sünnipäevad (synnipaev.js)
+  ICON.cake = '<path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1M2 21h20M7 8v3M12 8v3M17 8v3M7 4h.01M12 4h.01M17 4h.01"/>'; ICON.gift = '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.500-5a2.500 2.500 0 0 1 0 5"/>';
+  window.koduSynna = { lugu: uri => spCmd('lugu', '&uri=' + enc(uri)), teated: () => buildAlerts(), sulge: () => closeModal() };
+  const laeSynna = () => { if (window.Synna || laeSynna.x) return; laeSynna.x = true; const s = document.createElement('script'); s.src = '/synnipaev.js'; s.onerror = () => { laeSynna.x = false; s.remove(); setTimeout(laeSynna, 60000); }; document.body.append(s); };
+  setTimeout(laeSynna, 1200);
+  $('m-b').addEventListener('click', e => { if (!e.target.closest('[data-synna]') || !window.Synna) return; $('m-h').textContent = 'Sünnipäevad'; $('m-b').scrollTop = 0; Synna.ava($('m-b'), () => { MODAL.heledus(); $('m-b').querySelector('[data-synna]').focus({ preventScroll: true }); }); });
 
   // Aastavahetuse raketid (raketid.js) laetakse ainult 27.12–1.01
   const pyhad = () => { const d = new Date(); return d.getMonth() === 11 && d.getDate() > 26 || d.getMonth() === 0 && d.getDate() === 1; }, rakSees = () => store.get('raketid') !== '0';
@@ -1336,6 +1343,7 @@
     const b = bestNight(t); if (b && b.p >= 30) add(95, '#7DF0BE', 'sparkles', 'Virmalised', `${t.n} kell ${hh(b.ms)}, võimalus ${Math.round(b.p)}%`, go('virmalised', b.ms));
     const pa = parlAjad(t).filter(w => w.T !== null && w.T <= PV && (w.c === null || w.c < 80)).sort((x, y) => (x.T <= PS ? 0 : 1) - (y.T <= PS ? 0 : 1) || x.a - y.a)[0], hm5 = ms => new Date(ms).toLocaleTimeString('et-EE', { hour: '2-digit', minute: '2-digit' });
     if (pa) add(88, '#F7B6E6', 'cloud', pa.T <= PS ? 'Vaata pärlmutterpilvi' : 'Võib näha pärlmutterpilvi', pa.a <= now ? `Praegu, kuni ${hm5(pa.z)}` : `${pa.a < dayStart(1) ? 'Täna' : 'Homme'} ${hm5(pa.a)}–${hm5(pa.z)}`, go('virmalised'));
+    if (window.Synna) for (const x of Synna.teated(now)) add(...x);
     const ra = window.Raketid && Raketid.tekst(now); if (ra) add(99, '#FFD166', 'sparkles', ra[0], ra[1], () => new Date().getMonth() ? Raketid.saalv(5) : Raketid.saluut());
     const c = prices.find(x => x.t <= now && now < x.t + H);
     if (c && c.p < 0) add(75, '#8FE3BC', 'zap', 'Elektri hind on miinuses', `${num(c.p, 2).replace('-', '−')} s/kWh`, go('elekter'));
@@ -1354,10 +1362,10 @@
   // --- Puldi nooled: liigu lähima nupuni (sama loogika mis koduvaates) ---
   const DIR = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
   document.addEventListener('keydown', e => {
-    const d = DIR[e.key]; if (!d || e.ctrlKey || e.altKey || e.metaKey) return; e.preventDefault(); document.documentElement.classList.add('kbd-nav');
+    const d = DIR[e.key]; if (!d || e.ctrlKey || e.altKey || e.metaKey || (d[0] && e.target.tagName === 'INPUT')) return; e.preventDefault(); document.documentElement.classList.add('kbd-nav');
     if (sportOpen && !mType && (document.activeElement === sportFrame || document.activeElement === document.body)) { try { sportFrame.contentWindow.koduSisse('right'); } catch (x) {} return; }
-    const all = [...(mType ? $('m-card') : document).querySelectorAll('a[href], button')].filter(x => x.tabIndex >= 0 && x.getClientRects().length).concat(sportOpen && !mType ? [sportFrame] : []), cur = document.activeElement;
-    if (!all.includes(cur)) return (mType ? all[0] : townEls[sel].getClientRects().length ? townEls[sel] : $('sub').getClientRects().length ? $('sub').lastElementChild : $('tabs').getClientRects().length ? $('tabs').querySelector('[aria-pressed="true"]') : document.querySelector('.pages [aria-current]')).focus({ preventScroll: true });
+    const all = [...(mType ? $('m-card') : window.Synna && Synna.lahti() ? $('syn') : document).querySelectorAll('a[href], button, .srida input, .srida select')].filter(x => x.tabIndex >= 0 && x.getClientRects().length).concat(sportOpen && !mType ? [sportFrame] : []), cur = document.activeElement;
+    if (!all.includes(cur)) return (mType || window.Synna && Synna.lahti() ? all[0] : townEls[sel].getClientRects().length ? townEls[sel] : $('sub').getClientRects().length ? $('sub').lastElementChild : $('tabs').getClientRects().length ? $('tabs').querySelector('[aria-pressed="true"]') : document.querySelector('.pages [aria-current]')).focus({ preventScroll: true });
     const a = cur.getBoundingClientRect(), mid = r => [r.left + r.width / 2, r.top + r.height / 2], [ax, ay] = mid(a); let best = null, bs = 1e9;
     for (const x of all) { if (x === cur) continue; const b = x.getBoundingClientRect(), [bx, by] = mid(b), fw = (bx - ax) * d[0] + (by - ay) * d[1]; if (fw <= 2) continue;
       const lap = d[0] > 0 ? a.right - b.left : d[0] < 0 ? b.right - a.left : d[1] > 0 ? a.bottom - b.top : b.bottom - a.top; if (lap > .4 * (d[0] ? Math.min(a.width, b.width) : Math.min(a.height, b.height))) continue;   // ei ole päriselt selles suunas

@@ -232,7 +232,7 @@ export async function spotifyHandler(req, res) {
 
     // Juhtimine
     let dev = q.dev ? String(q.dev) : '';
-    const needDevice = ['play', 'liked', 'ctx', 'playat'].includes(a);
+    const needDevice = ['play', 'liked', 'ctx', 'playat', 'lugu'].includes(a);
     if (needDevice && !dev) {
       const st = await sp('GET', '/me/player').catch(() => null);
       if (!st || !st.device) {
@@ -271,6 +271,12 @@ export async function spotifyHandler(req, res) {
         }
         try { await sp('PUT', path, { context_uri: ctxUri, offset: { uri } }); }
         catch (e) { await sp('PUT', path, { uris: [uri] }); }
+        break;
+      }
+      case 'lugu': {   // üks kindel lugu (sünnipäeva lemmiklugu)
+        const uri = String(q.uri || '');
+        if (!/^spotify:track:[A-Za-z0-9]+$/.test(uri)) return send(400, { error: 'uri' });
+        await sp('PUT', `/me/player/play${dq ? '?' + dq : ''}`, { uris: [uri] });
         break;
       }
       case 'ctx': {

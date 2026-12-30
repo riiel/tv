@@ -1,5 +1,5 @@
 // Üks IPTV funktsioon (Verceli tasuta paketis on lubatud kuni 12 funktsiooni):
-// /api/iptv?f=playlist | stream | epg | logos | archive | vod | jupiter | movies | delfi | health | yt | series | img | eps | duo | sync | raku | xpick
+// /api/iptv?f=playlist | stream | epg | logos | archive | vod | jupiter | movies | delfi | health | yt | series | img | eps | duo | sync | raku | xpick | synna
 import playlist from './_iptv-playlist.js';
 import stream from './_iptv-stream.js';
 import epg from './_iptv-epg.js';
@@ -18,8 +18,9 @@ import duo from './_iptv-duo.js';
 import sync from './_iptv-sync.js';
 import raku from './_iptv-raku.js';
 import xpick from './_iptv-xpick.js';
+import synna from './_iptv-synna.js';
 
-const H = { playlist, stream, epg, logos, archive, vod, jupiter, movies, delfi, health, yt, series, img, eps, duo, sync, raku, xpick };
+const H = { playlist, stream, epg, logos, archive, vod, jupiter, movies, delfi, health, yt, series, img, eps, duo, sync, raku, xpick, synna };
 
 export default function handler(req, res) {
   const h = H[req.query.f];

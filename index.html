@@ -68,7 +68,10 @@
     .info { margin-top: 2.6rem; }
     .info h2 { font-size: 3.6rem; font-weight: 800; line-height: 1.1; }
     .info p { font-size: 2.7rem; font-weight: 600; }
-    .rows { margin-top: .8rem; }
+    .rows { margin-top: .8rem; } .rows.tihe { margin-top: .5rem; } .rows.tihe div { padding: .3rem 0 .36rem; }
+    /* Kuu: varjus pool on läbipaistev, ümber on õrn kuma; lõuendi servast 1/6 on kuma jaoks */
+    .info { position: relative; } #kuu { position: absolute; left: 39.5rem; top: -14.4rem; width: 27rem; height: 27rem; pointer-events: none; z-index: -1; }
+    #app.ilmavaade #kuu, #app[data-layer="elekter"] #kuu, #app.sportis #kuu { display: none; }
     .rows div { display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding: .62rem 0 .68rem; border-bottom: .2rem solid var(--far); font-size: 2.8rem; white-space: nowrap; }
     .ala { font-size: 1.05em; stroke-width: 1.9; } .sp .lab { display: flex; align-items: center; gap: .9rem; } .sp .nx .ala { display: inline-block; vertical-align: -.16em; margin-right: .3em; }
     .rows b { font-weight: 800; display: flex; align-items: center; gap: 1rem; }
@@ -210,7 +213,7 @@
       #rain { -webkit-mask-image: linear-gradient(transparent 1%, #000 13%, #000 71%, transparent 77.5%); mask-image: linear-gradient(transparent 1%, #000 13%, #000 71%, transparent 77.5%); }
       .rkey { top: calc(694 * var(--m)); width: 20rem; font-size: 2.1rem; } .a-nl { transform: translate(calc(-100% - 3.2rem), -4%); }
       .town[data-i="8"] { transform: translate(-50%, .3rem); } .town[data-i="1"] { transform: translate(var(--g), -50%); } .town[data-i="2"] { transform: translate(-1.1rem, var(--g)); }
-      .info { margin: 0; padding: 1rem 3rem 2.4rem; position: relative; background: var(--sea); } .rows div { padding: 1.1rem 0; }
+      .info { margin: 0; padding: 1rem 3rem 2.4rem; position: relative; background: var(--sea); } .rows div, .rows.tihe div { padding: 1.1rem 0; } #kuu { left: auto; right: .3rem; top: -5.4rem; width: 16.5rem; height: 16.5rem; z-index: 0; } .info > :not(#kuu) { position: relative; }
       .hours { position: relative; right: auto; top: auto; width: auto; padding: 0 3rem 3rem; background: var(--sea); display: grid; grid-template-columns: repeat(9, 1fr); gap: .3rem; }
       .hours h2 { grid-column: 1 / -1; text-align: left; margin: 0 0 .5rem; } .hours .vahe { margin-top: 1.4rem; } .a-siin { left: calc(172 * var(--m)); top: calc(4 * var(--m)); } #app.siin .map { margin-top: calc(6 * var(--m)); } .a-siin.on { padding: .3rem 1rem .5rem; } .a-siin.on b { font-size: 3.4rem; } .a-siin.on b .ico { font-size: 2.8rem; } .town.pikk:not(.on) b { font-size: 2.5rem; gap: .2rem; } .town.pikk:not(.on) b .ico { font-size: 2.1rem; } .town.on.pikk b { font-size: 3.6rem; } .town.on.pikk b .ico { font-size: 2.9rem; } .town.sea.a-bl:not(.on) { transform: translate(calc(-100% - .2rem), .9rem); } #app[data-layer="homme"] .hours { grid-template-columns: repeat(5, 1fr); }
       .hours .h { display: flex; flex-direction: column; gap: .5rem; font-size: 2.4rem; padding: .9rem 0; } .hours .h > :first-child { justify-self: auto; }
@@ -249,7 +252,7 @@
       <div class="date" id="date"></div>
       <div class="day" id="day"></div>
     </div>
-    <section class="info" aria-live="polite"><h2 id="i-title">Laen ilma…</h2><p id="i-sub"></p><div class="rows" id="i-rows"></div></section>
+    <section class="info" aria-live="polite"><canvas id="kuu" role="img"></canvas><h2 id="i-title">Laen ilma…</h2><p id="i-sub"></p><div class="rows" id="i-rows"></div></section>
   </div>
 
   <button class="teade" id="teade" hidden></button>
@@ -455,7 +458,54 @@
     return out;
   }
   function bestNight(t) { let b = null; for (const ms of night(t)) { const p = auroraAt(t, ms); if (p !== null && (!b || p > b.p)) b = { p, ms }; } return b; }
-  const moon = () => { const S = 29.530588853, a = (((Date.now() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) % S + S) % S; return { p: Math.round((1 - Math.cos(2 * Math.PI * a / S)) / 2 * 100), up: a < S / 2 }; };
+  // --- Kuu: asend (peamised häiritused, ~0,05°), valgustatud osa, järgmine täis-/noorkuu, tõus ja loojang ---
+  const RAD = Math.PI / 180, sn = v => Math.sin(v * RAD), cn = v => Math.cos(v * RAD);
+  function kuuPos(ms) {
+    const T = (ms / 864e5 + 2440587.5 + 71 / 86400 - 2451545) / 36525, L = 218.3164477 + 481267.88123421 * T, D = 297.8501921 + 445267.1114034 * T, M = 357.5291092 + 35999.0502909 * T, A = 134.9633964 + 477198.8675055 * T, F = 93.272095 + 483202.0175233 * T;
+    const lon = L + 6.288774 * sn(A) + 1.274027 * sn(2 * D - A) + .658314 * sn(2 * D) + .213618 * sn(2 * A) - .185116 * sn(M) - .114332 * sn(2 * F) + .058793 * sn(2 * D - 2 * A) + .057066 * sn(2 * D - M - A) + .053322 * sn(2 * D + A) + .045758 * sn(2 * D - M) - .040923 * sn(M - A) - .03472 * sn(D) - .030383 * sn(M + A) + .015327 * sn(2 * D - 2 * F) + .01098 * sn(A - 2 * F) + .010675 * sn(4 * D - A) + .010034 * sn(3 * A);
+    const lat = 5.128122 * sn(F) + .280602 * sn(A + F) + .277693 * sn(A - F) + .173237 * sn(2 * D - F) + .055413 * sn(2 * D - A + F) + .046271 * sn(2 * D - A - F) + .032573 * sn(2 * D + F);
+    const sol = 280.46646 + 36000.76983 * T + (1.914602 - .004817 * T) * sn(M) + .019993 * sn(2 * M) + .00029 * sn(3 * M) - .00569, e = 23.4393 - .013 * T;
+    const eq = (l, b) => ({ ra: Math.atan2(sn(l) * cn(e) - Math.tan(b * RAD) * sn(e), cn(l)), de: Math.asin(sn(b) * cn(e) + cn(b) * sn(e) * sn(l)) });
+    return { d: ((lon - sol) % 360 + 360) % 360, lat, m: eq(lon, lat), s: eq(sol, 0) };
+  }
+  function kuu(ms) {   // p = valgustatud osa %, i = faasinurk, x = heleda serva suund (põhjast itta), up = kasvab
+    const k = kuuPos(ms), c = cn(k.lat) * cn(k.d), i = Math.atan2(149.6 * Math.sqrt(1 - c * c), .385 - 149.6 * c), a = k.s.ra - k.m.ra;
+    return { p: Math.round((1 + Math.cos(i)) * 50), i, up: k.d < 180, d: k.d, x: Math.atan2(Math.cos(k.s.de) * Math.sin(a), Math.sin(k.s.de) * Math.cos(k.m.de) - Math.cos(k.s.de) * Math.sin(k.m.de) * Math.cos(a)) };
+  }
+  function kuuFaas(ms, siht) {   // järgmine hetk, mil kuu ja päikese vahe on siht (0 = noorkuu, 180 = täiskuu)
+    let t = ms + ((siht - kuuPos(ms).d + 360) % 360) / 12.190749 * 864e5;
+    for (let n = 0; n < 6; n++) t += ((siht - kuuPos(t).d + 540) % 360 - 180) / 12.190749 * 864e5;
+    return t;
+  }
+  function kuuJargmine(ms) {
+    const d0 = new Date(ms).setHours(0, 0, 0, 0), a = [['täiskuu', kuuFaas(d0, 180)], ['noorkuu', kuuFaas(d0, 0)]].sort((x, y) => x[1] - y[1])[0], d = new Date(a[1]);
+    return `${a[0]} ${d.toDateString() === new Date(ms).toDateString() ? 'täna' : `${d.getDate()}. ${['jaan', 'veebr', 'märts', 'apr', 'mai', 'juuni', 'juuli', 'aug', 'sept', 'okt', 'nov', 'dets'][d.getMonth()]}`}`;
+  }
+  function kuuKorgus(t, ms) { const m = kuuPos(ms).m, h = (280.46061837 + 360.98564736629 * (ms / 864e5 - 10957.5) + t.lon) * RAD - m.ra; return Math.asin(sn(t.lat) * Math.sin(m.de) + cn(t.lat) * Math.cos(m.de) * Math.cos(h)) / RAD - .125; }
+  function kuuTous(t, ms) {   // järgmine tõus või loojang
+    let a = kuuKorgus(t, ms); for (let n = 1; n < 170; n++) { const b = kuuKorgus(t, ms + n * 6e5); if (a > 0 !== b > 0) return `${b > 0 ? 'tõuseb' : 'loojub'} ${new Date(ms + (n - 1 + a / (a - b)) * 6e5).toLocaleTimeString('et-EE', { hour: '2-digit', minute: '2-digit' })}`; a = b; }
+    return a > 0 ? 'on kogu aeg üleval' : 'ei tõuse';
+  }
+  // Pilt: NASA LRO fotokaart (kuu.webp = heledus | kalle x | kalle y). Valgus langeb päikese suunast, varjus pool on läbipaistev ja sulab lehe tausta.
+  let kuuTex = null, kuuOn = '';
+  { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); kuuTex = g.getImageData(0, 0, c.width, c.height); draw(); }; im.src = '/kuu.webp'; }
+  function drawKuu(ms) {
+    const cv = $('kuu'), w = Math.min(560, Math.round(cv.clientWidth * (devicePixelRatio || 1))); if (!kuuTex || !w) return;
+    const k = kuu(ms), key = [w, k.p, k.up, k.x.toFixed(1)].join(); if (key === kuuOn) return; kuuOn = key;
+    cv.width = cv.height = w; cv.setAttribute('aria-label', `Kuu, valgustatud ${k.p}%`);
+    const g = cv.getContext('2d'), R = w / 3, o = g.createImageData(w, w), T = kuuTex.data, N = kuuTex.height, S = kuuTex.width, sx = -Math.sin(k.x) * Math.sin(k.i), sy = -Math.cos(k.x) * Math.sin(k.i), sz = Math.cos(k.i), sm = v => { v = lim01(v); return v * v * (3 - 2 * v); };
+    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
+      const nx = (x + .5 - w / 2) / R, ny = (y + .5 - w / 2) / R, q = nx * nx + ny * ny, rr = Math.sqrt(q), p = (y * w + x) * 4;
+      if (rr >= 1 + 1 / R) { const f = lim01((1.5 - rr) / .5), hs = nx * -Math.sin(k.x) + ny * -Math.cos(k.x); o.data[p] = 214; o.data[p + 1] = 224; o.data[p + 2] = 226; o.data[p + 3] = 255 * f * f * .13 * (k.p / 100) * (.6 + .4 * hs / rr); continue; }   // õrn kuma
+      const u = (nx * .985 + 1) / 2 * N - .5, v = (ny * .985 + 1) / 2 * N - .5, x0 = Math.max(0, Math.min(N - 2, Math.floor(u))), y0 = Math.max(0, Math.min(N - 2, Math.floor(v))), fx = u - x0, fy = v - y0;
+      const tx = n => { const a = (y0 * S + x0 + n * N) * 4, b = a + S * 4; return (T[a] * (1 - fx) + T[a + 4] * fx) * (1 - fy) + (T[b] * (1 - fx) + T[b + 4] * fx) * fy; };
+      const nz = Math.sqrt(Math.max(0, 1 - q)), bx = (tx(1) - 128) / 9 * .022, by = (tx(2) - 128) / 9 * .022, dot = nx * sx + ny * sy + nz * sz, val = sm((dot + .03) / .2), rel = 1 - (bx * sx + by * sy) * (1.1 + 1.6 * (1 - lim01(dot * 1.6)));
+      const alb = tx(0) / 255, L = Math.min(1, Math.max(.05, alb * 1.3 * Math.max(.25, Math.min(1.6, rel))) * (.7 + .3 * Math.sqrt(Math.max(0, dot)))), serv = lim01((1 - rr) * R + .5), tume = .08 * alb * (1 - val);
+      const al = val * .97 + tume, c = (val * L + tume) / (al || 1);
+      o.data[p] = 255 * Math.min(1, c * 1.0); o.data[p + 1] = 252 * Math.min(1, c); o.data[p + 2] = 243 * Math.min(1, c); o.data[p + 3] = 255 * al * serv;
+    }
+    g.putImageData(o, 0, 0);
+  }
 
   // --- Virmalised maailmas (NOAA OVATION, /api/ovation): poolusevaade, Eesti on all keskel ---
   const OV = { n: null, s: null, at: 0, time: null };
@@ -604,7 +654,7 @@
     const days = [1, 2, 3].map(n => [n, dayInfo(t, n)]).filter(x => x[1]).map(([n, d]) => [dayName(n), wxIcon(d.sym) + range(d)]);
     const sun = s ? `${s.rise}–${s.set}` : '–', mv = vesi(t, at);
     if (layer === 'ilm')
-      return { h: `${t.n} ${deg(r.T)}`, p: `${at ? kl + ' ' : ''}${wxText(r.sym)}, tajutav ${deg(feels(r.T, r.w))}`, rows: [['Tuul', `${Math.round(r.w)} m/s ${ILMAKAAR[Math.round(r.dir / 45) % 8]}`], at ? ['Sadu sel tunnil', r.p1 == null ? '–' : r.p1 < .1 ? 'ei ole' : `${num(r.p1, 1)} mm`] : rainNext(t), ...(mv == null ? [] : [['Vesi', kraad1(mv)]]), ['Päike', sun], ...days].slice(0, 6) };
+      return { h: `${t.n} ${deg(r.T)}`, p: `${at ? kl + ' ' : ''}${wxText(r.sym)}, tajutav ${deg(feels(r.T, r.w))}`, rows: [['Tuul', `${Math.round(r.w)} m/s ${ILMAKAAR[Math.round(r.dir / 45) % 8]}`], at ? ['Sadu sel tunnil', r.p1 == null ? '–' : r.p1 < .1 ? 'ei ole' : `${num(r.p1, 1)} mm`] : rainNext(t), ...(mv == null ? [] : [['Vesi', kraad1(mv)]]), ['Päike', sun], ['Kuu', `${kuu(at || Date.now()).p}%, ${kuuJargmine(at || Date.now())}`], ...days].slice(0, 7) };
     if (layer === 'tuul') { const m = dayInfo(t, 1), w12 = (t.wx || []).filter(x => x.t > Date.now() && x.t < Date.now() + 12 * H).reduce((a, x) => Math.max(a, x.w), 0);
       return { h: `${t.n} ${Math.round(r.w)} m/s`, p: `${at ? kl + ' ' : ''}puhub ${ILMAKAAR[Math.round(r.dir / 45) % 8]}`, rows: [['12 tunni tugevaim', `${Math.round(w12)} m/s`], ['Homme kuni', m ? `${Math.round(m.wind)} m/s` : '–'], ['Tajutav', deg(feels(r.T, r.w))], ['Õhurõhk', `${Math.round(r.hpa)} hPa`], ['Niiskus', `${Math.round(r.hum)}%`], ['Pilvi', `${Math.round(r.c)}%`]] }; }
     if (layer === 'rand') {
@@ -613,9 +663,9 @@
         t.ee ? ['Mõõdetud', t.kus ? `${t.kus}${t.sstT ? ` kell ${hh(t.sstT)}` : ''}` : '–'] : ['Vesi homme', kraad1(hv)], ['Kõige soojem', soe ? `${soe.n} ${kraad1(vesi(soe, at))}` : '–'], ['Õhk', wxIcon(r.sym) + deg(r.T)], ['Tuul', `${Math.round(r.w)} m/s ${ILMAKAAR[Math.round(r.dir / 45) % 8]}`],
         suvi() ? ['UV täna kuni', t.uv == null ? '–' : `${num(t.uv, 0)} (${t.uv >= 6 ? 'kõrge' : t.uv >= 3 ? 'mõõdukas' : 'madal'})`] : ['Õhk homme', days[0] ? days[0][1] : '–'], ['Päike', sun]].filter(x => x[0] !== 'Vesi homme' || hv != null) };
     }
-    if (layer === 'virmalised') { const b = bestNight(t), m = moon(), need = kpNeed(t);
+    if (layer === 'virmalised') { const b = bestNight(t), m = kuu(at || Date.now()), need = kpNeed(t);
       return { h: b ? (b.p >= 30 ? 'Vaata õhtul taevasse' : b.p >= 10 ? 'Väike võimalus' : 'Täna öösel ei tule') : 'Öö on liiga valge', p: at ? `${t.n} kell ${hh(at)}, võimalus ${Math.round(auroraAt(t, at) || 0)}%` : `${t.n}${b ? `, kell ${hh(b.ms)} ${Math.round(b.p)}%` : ''}`,
-        rows: [at ? [`Kp kell ${hh(at)}`, kpAt(at) === null ? '–' : num(kpAt(at), 1)] : ['Kp praegu', AU.kp === null ? '–' : num(AU.kp, 1)], ['Siin on vaja', `Kp ${num(need, 1)}`], ['Bz', AU.bz === null ? '–' : `${AU.bz < 0 ? '−' : '+'}${num(Math.abs(AU.bz), 1)} nT`], ['Päikesetuul', AU.speed === null ? '–' : `${Math.round(AU.speed)} km/s`], ['Pilvi', `${Math.round((at || b ? rowAt(t, at || b.ms)?.c : null) ?? r.c)}%`], ['Kuu', `${m.p}%, ${m.up ? 'kasvab' : 'kahaneb'}`]] }; }
+        rows: [at ? [`Kp kell ${hh(at)}`, kpAt(at) === null ? '–' : num(kpAt(at), 1)] : ['Kp praegu', AU.kp === null ? '–' : num(AU.kp, 1)], ['Siin on vaja', `Kp ${num(need, 1)}`], ['Bz', AU.bz === null ? '–' : `${AU.bz < 0 ? '−' : '+'}${num(Math.abs(AU.bz), 1)} nT`], ['Päikesetuul', AU.speed === null ? '–' : `${Math.round(AU.speed)} km/s`], ['Pilvi', `${Math.round((at || b ? rowAt(t, at || b.ms)?.c : null) ?? r.c)}%`], ['Kuu', `${m.p}%, ${kuuTous(t, at || Date.now())}`]] }; }
     const d = dayInfo(t, paev), s1 = sunTimes(t, paev), ev = nextEvents().find(e => e.date === iso(dayStart(paev)) || (e.end && e.date <= iso(dayStart(paev)) && e.end >= iso(dayStart(paev)))), pn = paev === 1 ? 'homme' : paeval(paev);
     if (!d) return { h: t.n, p: '', rows };
     const kesk = d.rows.reduce((p, x) => Math.abs(x.t - dayStart(paev) - 13 * H) < Math.abs(p.t - dayStart(paev) - 13 * H) ? x : p);
@@ -657,6 +707,7 @@
     TOWNS.forEach((t, i) => { const el = townEls[i]; el.hidden = t.ee ? layer !== 'rand' || t.sst == null : layer === 'rand' && !t.b; el.classList.toggle('on', i === cur); el.setAttribute('aria-pressed', i === cur); dotEls[i].hidden = el.hidden; dotEls[i].classList.toggle('on', i === cur); el.firstElementChild.innerHTML = value(t, layer); const mm = layer === 'homme' && at === null ? dayInfo(t, paev)?.rain ?? 0 : 0, em = el.lastElementChild, et = mm >= .3 ? `${num(mm, mm < 9.95 ? 1 : 0)} mm` : ''; em.hidden = !et; em.innerHTML = et; el.classList.toggle('pikk', el.firstElementChild.textContent.length > 3 && !!el.querySelector('b .ico')); });
     const t = TOWNS[cur], x = wv ? worldInfo(t) : info(t);
     if (sportOpen) return sportInfo();
+    drawKuu(shown); $('i-rows').classList.toggle('tihe', x.rows.length > 6);
     $('i-title').textContent = x.h; $('i-sub').textContent = x.p;
     $('i-rows').innerHTML = x.rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
     const ft = document.activeElement && document.activeElement.closest('button.h') ? document.activeElement.dataset.t : null;
@@ -1179,7 +1230,7 @@
     try { if (sportFrame) sportFrame.contentWindow.koduDimReload(); } catch (e) {}
   }
   MODAL.heledus = () => { $('m-h').textContent = 'Seaded';
-    $('m-b').innerHTML = '<h3>Ekraani heledus</h3>' + [['day', 'Päeval', 10], ['night', 'Öösel', 10], ['from', 'Öö algab', 1], ['to', 'Öö lõpeb', 1]].map(([k, n, s]) => `<div class="hrida"><span>${n}</span><button data-k="${k}" data-d="-${s}" aria-label="${n}: vähem">−</button><b id="h-${k}"></b><button data-k="${k}" data-d="${s}" aria-label="${n}: rohkem">+</button></div>`).join('') + '<p id="h-now"></p><button class="nupp" data-nulli>Taasta esialgne</button><div id="h-app"></div><h3>Andmed</h3><p>Ilm: MET Norway ja Open-Meteo. Järvede veetemperatuur: Keskkonnaagentuur, <a href="https://www.ilmateenistus.ee/" target="_blank" rel="noopener" tabindex="-1">ilmateenistus.ee</a>.</p><h3>Vana koduvaade</h3><p>Eelmine avaleht on alles.</p><a class="nupp" href="/vana/">Ava vana koduvaade</a>'; applyDim(); drawApp(); };
+    $('m-b').innerHTML = '<h3>Ekraani heledus</h3>' + [['day', 'Päeval', 10], ['night', 'Öösel', 10], ['from', 'Öö algab', 1], ['to', 'Öö lõpeb', 1]].map(([k, n, s]) => `<div class="hrida"><span>${n}</span><button data-k="${k}" data-d="-${s}" aria-label="${n}: vähem">−</button><b id="h-${k}"></b><button data-k="${k}" data-d="${s}" aria-label="${n}: rohkem">+</button></div>`).join('') + '<p id="h-now"></p><button class="nupp" data-nulli>Taasta esialgne</button><div id="h-app"></div><h3>Andmed</h3><p>Ilm: MET Norway ja Open-Meteo. Järvede veetemperatuur: Keskkonnaagentuur, <a href="https://www.ilmateenistus.ee/" target="_blank" rel="noopener" tabindex="-1">ilmateenistus.ee</a>. Kuu pilt: NASA’s Scientific Visualization Studio.</p><h3>Vana koduvaade</h3><p>Eelmine avaleht on alles.</p><a class="nupp" href="/vana/">Ava vana koduvaade</a>'; applyDim(); drawApp(); };
   $('b-dim').onclick = () => openModal('heledus', $('b-dim'));
 
   // ================= ANDROID-ÄPI UUENDAMINE (sama mis vanas koduvaates) =================

@@ -1247,8 +1247,16 @@
     try { if (sportFrame) sportFrame.contentWindow.koduDimReload(); } catch (e) {}
   }
   MODAL.heledus = () => { $('m-h').textContent = 'Seaded';
-    $('m-b').innerHTML = '<h3>Ekraani heledus</h3>' + [['day', 'Päeval', 10], ['night', 'Öösel', 10], ['from', 'Öö algab', 1], ['to', 'Öö lõpeb', 1]].map(([k, n, s]) => `<div class="hrida"><span>${n}</span><button data-k="${k}" data-d="-${s}" aria-label="${n}: vähem">−</button><b id="h-${k}"></b><button data-k="${k}" data-d="${s}" aria-label="${n}: rohkem">+</button></div>`).join('') + '<p id="h-now"></p><button class="nupp" data-nulli>Taasta esialgne</button><div id="h-app"></div><h3>Andmed</h3><p>Ilm: MET Norway ja Open-Meteo. Järvede veetemperatuur: Keskkonnaagentuur, <a href="https://www.ilmateenistus.ee/" target="_blank" rel="noopener" tabindex="-1">ilmateenistus.ee</a>. Kuu pilt: NASA’s Scientific Visualization Studio.</p><h3>Vana koduvaade</h3><p>Eelmine avaleht on alles.</p><a class="nupp" href="/vana/">Ava vana koduvaade</a>'; applyDim(); drawApp(); };
+    $('m-b').innerHTML = (pyhad() ? '<h3>Aastavahetus</h3><p>31. detsembri õhtul lendavad lehel aeg-ajalt raketid, südaööl on suur ilutulestik.</p><div class="seg"><button data-raketid="demo">Vaata rakette</button><button data-raketid="lyliti"></button></div>' : '') + '<h3>Ekraani heledus</h3>' + [['day', 'Päeval', 10], ['night', 'Öösel', 10], ['from', 'Öö algab', 1], ['to', 'Öö lõpeb', 1]].map(([k, n, s]) => `<div class="hrida"><span>${n}</span><button data-k="${k}" data-d="-${s}" aria-label="${n}: vähem">−</button><b id="h-${k}"></b><button data-k="${k}" data-d="${s}" aria-label="${n}: rohkem">+</button></div>`).join('') + '<p id="h-now"></p><button class="nupp" data-nulli>Taasta esialgne</button><div id="h-app"></div><h3>Andmed</h3><p>Ilm: MET Norway ja Open-Meteo. Järvede veetemperatuur: Keskkonnaagentuur, <a href="https://www.ilmateenistus.ee/" target="_blank" rel="noopener" tabindex="-1">ilmateenistus.ee</a>. Kuu pilt: NASA’s Scientific Visualization Studio.</p><h3>Vana koduvaade</h3><p>Eelmine avaleht on alles.</p><a class="nupp" href="/vana/">Ava vana koduvaade</a>'; applyDim(); drawApp(); rakNupp(); };
   $('b-dim').onclick = () => openModal('heledus', $('b-dim'));
+
+  // Aastavahetuse raketid (raketid.js) laetakse ainult 27.12–1.01
+  const pyhad = () => { const d = new Date(); return d.getMonth() === 11 && d.getDate() > 26 || d.getMonth() === 0 && d.getDate() === 1; }, rakSees = () => store.get('raketid') !== '0';
+  const rakNupp = () => { const b = document.querySelector('[data-raketid="lyliti"]'); if (b) { b.textContent = rakSees() ? 'Raketid on sees' : 'Raketid on väljas'; b.setAttribute('aria-pressed', rakSees()); } };
+  function laeRaketid() { if (window.Raketid || laeRaketid.x || !pyhad()) return; laeRaketid.x = true; const s = document.createElement('script'); s.src = '/raketid.js'; s.onload = () => { Raketid.lyliti(rakSees()); buildAlerts(); }; s.onerror = () => { laeRaketid.x = false; s.remove(); }; document.body.append(s); }
+  $('m-b').addEventListener('click', e => { const b = e.target.closest('[data-raketid]'); if (!b) return;
+    if (b.dataset.raketid === 'demo') { closeModal(); setTimeout(() => window.Raketid && Raketid.demo(), 400); } else { store.set('raketid', rakSees() ? '0' : '1'); if (window.Raketid) Raketid.lyliti(rakSees()); rakNupp(); } });
+  setTimeout(laeRaketid, 1500); setInterval(laeRaketid, 10 * 60000);
 
   // ================= ANDROID-ÄPI UUENDAMINE (sama mis vanas koduvaates) =================
   // Uusim versioon = GitHubi viimane väljalase „koduvaade-N”; äpi versioon = KoduvaadeApp.appVersion(). Nupp all ribal tuleb välja ainult siis, kui on uuem versioon.
@@ -1328,6 +1336,7 @@
     const b = bestNight(t); if (b && b.p >= 30) add(95, '#7DF0BE', 'sparkles', 'Virmalised', `${t.n} kell ${hh(b.ms)}, võimalus ${Math.round(b.p)}%`, go('virmalised', b.ms));
     const pa = parlAjad(t).filter(w => w.T !== null && w.T <= PV && (w.c === null || w.c < 80)).sort((x, y) => (x.T <= PS ? 0 : 1) - (y.T <= PS ? 0 : 1) || x.a - y.a)[0], hm5 = ms => new Date(ms).toLocaleTimeString('et-EE', { hour: '2-digit', minute: '2-digit' });
     if (pa) add(88, '#F7B6E6', 'cloud', pa.T <= PS ? 'Vaata pärlmutterpilvi' : 'Võib näha pärlmutterpilvi', pa.a <= now ? `Praegu, kuni ${hm5(pa.z)}` : `${pa.a < dayStart(1) ? 'Täna' : 'Homme'} ${hm5(pa.a)}–${hm5(pa.z)}`, go('virmalised'));
+    const ra = window.Raketid && Raketid.tekst(now); if (ra) add(99, '#FFD166', 'sparkles', ra[0], ra[1], () => Raketid.saalv());
     const c = prices.find(x => x.t <= now && now < x.t + H);
     if (c && c.p < 0) add(75, '#8FE3BC', 'zap', 'Elektri hind on miinuses', `${num(c.p, 2).replace('-', '−')} s/kWh`, go('elekter'));
     else if (c && c.p >= 30) { const l = prices.filter(x => x.t > c.t && x.t <= c.t + 12 * H).sort((x, y) => x.p - y.p)[0]; add(78, '#FF8A6B', 'zap', 'Elekter on kallis', `${num(c.p, 1)} s${l && l.p < c.p * .6 ? `, kell ${hh(l.t)} on ${num(l.p, 1)} s` : ''}`, go('elekter')); }

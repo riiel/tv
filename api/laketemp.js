@@ -6,6 +6,8 @@
 // Eesti järved: /api/laketemp?ee=1 → { lakes: { peipsi|vorts|tamula: { temp, station, kus, time } }, tried }
 // Allikas: Keskkonnaagentuur, ilmateenistus.ee (tasuta, allikale tuleb viidata). Kõigepealt vaatluste XML, puuduvad väärtused siseveekogude tabelist.
 
+import sadu from './_sadu.js';
+
 const BASE = 'https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.2/odata';
 
 // SYKE koordinaadid on kujul DDMMSS (nt "611012" = 61°10'12")
@@ -86,6 +88,7 @@ async function eesti(res) {
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Cache-Control', 's-maxage=1800, stale-while-revalidate=3600');
+  if (req.query.sadu) return sadu(res);
   if (req.query.ee) return eesti(res);
   const lat = Number(req.query.lat), lon = Number(req.query.lon);
   const maxKm = Number(req.query.max) || 60;

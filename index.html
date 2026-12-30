@@ -676,16 +676,20 @@
   }
   let wxRetry = 0;
 
-  // --- Sadu kaardil: Open-Meteo prognoos 13×9 punktis, 6 päeva; vahed silutakse. Brauseri vahemälu 1 h. ---
+  // --- Sadu kaardil: Open-Meteo prognoos 13×9 punktis, 6 päeva; vahed silutakse. Tuleb meie serverist (api/_sadu.js), et kõik seadmed näitaksid sama prognoosi; vahetub :00 ja :30. ---
   const RG = { x: 13, y: 9, lon: 20.2, lat: 60.3, dx: .77, dy: .47 }; let RAIN = null, rainShown = '';
   async function loadRain() {
-    try { const c = JSON.parse(store.get('kaart_sadu')); if (c && Date.now() - c.at < 55 * 60000) { RAIN = c; return draw(); } } catch (e) {}
+    const osa = t => Math.floor(t / 18e5); let c = RAIN;
+    if (!c) try { c = JSON.parse(store.get('kaart_sadu')); if (c && c.v && Date.now() - c.at < 3 * H) { RAIN = c; draw(); } else c = null; } catch (e) { c = null; }
+    if (c && osa(c.at) === osa(Date.now())) return;
+    const pane = d => { RAIN = d; store.set('kaart_sadu', JSON.stringify(d)); rainShown = ''; draw(); };
+    try { const d = await getJson('/api/laketemp?sadu=1', 20000); if (Array.isArray(d.v) && d.v.length === RG.x * RG.y) { if (!c || d.at !== c.at) pane(d); return; } } catch (e) {}
+    if (c && Date.now() - c.at < 55 * 60000) return;   // server ei vasta: küsi otse, aga mitte sagedamini kui kord tunnis
     const la = [], lo = []; for (let j = 0; j < RG.y; j++) for (let i = 0; i < RG.x; i++) { la.push((RG.lat - j * RG.dy).toFixed(2)); lo.push((RG.lon + i * RG.dx).toFixed(2)); }
     try {
       const j = await getJson(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=precipitation&forecast_hours=144&timeformat=unixtime&timezone=GMT`, 20000);
       if (!Array.isArray(j) || j.length !== la.length) return;
-      RAIN = { at: Date.now(), t0: j[0].hourly.time[0] * 1000, v: j.map(p => p.hourly.precipitation.map(v => Math.round((v || 0) * 10) / 10)) };
-      store.set('kaart_sadu', JSON.stringify(RAIN)); rainShown = ''; draw();
+      pane({ at: Date.now(), t0: j[0].hourly.time[0] * 1000, v: j.map(p => p.hourly.precipitation.map(v => Math.round((v || 0) * 10) / 10)) });
     } catch (e) {}
   }
   // Vihmapilved: sinised astmed (mm/h alates, värv, katvus). Kaardi taust on valitud nende järgi, vt palette
@@ -712,7 +716,7 @@
         g.putImageData(d, 0, 0);
       }
     }
-    $('rkey').hidden = !(key && drawRain.any); $('rk-t').textContent = at ? `Sadu kell ${hh(ms)}` : 'Sadu praegu';
+    $('rkey').hidden = !(key && drawRain.any); $('rk-t').textContent = at ? `Sadu kell ${hh(ms)}` : 'Saju prognoos';
   }
   async function loadSea() {
     const b = TOWNS.filter(t => t.b && !t.jarv), q = `latitude=${b.map(t => t.b[0])}&longitude=${b.map(t => t.b[1])}`, U = 'https://marine-api.open-meteo.com/v1/marine?' + q + '&current=sea_surface_temperature', nr = v => Number.isFinite(v) ? v : null;
@@ -1289,7 +1293,7 @@
   if (spTagasi) { src = 'spotify'; store.set('kaart_allikas', src); openModal('muusika', $('r-play')); const v = decodeURIComponent(spTagasi); if (v !== 'ok') setTimeout(() => { SP.err = 'Sisselogimine ei õnnestunud: ' + v; spDraw(); }, 1500); }
   applyDim(); drawRadio(); spLoop(); tick(); draw(); drawWorld(); refresh(); leiaKoht();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawWorld);
-  keriNupp(); setInterval(keriSamm, 500); setInterval(tick, 1000); setInterval(loadWeather, 30 * 60000); setInterval(loadRain, 30 * 60000); setInterval(loadSea, 60 * 60000); setInterval(loadAurora, 5 * 60000); setInterval(loadOvation, 5 * 60000); setInterval(loadPower, 10 * 60000); loadAjalugu(); setInterval(loadAjalugu, 3 * H);
+  keriNupp(); setInterval(keriSamm, 500); setInterval(tick, 1000); setInterval(loadWeather, 30 * 60000); setInterval(loadRain, 60000); setInterval(loadSea, 60 * 60000); setInterval(loadAurora, 5 * 60000); setInterval(loadOvation, 5 * 60000); setInterval(loadPower, 10 * 60000); loadAjalugu(); setInterval(loadAjalugu, 3 * H);
   setInterval(leiaKoht, 60 * 60000); setInterval(loadSport, 10 * 60000); setInterval(loadMarkets, 5 * 60000); setInterval(ping, 30000); setInterval(nowPlaying, 15000); setInterval(drawSport, 60000);
 })();
 </script>

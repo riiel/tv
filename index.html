@@ -487,9 +487,25 @@
     let a = kuuKorgus(t, ms); for (let n = 1; n < 170; n++) { const b = kuuKorgus(t, ms + n * 6e5); if (a > 0 !== b > 0) return `${b > 0 ? 'tõuseb' : 'loojub'} ${new Date(ms + (n - 1 + a / (a - b)) * 6e5).toLocaleTimeString('et-EE', { hour: '2-digit', minute: '2-digit' })}`; a = b; }
     return a > 0 ? 'on kogu aeg üleval' : 'ei tõuse';
   }
+  // --- Pärlmutterpilved: stratosfääri temperatuur (/api/laketemp?parl=1). Näha vahetult enne tõusu ja pärast loojangut, kui päike on 1–6° horisondi all.
+  // −82° = võimalik (mudel on tegelikust veidi soojem kui pilvelained), −85° = soodne.
+  let PARL = null; const PV = -82, PS = -85;
+  async function loadParl() { const m = new Date().getMonth(); if (m > 2 && m < 10) { PARL = null; return; } try { const d = await getJson('/api/laketemp?parl=1', 20000); if (Array.isArray(d.v)) { PARL = d; draw(); } } catch (e) {} }
+  const parlT = ms => PARL ? PARL.v[Math.round((ms - PARL.t0) / H)] ?? null : null;
+  let paKey = '', paW = [];
+  function parlAjad(t) {   // järgmise 24 tunni hämarikud: { a, z, ohtu, T, c }
+    const key = t.n + Math.floor(Date.now() / 6e5) + (PARL ? PARL.at : '') + (t.wx || []).length; if (key === paKey) return paW; paKey = key; paW = [];
+    let w = null; const s = Math.floor(Date.now() / 3e5) * 3e5;
+    for (let ms = s; ms <= s + 27 * H; ms += 3e5) { const h = sunAlt(t, ms), on = h < -.8 && h > -6; if (on && !w) w = { a: ms, ohtu: sunAlt(t, ms + 6e5) < h }; if (w && !on) { w.z = ms; const k = (w.a + w.z) / 2; w.T = parlT(k); w.c = rowAt(t, k)?.c ?? null; if (w.a < s + 24 * H) paW.push(w); w = null; } }
+    return paW;
+  }
   // Pilt: NASA LRO fotokaart (kuu.webp = heledus | kalle x | kalle y). Valgus langeb päikese suunast, varjus pool on läbipaistev ja sulab lehe tausta.
   let kuuTex = null, kuuOn = '';
   { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); kuuTex = g.getImageData(0, 0, c.width, c.height); draw(); }; im.src = '/kuu.webp'; }
+  function parlRida(t) {
+    const w = parlAjad(t).filter(x => x.T !== null).sort((a, b) => a.T - b.T)[0], T = at ? parlT(at) : w ? w.T : null; if (T === null) return [];
+    return [['Pärlmutterpilved', `${T <= PS ? 'soodne' : T <= PV ? 'võimalik' : 'ei'}, ${deg(T)}`]];
+  }
   function drawKuu(ms) {
     const cv = $('kuu'), w = Math.min(560, Math.round(cv.clientWidth * (devicePixelRatio || 1))); if (!kuuTex || !w) return;
     const k = kuu(ms), key = [w, k.p, k.up, k.x.toFixed(1)].join(); if (key === kuuOn) return; kuuOn = key;
@@ -666,7 +682,7 @@
     }
     if (layer === 'virmalised') { const b = bestNight(t), m = kuu(at || Date.now()), need = kpNeed(t);
       return { h: b ? (b.p >= 30 ? 'Vaata õhtul taevasse' : b.p >= 10 ? 'Väike võimalus' : 'Täna öösel ei tule') : 'Öö on liiga valge', p: at ? `${t.n} kell ${hh(at)}, võimalus ${Math.round(auroraAt(t, at) || 0)}%` : `${t.n}${b ? `, kell ${hh(b.ms)} ${Math.round(b.p)}%` : ''}`,
-        rows: [at ? [`Kp kell ${hh(at)}`, kpAt(at) === null ? '–' : num(kpAt(at), 1)] : ['Kp praegu', AU.kp === null ? '–' : num(AU.kp, 1)], ['Siin on vaja', `Kp ${num(need, 1)}`], ['Bz', AU.bz === null ? '–' : `${AU.bz < 0 ? '−' : '+'}${num(Math.abs(AU.bz), 1)} nT`], ['Päikesetuul', AU.speed === null ? '–' : `${Math.round(AU.speed)} km/s`], ['Pilvi', `${Math.round((at || b ? rowAt(t, at || b.ms)?.c : null) ?? r.c)}%`], ['Kuu', `${m.p}%, ${kuuTous(t, at || Date.now())}`]] }; }
+        rows: [at ? [`Kp kell ${hh(at)}`, kpAt(at) === null ? '–' : num(kpAt(at), 1)] : ['Kp praegu', AU.kp === null ? '–' : num(AU.kp, 1)], ['Siin on vaja', `Kp ${num(need, 1)}`], ['Bz', AU.bz === null ? '–' : `${AU.bz < 0 ? '−' : '+'}${num(Math.abs(AU.bz), 1)} nT`], ['Päikesetuul', AU.speed === null ? '–' : `${Math.round(AU.speed)} km/s`], ['Pilvi', `${Math.round((at || b ? rowAt(t, at || b.ms)?.c : null) ?? r.c)}%`], ['Kuu', `${m.p}%, ${kuuTous(t, at || Date.now())}`], ...parlRida(t)] }; }
     const d = dayInfo(t, paev), s1 = sunTimes(t, paev), ev = nextEvents().find(e => e.date === iso(dayStart(paev)) || (e.end && e.date <= iso(dayStart(paev)) && e.end >= iso(dayStart(paev)))), pn = paev === 1 ? 'homme' : paeval(paev);
     if (!d) return { h: t.n, p: '', rows };
     const kesk = d.rows.reduce((p, x) => Math.abs(x.t - dayStart(paev) - 13 * H) < Math.abs(p.t - dayStart(paev) - 13 * H) ? x : p);
@@ -1003,7 +1019,7 @@
     applyDim();
     drawPower(); draw(); drawSport();
   }
-  function refresh() { loadWeather(); loadRain(); loadOvation(); loadSea(); loadAurora(); loadPower(); loadSport(); loadMarkets(); ping(); }
+  function refresh() { loadWeather(); loadRain(); loadParl(); loadOvation(); loadSea(); loadAurora(); loadPower(); loadSport(); loadMarkets(); ping(); }
   let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) hid = Date.now(); else if (hid && Date.now() - hid > 5 * 60000) { refresh(); leiaKoht(); } });
   // Android-äpp annab ärkamisest ise märku (taustal on taimerid peatatud)
   let elus = Date.now(); setInterval(() => { elus = Date.now(); }, 5000); addEventListener('koduresume', () => { if (Date.now() - elus > 5 * 60000) { refresh(); leiaKoht(); } elus = Date.now(); });
@@ -1310,6 +1326,8 @@
       if (sn >= 4) add(70, '#fff', 'cloudSnow', 'Tugev lumesadu', `${t.n}, ${num(sn)} mm 6 tunniga`, go('ilm', 0)); else if (ra >= 8) add(65, '#8FD0FF', 'cloudRain', 'Tugev vihm', `${t.n}, ${num(ra)} mm 3 tunniga`, go('ilm', 0));
     }
     const b = bestNight(t); if (b && b.p >= 30) add(95, '#7DF0BE', 'sparkles', 'Virmalised', `${t.n} kell ${hh(b.ms)}, võimalus ${Math.round(b.p)}%`, go('virmalised', b.ms));
+    const pa = parlAjad(t).filter(w => w.T !== null && w.T <= PV && (w.c === null || w.c < 80)).sort((x, y) => (x.T <= PS ? 0 : 1) - (y.T <= PS ? 0 : 1) || x.a - y.a)[0], hm5 = ms => new Date(ms).toLocaleTimeString('et-EE', { hour: '2-digit', minute: '2-digit' });
+    if (pa) add(88, '#F7B6E6', 'cloud', pa.T <= PS ? 'Vaata pärlmutterpilvi' : 'Võib näha pärlmutterpilvi', pa.a <= now ? `Praegu, kuni ${hm5(pa.z)}` : `${pa.a < dayStart(1) ? 'Täna' : 'Homme'} ${hm5(pa.a)}–${hm5(pa.z)}`, go('virmalised'));
     const c = prices.find(x => x.t <= now && now < x.t + H);
     if (c && c.p < 0) add(75, '#8FE3BC', 'zap', 'Elektri hind on miinuses', `${num(c.p, 2).replace('-', '−')} s/kWh`, go('elekter'));
     else if (c && c.p >= 30) { const l = prices.filter(x => x.t > c.t && x.t <= c.t + 12 * H).sort((x, y) => x.p - y.p)[0]; add(78, '#FF8A6B', 'zap', 'Elekter on kallis', `${num(c.p, 1)} s${l && l.p < c.p * .6 ? `, kell ${hh(l.t)} on ${num(l.p, 1)} s` : ''}`, go('elekter')); }
@@ -1346,7 +1364,7 @@
   if (spTagasi) { src = 'spotify'; store.set('kaart_allikas', src); openModal('muusika', $('r-play')); const v = decodeURIComponent(spTagasi); if (v !== 'ok') setTimeout(() => { SP.err = 'Sisselogimine ei õnnestunud: ' + v; spDraw(); }, 1500); }
   applyDim(); drawRadio(); spLoop(); tick(); draw(); drawWorld(); refresh(); leiaKoht();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawWorld);
-  keriNupp(); setInterval(keriSamm, 500); setInterval(tick, 1000); setInterval(loadWeather, 30 * 60000); setInterval(loadRain, 60000); setInterval(loadSea, 60 * 60000); setInterval(loadAurora, 5 * 60000); setInterval(loadOvation, 5 * 60000); setInterval(loadPower, 10 * 60000); loadAjalugu(); setInterval(loadAjalugu, 3 * H);
+  keriNupp(); setInterval(keriSamm, 500); setInterval(tick, 1000); setInterval(loadWeather, 30 * 60000); setInterval(loadRain, 60000); setInterval(loadParl, 30 * 60000); setInterval(loadSea, 60 * 60000); setInterval(loadAurora, 5 * 60000); setInterval(loadOvation, 5 * 60000); setInterval(loadPower, 10 * 60000); loadAjalugu(); setInterval(loadAjalugu, 3 * H);
   setInterval(leiaKoht, 60 * 60000); setInterval(loadSport, 10 * 60000); setInterval(loadMarkets, 5 * 60000); setInterval(ping, 30000); setInterval(nowPlaying, 15000); setInterval(drawSport, 60000);
 })();
 </script>

@@ -724,7 +724,7 @@
     TOWNS.forEach((t, i) => { const el = townEls[i]; el.hidden = t.ee ? layer !== 'rand' || t.sst == null : layer === 'rand' && !t.b; el.classList.toggle('on', i === cur); el.setAttribute('aria-pressed', i === cur); dotEls[i].hidden = el.hidden; dotEls[i].classList.toggle('on', i === cur); el.firstElementChild.innerHTML = value(t, layer); const mm = layer === 'homme' && at === null ? dayInfo(t, paev)?.rain ?? 0 : 0, em = el.lastElementChild, et = mm >= .3 ? `${num(mm, mm < 9.95 ? 1 : 0)} mm` : ''; em.hidden = !et; em.innerHTML = et; el.classList.toggle('pikk', el.firstElementChild.textContent.length > 3 && !!el.querySelector('b .ico')); });
     const t = TOWNS[cur], x = wv ? worldInfo(t) : info(t);
     if (sportOpen) return sportInfo();
-    drawKuu(Date.now()); $('i-rows').classList.toggle('tihe', x.rows.length > 6);
+    drawKuu(layer === 'homme' ? at ?? dayStart(paev) + 21 * H : Date.now()); $('i-rows').classList.toggle('tihe', x.rows.length > 6);
     $('i-title').textContent = x.h; $('i-sub').textContent = x.p;
     $('i-rows').innerHTML = x.rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
     const ft = document.activeElement && document.activeElement.closest('button.h') ? document.activeElement.dataset.t : null;

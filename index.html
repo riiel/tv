@@ -558,15 +558,16 @@
     if (layer === 'virmalised') { const V = maaVaated(); return { n: V.length || 1, ms: KERI_MAA, tee: i => V.length && setMaa(V[i]) }; }
     return { n: 1, ms: KERI, tee() {} };
   }
+  let keriS = null;   // pooleli oleva saki sammud; ei muutu enne järgmist sakki, ka siis kui vahepeal tuleb uusi andmeid
   function keriSamm() {
     const n = performance.now();
     if (kinni && kinniAjuti && n >= keriOota && at === null) { kinni = ''; keriNupp(); draw(); }
     const saab = kerib && !kinni && n >= keriOota && at === null && !sportOpen && !mType && !document.hidden && scrollY < 80 && kihtOlemas('ilm');
     if (!saab) { keriNext = 0; $('app').classList.remove('kerib'); return; }
-    let S = sammud(); const alusta = () => { keriNext = n + S.n * S.ms; $('app').style.setProperty('--keri', S.n * S.ms + 'ms'); };
+    let S = keriNext && keriS || sammud(); const alusta = () => { keriS = S; keriNext = n + S.n * S.ms; $('app').style.setProperty('--keri', S.n * S.ms + 'ms'); };
     document.querySelector('.info').setAttribute('aria-live', 'off');
     if (!keriNext) { S.tee(0); alusta(); $('app').classList.add('kerib'); }
-    else if (n < keriNext) S.tee(Math.max(0, S.n - 1 - Math.floor((keriNext - n - 1) / S.ms)));
+    else if (n < keriNext) S.tee(Math.min(S.n - 1, Math.max(0, S.n - Math.ceil((keriNext - n) / S.ms))));
     else { const L = Object.keys(LAYERS); let i = L.indexOf(VAATED[layer] ? 'ilm' : layer); do i = (i + 1) % L.length; while (i && !kihtOlemas(L[i])); setLayer(L[i], true); S = sammud(); alusta(); }
     setTimeout(() => document.querySelector('.info').setAttribute('aria-live', 'polite'), 300);
   }

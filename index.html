@@ -70,8 +70,8 @@
     .info p { font-size: 2.7rem; font-weight: 600; }
     .rows { margin-top: .8rem; } .rows.tihe { margin-top: .5rem; } .rows.tihe div { padding: .3rem 0 .36rem; }
     /* Kuu: varjus pool on läbipaistev, ümber on õrn kuma; lõuendi servast 1/6 on kuma jaoks */
-    .info { position: relative; } #kuu { position: absolute; left: 39.5rem; top: -14.4rem; width: 27rem; height: 27rem; pointer-events: none; z-index: -1; }
-    #app.ilmavaade #kuu, #app[data-layer="elekter"] #kuu, #app.sportis #kuu { display: none; }
+    #kuu { position: absolute; left: 42rem; top: 3.6rem; width: 24rem; height: 24rem; pointer-events: none; z-index: -1; } #app.siin #kuu { left: 41rem; top: 21.5rem; }   /* kella kõrval; väljaspool Eestit on seal sinu koha ilm */
+    #app.sportis #kuu { display: none; } @media (min-width: 761px) { #app.ilmavaade #kuu, #app[data-layer="elekter"] #kuu { display: none; } }
     .rows div { display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding: .62rem 0 .68rem; border-bottom: .2rem solid var(--far); font-size: 2.8rem; white-space: nowrap; }
     .ala { font-size: 1.05em; stroke-width: 1.9; } .sp .lab { display: flex; align-items: center; gap: .9rem; } .sp .nx .ala { display: inline-block; vertical-align: -.16em; margin-right: .3em; }
     .rows b { font-weight: 800; display: flex; align-items: center; gap: 1rem; }
@@ -213,7 +213,7 @@
       #rain { -webkit-mask-image: linear-gradient(transparent 1%, #000 13%, #000 71%, transparent 77.5%); mask-image: linear-gradient(transparent 1%, #000 13%, #000 71%, transparent 77.5%); }
       .rkey { top: calc(694 * var(--m)); width: 20rem; font-size: 2.1rem; } .a-nl { transform: translate(calc(-100% - 3.2rem), -4%); }
       .town[data-i="8"] { transform: translate(-50%, .3rem); } .town[data-i="1"] { transform: translate(var(--g), -50%); } .town[data-i="2"] { transform: translate(-1.1rem, var(--g)); }
-      .info { margin: 0; padding: 1rem 3rem 2.4rem; position: relative; background: var(--sea); } .rows div, .rows.tihe div { padding: 1.1rem 0; } #kuu { left: auto; right: .3rem; top: -5.4rem; width: 16.5rem; height: 16.5rem; z-index: 0; } .info > :not(#kuu) { position: relative; }
+      .info { margin: 0; padding: 1rem 3rem 2.4rem; position: relative; background: var(--sea); } .rows div, .rows.tihe div { padding: 1.1rem 0; } #kuu, #app.siin #kuu { left: auto; right: .4rem; top: 4.9rem; width: 21rem; height: 21rem; }
       .hours { position: relative; right: auto; top: auto; width: auto; padding: 0 3rem 3rem; background: var(--sea); display: grid; grid-template-columns: repeat(9, 1fr); gap: .3rem; }
       .hours h2 { grid-column: 1 / -1; text-align: left; margin: 0 0 .5rem; } .hours .vahe { margin-top: 1.4rem; } .a-siin { left: calc(172 * var(--m)); top: calc(4 * var(--m)); } #app.siin .map { margin-top: calc(6 * var(--m)); } .a-siin.on { padding: .3rem 1rem .5rem; } .a-siin.on b { font-size: 3.4rem; } .a-siin.on b .ico { font-size: 2.8rem; } .town.pikk:not(.on) b { font-size: 2.5rem; gap: .2rem; } .town.pikk:not(.on) b .ico { font-size: 2.1rem; } .town.on.pikk b { font-size: 3.6rem; } .town.on.pikk b .ico { font-size: 2.9rem; } .town.sea.a-bl:not(.on) { transform: translate(calc(-100% - .2rem), .9rem); } #app[data-layer="homme"] .hours { grid-template-columns: repeat(5, 1fr); }
       .hours .h { display: flex; flex-direction: column; gap: .5rem; font-size: 2.4rem; padding: .9rem 0; } .hours .h > :first-child { justify-self: auto; }
@@ -249,10 +249,11 @@
     <div class="top">
       <nav class="pages" aria-label="Lehed"><a href="/" aria-current="page">Koduvaade</a><a href="/sport/">Sport</a><a href="/iptv/">IPTV</a></nav>
       <h1 class="clock" id="clock">--:--</h1>
+      <canvas id="kuu" role="img"></canvas>
       <div class="date" id="date"></div>
       <div class="day" id="day"></div>
     </div>
-    <section class="info" aria-live="polite"><canvas id="kuu" role="img"></canvas><h2 id="i-title">Laen ilma…</h2><p id="i-sub"></p><div class="rows" id="i-rows"></div></section>
+    <section class="info" aria-live="polite"><h2 id="i-title">Laen ilma…</h2><p id="i-sub"></p><div class="rows" id="i-rows"></div></section>
   </div>
 
   <button class="teade" id="teade" hidden></button>
@@ -707,7 +708,7 @@
     TOWNS.forEach((t, i) => { const el = townEls[i]; el.hidden = t.ee ? layer !== 'rand' || t.sst == null : layer === 'rand' && !t.b; el.classList.toggle('on', i === cur); el.setAttribute('aria-pressed', i === cur); dotEls[i].hidden = el.hidden; dotEls[i].classList.toggle('on', i === cur); el.firstElementChild.innerHTML = value(t, layer); const mm = layer === 'homme' && at === null ? dayInfo(t, paev)?.rain ?? 0 : 0, em = el.lastElementChild, et = mm >= .3 ? `${num(mm, mm < 9.95 ? 1 : 0)} mm` : ''; em.hidden = !et; em.innerHTML = et; el.classList.toggle('pikk', el.firstElementChild.textContent.length > 3 && !!el.querySelector('b .ico')); });
     const t = TOWNS[cur], x = wv ? worldInfo(t) : info(t);
     if (sportOpen) return sportInfo();
-    drawKuu(shown); $('i-rows').classList.toggle('tihe', x.rows.length > 6);
+    drawKuu(Date.now()); $('i-rows').classList.toggle('tihe', x.rows.length > 6);
     $('i-title').textContent = x.h; $('i-sub').textContent = x.p;
     $('i-rows').innerHTML = x.rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
     const ft = document.activeElement && document.activeElement.closest('button.h') ? document.activeElement.dataset.t : null;

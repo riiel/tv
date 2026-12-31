@@ -51,7 +51,8 @@ html.uus{--card:rgba(0,0,0,.22);--card2:rgba(0,0,0,.22);--ink:#fff;--muted:rgba(
 .uus .news{column-gap:18px}.uus .news b{font-size:14px}.uus .news small{font-size:12.5px}.uus .newsall{padding:4px 16px}
 .uus footer{border:0;padding:6px 0 0;font-size:12.5px}.uus footer a{color:#fff}
 .uus .sq-new{background:#8AF0B8}.uus .sq-ext{background:rgba(255,255,255,.2);color:#fff}
-.uus .dimback{background:var(--k-sea);backdrop-filter:none;-webkit-backdrop-filter:none;padding:12px}.uus .dimcard{background:#0F2030;border:0;border-radius:16px;--k-ink:#22384D}.uus .dimcard h3{font-size:22px;font-weight:800}.uus .tm-h{font-size:15px}.uus .tm-form i{color:#0A1622}.uus .tm-form i.W{background:#8AF0B8}.uus .tm-form i.L{background:#FFAC9F}
+/* Aknad on sama värvi mis vaate enda kastid (kasutaja soov 31.12: mitte sinine), nupud akna sees veidi heledamad */
+.uus .dimback{--aken:var(--k-ink);background:var(--k-sea);backdrop-filter:none;-webkit-backdrop-filter:none;padding:12px}.uus .dimcard{background:var(--aken);border:0;border-radius:16px;--k-ink:rgba(255,255,255,.13);scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.28) transparent}.uus .dimcard h3{font-size:22px;font-weight:800}.uus .tm-h{font-size:15px}.uus .tm-form i{color:#0A1622}.uus .tm-form i.W{background:#8AF0B8}.uus .tm-form i.L{background:#FFAC9F}
 /* Meie järgmised mängud on teleris ja arvutis vasakus veerus kella all */
 @media (min-width:0){.uus:not(.tel) .twocol>section:has(#upcoming){display:none}}
 .uus.kbd-nav :focus,.uus .kbd-nav :focus{outline:2.5px solid #fff!important;outline-offset:2px!important;box-shadow:none!important;border-radius:14px}
@@ -107,7 +108,7 @@ html.uus{--card:rgba(0,0,0,.22);--card2:rgba(0,0,0,.22);--ink:#fff;--muted:rgba(
 .uus:not(.tel) .lgsw button{padding:6px 14px}.uus:not(.tel) .lgsw b{font-size:14px;display:inline;margin-right:8px}.uus:not(.tel) .lgsw small{font-size:12.5px}.uus:not(.tel) #liigad .subtabs{margin-bottom:8px}
 .uus:not(.tel) .clbs{grid-template-columns:repeat(auto-fill,minmax(205px,1fr))}.uus:not(.tel) .clb{padding:8px 11px;gap:10px}.uus:not(.tel) .clb .cl{width:36px;height:36px;border-radius:9px}.uus:not(.tel) .clb b{font-size:13.5px}.uus:not(.tel) .clb small{font-size:12px}.uus:not(.tel) .clb .form{margin-top:4px}.uus:not(.tel) .clb .form i{width:15px;height:15px;font-size:9.5px}
 .uus:not(.tel) .lds{grid-template-columns:repeat(auto-fill,minmax(215px,1fr))}.uus:not(.tel) .ldr{padding:3px 4px;gap:8px}.uus:not(.tel) .ldr b{font-size:13px}.uus:not(.tel) .ldr .v{font-size:15px}.uus:not(.tel) .ldr .pav{width:26px;height:26px;font-size:10.5px}
-.uus .pltab .pav,.uus .tb .pav{flex:none}.uus .dimcard .pltab td.pln{background:#0F2030}.uus .dimcard .plr:hover td,.uus .dimcard .plr:focus td{background-color:#1A3044}
+.uus .pltab .pav,.uus .tb .pav{flex:none}.uus .dimcard .pltab td.pln{background:var(--aken)}.uus .dimcard .plr:hover td,.uus .dimcard .plr:focus td{background:linear-gradient(rgba(255,255,255,.08),rgba(255,255,255,.08)) var(--aken)}
 /* Viis nuppu mahuvad telefonis ühte ritta */
 .uus.tel .bnav{gap:5px;padding-left:12px;padding-right:12px}.uus.tel .bnav button{flex:1 1 auto;justify-content:center;padding:0 8px;font-size:14px}
 /* Klubide valik */

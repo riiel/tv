@@ -546,7 +546,7 @@ if(uusHost)(function(){
   ['header','main','footer'].forEach(function(t){var e=document.querySelector('body>'+t);if(e)k.appendChild(e);});
   window.scrollTo=function(o){k.scrollTo(o);};window.scrollBy=function(o){k.scrollBy(o);};
   // Kaardileht kutsub: värvid ja suurus
-  window.koduStiil=function(c,z,tel,y){var d=document.documentElement;d.style.setProperty('--k-sea',c[0]);d.style.setProperty('--k-far',c[1]);d.style.setProperty('--k-ink',c[3]);d.style.setProperty('--z',z);d.style.setProperty('--y',y||1);d.classList.toggle('tel',!!tel);d.classList.toggle('lai',!tel&&innerWidth/z>=950);};
+  window.koduStiil=function(c,z,tel,y){var d=document.documentElement;d.style.setProperty('--k-sea',c[0]);d.style.setProperty('--k-far',c[1]);d.style.setProperty('--k-ink',c[3]);d.style.setProperty('--z',z);d.style.setProperty('--y',y||1);var e=d.classList.contains('tel')+'|'+d.classList.contains('lai');d.classList.toggle('tel',!!tel);d.classList.toggle('lai',!tel&&innerWidth/z>=950);if(e!==d.classList.contains('tel')+'|'+d.classList.contains('lai'))dispatchEvent(new Event('stiil'));};
   // Puldiga kaardilehelt siia: alt tulles alumine nähtav nupp, muidu valitud vaade
   window.koduSisse=function(dir){document.documentElement.classList.add('kbd-nav');var b=document.querySelector('.bnav [aria-current]'),q=null;
     if(dir==='up'){var m=-1;k.querySelectorAll('a[href],button,[tabindex="0"]').forEach(function(e){var r=e.getBoundingClientRect();if(r.width>2&&r.bottom<=innerHeight&&r.top>=0&&r.bottom>m){m=r.bottom;q=e;}});}
@@ -1323,6 +1323,20 @@ function renderNews(){
   el.parentElement.hidden=!all.length;
   el.innerHTML=newsItems(all.slice(0,8),true);
 }
+// Teler ja arvuti: poole laiusega kastid lähevad kahte iseseisvasse veergu (järgmine alati lühema veeru alla), et pika kasti kõrvale ei jääks kerides tühja kohta (kasutaja soov 31.12)
+function veerud(k){
+  const g=document.querySelector("#teamDetail .grid"), c=document.documentElement.classList; lai=c.contains("lai"); if(!g||!c.contains("uus")||c.contains("tel")||(lai&&!MERGE_UP[k])) return;   // laial ekraanil on klubidel ja rallil oma paigutus (7+5 veergu)
+  const W=g.clientWidth, L=[...g.children].flatMap(x=>x.classList.contains("stack")?[...x.children]:[x]).map(b=>({b,h:b.offsetHeight,pool:b.offsetWidth<W*.7}));
+  const uus=[]; let jada=[];
+  const valmis=()=>{
+    if(jada.length===1){jada[0].b.style.gridColumn="1/-1";uus.push(jada[0].b);}
+    else if(jada.length){const v=[0,1].map(i=>{const d=document.createElement("div");d.className="veerg";if(lai) d.style.gridColumn=i?"span 7":"span 5";return d;}), s=[0,0];
+      for(const x of jada){const i=s[1]<s[0]?1:0;v[i].append(x.b);s[i]+=x.h+8;} uus.push(...v);}
+    jada=[];};
+  for(const x of L){if(x.pool) jada.push(x); else {valmis();x.b.style.gridColumn="1/-1";uus.push(x.b);}} valmis();
+  g.replaceChildren(...uus);
+}
+addEventListener("stiil",()=>{if(DATA&&VIEWS[view]&&VIEWS[view].length) renderDetail(sel);});   // ekraani laius muutus
 function renderDetail(k){
   const t=DATA.teams[k], g=groupsOf(k);
   let cur=SUB[k]; if(!g.some(x=>x[0]===cur)) cur=g[0][0];
@@ -1330,7 +1344,7 @@ function renderDetail(k){
     <p class="facts">${(t.facts||[]).map(([a,v])=>`<span>${esc(a)}: <b>${esc(v)}</b></span>`).join("")}</p>
     ${g.length>1?`<div class="subtabs" role="tablist">${g.map(([n])=>`<button class="subtab" role="tab" aria-selected="${n===cur}" data-sub="${esc(n)}">${esc(n)}</button>`).join("")}</div>`:""}
     <div class="grid">${(g.find(x=>x[0]===cur)||g[0])[1]}</div></div>`;
-  lazyFill();
+  veerud(k); lazyFill();
   document.querySelectorAll("#teamDetail .subtab").forEach(b=>b.addEventListener("click",()=>{SUB[k]=b.dataset.sub;try{localStorage.setItem("sk-sub",JSON.stringify(SUB))}catch(_){}
     renderDetail(k); const nb=document.querySelector(`#teamDetail .subtab[data-sub="${CSS.escape(b.dataset.sub)}"]`); if(nb) nb.focus({preventScroll:true});}));
 }

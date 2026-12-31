@@ -1257,7 +1257,7 @@
   const SEKTS = { klubid: 'Klubid', ekraan: 'Ekraan', muu: 'Muu' };
   function klubiValik() {
     if (!Valik.d) return '<p>Klubide nimekiri laeb…</p>';
-    const V = Valik, p = V.get(), k = V.d.koik, et = (a, b) => a.localeCompare(b, 'et'), t = (l, n, nimi, pilt) => `<button class="kl" data-l="${l}" data-n="${esc(n)}" aria-pressed="${V.on(l, n)}">${pilt}<span>${esc(nimi)}</span></button>`;
+    const V = Valik, p = V.get(), k = V.d.koik, et = (a, b) => a.localeCompare(b, 'et'), t = (l, n, nimi, pilt) => `<button class="kl" data-l="${l}" data-n="${esc(n)}" aria-pressed="${V.on(l, n)}">${pilt}<span>${esc(nimi).replace('/', '/<wbr>')}</span></button>`;
     const klubi = l => n => { const u = V.logo(n); return t(l, n, n, `<i>${u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</i>`); }, ruut = b => `<div class="kls">${b}</div>`, ik = a => `<i class="iko"><svg class="ico" viewBox="0 0 24 24" style="color:${ALAD[a][1]}">${ALAD[a][2]}</svg></i>`;
     const bb = [...new Set([...k.bb, ...p.bb])], ee = bb.filter(n => V.EST.includes(n)).sort(et), lv = bb.filter(n => !V.EST.includes(n)).sort(et), fb = [...new Set([...k.fb, ...p.fb])].sort(et);
     return `<div id="kl"><p id="kl-t">${p.bb.length + p.fb.length ? `Jälgid ${p.bb.length + p.fb.length} klubi` : 'Sa ei jälgi ühtegi klubi'}, kuni ${V.MAX}. Valik kehtib selles seadmes: koduvaatel, spordilehel ja IPTV‑s.</p>

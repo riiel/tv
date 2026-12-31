@@ -196,7 +196,7 @@ async function league(t) {
     [`${cnt(awayG, 'W')}–${cnt(awayG, 'L')}`, 'võõrsil'],
     [c1(me.pf / n), 'visatud punkte mängus'],
     [c1(me.pa / n), 'lastud punkte mängus'],
-    [String(streak), mine[mine.length - 1].result === 'W' ? 'võitu järjest' : 'kaotust järjest'],
+    [String(streak), mine[mine.length - 1].result === 'W' ? (streak === 1 ? 'võit viimati' : 'võitu järjest') : (streak === 1 ? 'kaotus viimati' : 'kaotust järjest')],
   ] };
   try {
     const { boxes } = await boxesFor(mine, 9000), pl = clubPlayers(ME, mine, boxes);

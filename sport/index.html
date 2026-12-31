@@ -944,6 +944,7 @@ const isLive=(e,now)=>!e.score&&(e.end?dayStart(e)<=now:e.time&&startOf(e)<=now)
 // Tulemuse märk: mängudel V/Vi/K, rallil koht (nt 2)
 const pillTxt=e=>e.team==="wrc"?String(e.score||"").replace(/\.$/,""):RL[e.result]||"";
 const upcoming=now=>DATA.events.filter(e=>isUp(e,now)).sort((a,b)=>startOf(a)-startOf(b));
+const jarjest=(n,r)=>(n===1?{W:"võit viimati",L:"kaotus viimati",D:"viik viimati"}:{W:"võitu järjest",L:"kaotust järjest",D:"viiki järjest"})[r];
 const played=k=>DATA.events.filter(e=>e.team===k&&e.score).sort((a,b)=>startOf(b)-startOf(a));
 function* walk(ps){for(const p of ps||[]){if(p.type==="stack") yield* walk(p.panels); else yield p;}}
 // Otseandmete liitmine varuandmetega ja valitud klubid: Valik.lae() (sport/valik.js)
@@ -1275,7 +1276,7 @@ function groupsOf(k){
     const sum=lg.reduce((o,e)=>{const [x,y]=e.score.split(":").map(Number);o[0]+=kodus(e)?x:y;o[1]+=kodus(e)?y:x;return o;},[0,0]), n=lg.length||1;
     let st=0; for(let i=lg.length-1;i>=0&&lg[i].result===lg[lg.length-1].result;i--) st++;
     const li=e=>({date:e.date.slice(8)+"."+e.date.slice(5,7),title:e.title,note:[kodus(e)?"kodus":"võõrsil",e.comp!=="Premium liiga"&&e.comp!=="Eesti-Läti liiga"?e.comp:""].filter(Boolean).join(" · "),score:e.score,result:e.result,gid:e.gid});
-    g.push([fb?"Premium liiga":"Eesti-Läti liiga",(lg.length?panelHtml({type:"stats",width:12,title:fb?`Hooaeg ${T&&T.season||""} numbrites`:"Liiga numbrites",items:[[rec(lg),fb?"võidud–viigid–kaotused":"võidud–kaotused"],[rec(lg.filter(kodus)),"kodus"],[rec(lg.filter(e=>!kodus(e))),"võõrsil"],[f1(sum[0]/n),fb?"löödud väravat mängus":"visatud punkte mängus"],[f1(sum[1]/n),fb?"lastud väravat mängus":"lastud punkte mängus"],[String(st),lg[lg.length-1].result==="W"?"võitu järjest":lg[lg.length-1].result==="L"?"kaotust järjest":"viiki järjest"]]},k):"")
+    g.push([fb?"Premium liiga":"Eesti-Läti liiga",(lg.length?panelHtml({type:"stats",width:12,title:fb?`Hooaeg ${T&&T.season||""} numbrites`:"Liiga numbrites",items:[[rec(lg),fb?"võidud–viigid–kaotused":"võidud–kaotused"],[rec(lg.filter(kodus)),"kodus"],[rec(lg.filter(e=>!kodus(e))),"võõrsil"],[f1(sum[0]/n),fb?"löödud väravat mängus":"visatud punkte mängus"],[f1(sum[1]/n),fb?"lastud väravat mängus":"lastud punkte mängus"],[String(st),jarjest(st,lg[lg.length-1].result)]]},k):"")
       +(T?panelHtml(Object.assign({},T,{width:fb?12:8,highlight:t.name,callout:""}),k):"")
       +(fb?"":panelHtml({type:"stack",width:4,panels:[DATA.lig.kml,DATA.lig.rival].filter(Boolean).map(p=>Object.assign({},p,{highlight:t.name}))},k))
       +panelHtml({type:"list",width:12,title:"Tulemused",items:ev.slice(fb?-16:0).map(li)},k)]);
@@ -1551,7 +1552,7 @@ setInterval(()=>{const lv=LIVE&&LIVE.live, gap=lv?15e3:180e3; if(Date.now()-last
         <div><b>${wl(aw)}</b><span>võõrsil</span></div>
         <div><b>${c1(all.f/all.n)}</b><span>${fb?"lööb väravaid mängus":"viskab punkte mängus"}</span></div>
         <div><b>${c1(all.a/all.n)}</b><span>${fb?"laseb väravaid mängus":"laseb punkte mängus"}</span></div>
-        <div><b>${streak}</b><span>${res(lg[lg.length-1])==="W"?"võitu järjest":res(lg[lg.length-1])==="L"?"kaotust järjest":"viiki järjest"}</span><span class="tm-form">${form}</span></div>
+        <div><b>${streak}</b><span>${jarjest(streak,res(lg[lg.length-1]))}</span><span class="tm-form">${form}</span></div>
       </div>`;
     }
     if(osa==="stats") return h;

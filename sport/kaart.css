@@ -60,7 +60,7 @@ html.uus{--card:rgba(0,0,0,.22);--card2:rgba(0,0,0,.22);--ink:#fff;--muted:rgba(
 /* Laius sees on väiksem kui aknal (vasak veerg on kaardilehe oma), seepärast eraldi piirid */
 .uus:not(.tel) .next{flex-wrap:nowrap;align-items:center}.uus:not(.tel) .next>div:first-child{min-width:0}.uus:not(.tel) .cd{flex:none}.uus:not(.tel) .cd b{font-size:38px}.uus:not(.tel) .cd .livesc b{font-size:52px}.uus:not(.tel) #cards .flag{display:none}
 .uus:not(.tel) #cards .mh{font-size:13px;gap:5px}.uus:not(.tel) #cards .mh .tico{margin-right:2px}
-.uus:not(.tel) #cards{display:grid!important;gap:8px;border:0;padding:0;grid-auto-flow:row;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible;background:none;border-radius:0}
+.uus:not(.tel) #cards{display:grid!important;gap:8px;border:0;padding:0;grid-auto-flow:row;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));overflow:visible;background:none;border-radius:0}
 .uus:not(.tel) #cards .card.mini{display:grid;grid-template:none;grid-template-columns:minmax(0,1fr);border-radius:13px;background:var(--card);border:0;padding:11px 12px 12px;row-gap:4px;align-items:start}
 .uus:not(.tel) #cards .card.mini::after{display:none}.uus:not(.tel) #cards .card.mini>*{grid-area:auto}.uus:not(.tel) #cards .card.mini .card-bg{display:block!important}.uus:not(.tel) #cards .card.mini .mh .form{display:none!important}
 .uus:not(.tel) #cards .card.mini .ms{font-size:16px;font-weight:800;color:#fff;white-space:normal}.uus:not(.tel) #cards .card.mini .ms small{display:block;font-size:12.5px;margin-top:1px}
@@ -110,3 +110,6 @@ html.uus{--card:rgba(0,0,0,.22);--card2:rgba(0,0,0,.22);--ink:#fff;--muted:rgba(
 .uus .pltab .pav,.uus .tb .pav{flex:none}.uus .dimcard .pltab td.pln{background:#0F2030}.uus .dimcard .plr:hover td,.uus .dimcard .plr:focus td{background-color:#1A3044}
 /* Viis nuppu mahuvad telefonis ühte ritta */
 .uus.tel .bnav{gap:5px;padding-left:12px;padding-right:12px}.uus.tel .bnav button{flex:1 1 auto;justify-content:center;padding:0 8px;font-size:14px}
+/* Klubide valik */
+.uus .hrow{margin-bottom:5px}.uus .hrow h2{margin:0}.uus:not(.tel) .hrow .plm{padding:2px 11px;font-size:12.5px}.uus .bnav button[hidden]{display:none}
+.uus:not(.tel) .seg.palju .card.mini .ms small,.uus:not(.tel) .seg.palju .card.mini .mn,.uus:not(.tel):not(.lai) .seg.palju .card.mini .ms{display:none}

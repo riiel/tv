@@ -44,7 +44,7 @@
     if (!epg || !e) return null;
     const names = epg.__names || {};
     const sides = String(e.title || '').split(/\s[–-]\s/).map(words).filter(w => w.length);
-    const sport = SPORT[e.team] || /./;
+    const sport = SPORT[e.team] || SPORT[/^bb:/.test(e.team) ? 'bcp' : /^fb:/.test(e.team) ? 'vap' : ''] || /./;   // bb:/fb: = seadetes valitud klubi
     let best = null, bestScore = 0;
     for (const id of Object.keys(epg)) {
       if (id === '__names' || !names[id]) continue;

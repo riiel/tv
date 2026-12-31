@@ -38,7 +38,8 @@ export default async function handler(req, res) {
     }
   });
   out.ok = Object.values(out.src).some(v => v === true);
-  const live = out.eventSets.some(set => set.events.some(e => e.live));
+  // Ka teiste liigamängude ajal, sest jälgitav klubi võib olla ükskõik milline (leht küsib tihedamini ainult siis, kui mängib keegi valitutest)
+  const live = out.eventSets.some(set => set.events.some(e => e.live)) || (out.fixtures.basket || []).some(g => g.live);
   out.live = live;
   res.setHeader('Cache-Control', live ? 's-maxage=15, stale-while-revalidate=10' : `s-maxage=${cacheSeconds(out)}, stale-while-revalidate=900`);
   res.status(200).json(out);
@@ -49,7 +50,7 @@ function cacheSeconds(out) {
   if (!out.ok) return 60;
   const now = Date.now();
   let s = 900;
-  for (const set of out.eventSets) for (const e of set.events) {
+  for (const set of [...out.eventSets, { events: out.fixtures.basket || [] }]) for (const e of set.events) {
     if (e.score) continue;
     if (e.end) {   // ralli: rallinädalal kontrolli tihedamini
       const a = Date.parse(`${e.date}T00:00:00${tzOff(e.date)}`), b = Date.parse(`${e.end}T23:59:00${tzOff(e.end)}`);
@@ -81,6 +82,12 @@ async function news() {
   if (!kp.length && !jp.length && !ar.length) throw new Error('ERR uudiseid ei saanud');
   const txt = i => i.t + ' ' + i.d;
   const youth = /saali|naiste|naiskond|neidude|U1\d|U2\d|noorte|rand/i;
+  // Teiste klubide uudised (võti nagu failis sport/valik.js); naiste ja noorte uudised jäävad välja
+  const KLUBID = {
+    bb: { 'Bigbank/Kalev': /Kalev/, 'Tartu Ülikool Maks & Moorits': /Tartu Ülikool|Maks & Moorits/, 'TalTech/ALEXELA': /TalTech/i, Viimsi: /Viimsi/, 'Keila KK': /Keila KK|Keila (?!Basket)/, 'Keila Basket': /Keila Basket/,
+      'VEF Rīga': /VEF/, 'Rīgas Zeļļi': /Ze[lļ]{2}i/, 'BK Ventspils': /Ventspils/, 'BK Ogre': /Ogre/, 'BK Liepāja': /Liep[aā]ja/, 'Valmiera Glass VIA': /Valmiera/, 'Latvijas Universitāte': /Läti Ülikool|Latvijas Universit/, 'Rīgas Ekselences Juniori': /Ekselences/ },
+    fb: { 'FCI Levadia': /Levadia/, 'Paide Linnameeskond': /Paide/, 'FC Flora': /Flora/, 'Nõmme Kalju': /Kalju/, 'Tartu Tammeka': /Tammeka/, 'Harju JK Laagri': /Harju|Laagri/, 'Nõmme United': /Nõmme United/, 'FC Kuressaare': /Kuressaare/, 'Narva Trans': /Narva Trans|Transi?\b/ },
+  };
   const pick = (list, fn) => list.filter(fn).sort((a, b) => b.ts - a.ts).slice(0, 10).map(({ cats, ...i }) => i);
   return { news: {
     bcp: pick(kp, i => /Pärnu/.test(i.t) || /BC Pärnu|Pärnu Sadam|Pärnu korvpall/.test(i.d)),
@@ -88,6 +95,7 @@ async function news() {
     vap: pick(jp, i => /Vaprus/.test(txt(i))),
     ejk: pick(jp, i => i.cats.includes('Jalgpalli Eesti koondis') && !youth.test(i.t)),
     wrc: pick(ar, i => RALLY_EST.test(txt(i))),
+    ...Object.fromEntries(Object.entries(KLUBID).flatMap(([l, m]) => Object.entries(m).map(([n, re]) => [`${l}:${n}`, pick(l === 'bb' ? kp : jp, i => re.test(i.t) && !youth.test(i.t)).slice(0, 6)]).filter(x => x[1].length))),
   } };
 }
 
@@ -1090,7 +1098,6 @@ async function footballFixtures(season, prevSeason, logos) {
   const short = x => { const n = FB_SHORT[x.name] || x.name; if (x.logo) logos[n] = logos[n] || x.logo; return n; };
   for (const g of pages.flat()) {
     if (g.code !== 'PL' || g.score) continue;
-    if (g.home.name === VAPRUS || g.away.name === VAPRUS) continue;
     const ts = Date.parse(`${g.date}T${g.time || '12:00'}:00${tzOff(g.date)}`);
     if (ts < now - 2 * 3600e3 || ts > until) continue;
     const key = g.date + g.home.name + g.away.name;

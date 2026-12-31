@@ -904,6 +904,7 @@
 </div>
 
 <script src="/iptv/tvmatch.js"></script>
+<script src="/sport/valik.js"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -4263,7 +4264,7 @@
   let myEvents = null, myP = null;
   function loadMyEvents() {
     if (myP) return myP;
-    myP = fetch('/sport/data.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
+    myP = Valik.lae().then(x => x.d).catch(() => null).then(d => {   // seadetes valitud klubid ja koondised
       myEvents = (d && d.events) || [];
       if (homeOpen && zone !== 'full' && homeView === 'home') renderHome();
       return myEvents;

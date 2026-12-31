@@ -12,6 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700;800;900&display=swap" />
   <script defer src="/iptv/tvmatch.js"></script>
+  <script src="/sport/valik.js"></script>
   <style>
     /* Mõõdud on rem-ides: 1rem = 1/192 ekraani laiusest (1920 laiusel = 10 px). Teler, arvuti ja telefon kasutavad sama kujundust. */
     :root { color-scheme: only dark; }   /* muidu muudab telefoni tume režiim lehe värvid ise ära */
@@ -168,7 +169,10 @@
 
     /* Aken: muusika, külastajad, heledus */
     .modal { position: fixed; inset: 0; z-index: 60; background: rgba(4,12,20,.72); display: grid; place-items: center; } .modal[hidden] { display: none; }
-    .card { width: 104rem; max-width: 94vw; max-height: 92vh; background: #0F2030; border-radius: 3.2rem; display: flex; flex-direction: column; overflow: hidden; font-size: 2.7rem; } .card.m-muusika { width: 156rem; height: 90rem; } .card.m-heledus { width: 84rem; }
+    .card { width: 104rem; max-width: 94vw; max-height: 92vh; background: #0F2030; border-radius: 3.2rem; display: flex; flex-direction: column; overflow: hidden; font-size: 2.7rem; } .card.m-muusika { width: 156rem; height: 90rem; } .card.m-heledus { width: 124rem; height: 88rem; }
+    .kls { display: grid; grid-template-columns: repeat(auto-fill, minmax(34rem, 1fr)); gap: 1.2rem; } .kl { display: flex; align-items: center; gap: 1.6rem; min-width: 0; min-height: 8.4rem; padding: 1rem 5.6rem 1rem 1.4rem; border-radius: 2rem; background: #1A3044; font-size: 2.6rem; font-weight: 700; line-height: 1.15; text-align: left; position: relative; } .kl span { min-width: 0; }
+    .kl i { flex: none; width: 6.2rem; height: 6.2rem; border-radius: 1.3rem; background: #fff; display: grid; place-items: center; overflow: hidden; } .kl i:empty { background: #22384D; } .kl i img { width: 88%; height: 88%; object-fit: contain; } .kl .iko { background: #22384D; font-size: 3.8rem; }
+    .kl::after { content: ''; position: absolute; right: 1.8rem; top: 50%; width: 2.8rem; height: 2.8rem; margin-top: -1.4rem; border-radius: 50%; border: .3rem solid #5B7288; } .kl[aria-pressed="true"] { background: #1E4A38; } .kl[aria-pressed="true"]::after { border-color: #7DF0BE; background: #7DF0BE url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F2030' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5L19 7'/%3E%3C/svg%3E") center/80% no-repeat; }
     .card header { display: flex; justify-content: space-between; align-items: center; padding: 3rem 4rem 1.6rem; } .card h2 { font-size: 4.4rem; font-weight: 800; } .card h3 { margin: 2.4rem 0 .8rem; font-size: 2.9rem; font-weight: 800; }
     .card .body { padding: .8rem 4rem 3.4rem; overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 0; } .card p { margin: .4rem 0 1.6rem; color: #C3D2E0; font-weight: 500; line-height: 1.4; }
     .nupp { display: inline-flex; align-items: center; justify-content: center; min-height: 6.4rem; padding: 0 3rem; border-radius: 3.2rem; background: #22384D; font-size: 2.6rem; font-weight: 700; }
@@ -282,7 +286,7 @@
       </div>
     </div>
     <a class="sp" href="/sport/" id="sport"></a>
-    <div class="ft"><div id="mk"></div><div class="btns"><button id="b-on">1 hetkel lehel</button><button id="b-app" hidden></button><button id="b-dim">Heledus</button></div></div>
+    <div class="ft"><div id="mk"></div><div class="btns"><button id="b-on">1 hetkel lehel</button><button id="b-app" hidden></button><button id="b-dim">Seaded</button></div></div>
   </section>
 </div>
 <div class="modal" id="modal" hidden><div class="card" id="m-card" role="dialog" aria-modal="true" aria-labelledby="m-h"><header><h2 id="m-h"></h2><button class="nupp" id="m-x">Sulge</button></header><div class="body" id="m-b"></div></div></div>
@@ -954,9 +958,9 @@
     k: ['Korvpall', '#FFC794', '<circle cx="12" cy="12" r="10"/><path d="M12 2v20M2 12h20M5.2 4.8c3.3 3.2 3.3 11.2 0 14.4M18.8 4.8c-3.3 3.2-3.3 11.2 0 14.4"/>'],
     j: ['Jalgpall', '#8FE3BC', '<circle cx="12" cy="12" r="10"/><path d="m12 7.2 4.3 3.1-1.6 5H9.3l-1.6-5z"/><path d="M12 7.2V2.3M16.3 10.3l4.6-1.5M14.7 15.3l2.9 4M9.3 15.3l-2.9 4M7.7 10.3 3.1 8.8"/>'],
     r: ['Ralli', '#FFB3AB', '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2.6"/><path d="M2.6 10.5c3-1.4 6-2 9.4-2s6.4.6 9.4 2M10 14.3 6.2 21M14 14.3l3.8 6.7"/>'] };
-  const ala = e => ALAD[ALA[e.team]] || ALAD.k, alaIco = e => { const a = ala(e); return `<svg class="ico ala" viewBox="0 0 24 24" role="img" aria-label="${a[0]}" style="color:${a[1]}"><title>${a[0]}</title>${a[2]}</svg>`; };
+  const ala = e => ALAD[ALA[e.team] || (/^fb:/.test(e.team) ? 'j' : 'k')], alaIco = e => { const a = ala(e); return `<svg class="ico ala" viewBox="0 0 24 24" role="img" aria-label="${a[0]}" style="color:${a[1]}"><title>${a[0]}</title>${a[2]}</svg>`; };
   const luhike = t => t.replace('Bigbank/Kalev', 'Kalev').replace('Tartu Ülikool Maks & Moorits', 'Tartu Ülikool').replace('TalTech/ALEXELA', 'TalTech').replace('Valmiera Glass VIA', 'Valmiera').replace('Rīgas Ekselences Juniori', 'Rīgas Juniori');
-  const nextEvents = () => events.filter(e => e.title && !e.score && (e.live || (e.end || e.date) >= iso(Date.now())) && !(e.time && !e.end && start(e) < Date.now() - 2.5 * H)).sort((a, b) => start(a) - start(b));
+  const nextEvents = () => Valik.kordaMitte(events.filter(e => e.title && !e.score && (e.live || (e.end || e.date) >= iso(Date.now())) && !(e.time && !e.end && start(e) < Date.now() - 2.5 * H)).sort((a, b) => start(a) - start(b)));
   function when(e) {
     if (e.end) return e.date <= iso(Date.now()) ? 'Käib praegu' : `${+e.date.slice(8)}.–${+e.end.slice(8)}.${e.end.slice(5, 7)}`;
     if (e.time && start(e) <= Date.now()) return 'Käib praegu';
@@ -976,11 +980,11 @@
   }
   async function loadSport() {
     try {
-      const [d, l] = await Promise.all([getJson('/sport/data.json'), getJson('/api/sport', 20000).catch(() => null)]); let ev = d.events || [];
-      if (l && l.ok) for (const g of l.eventSets || []) { if (!g.events || !g.events.length) continue; const re = g.re ? new RegExp(g.re) : null, ds = new Set(g.events.map(e => e.date)); ev = ev.filter(e => !(e.team === g.team && (re ? re.test(e.comp || '') : ds.has(e.date)))).concat(g.events); }
-      events = ev; drawSport(); draw(); clearTimeout(spTimer); if (l && l.live) spTimer = setTimeout(loadSport, 20000);
+      const { d, L: l, ok } = await Valik.lae(); if (!ok && events.length && events.some(e => e.live)) return;   // ainult seadetes valitud klubid ja koondised (sport/valik.js)
+      events = d.events; drawSport(); draw(); clearTimeout(spTimer); if (ok && l.live) spTimer = setTimeout(loadSport, 20000); if (mType === 'heledus' && sektsioon === 'klubid' && !$('kl')) MODAL.heledus();
     } catch (e) {}
   }
+  addEventListener('valik', loadSport);
   async function loadMarkets() {
     try { const d = await getJson('/api/markets', 15000);
       $('mk').innerHTML = (d.items || []).filter(i => i.price != null).slice(0, 5).map(i => `<span>${esc(i.label)} ${i.id === 'eurusd' ? num(i.price, 4) : num(i.price, i.price >= 1000 ? 0 : 2)}${i.currency === 'EUR' ? ' €' : i.currency === 'USD' && !['nasdaq', 'sp500'].includes(i.id) ? ' $' : ''} ${i.change == null ? '' : `<b class="${i.change < 0 ? 'dn' : 'up'}">${i.change < 0 ? '−' : '+'}${num(Math.abs(i.change), 1)}%</b>`}</span>`).join('');
@@ -1027,7 +1031,7 @@
 
   // ================= AKEN (muusika, külastajad, heledus) =================
   // Üks aken, kolm sisu. Avamine lisab ajaloo kirje, nii et teleri ja telefoni tagasi-nupp paneb akna kinni.
-  let mType = '', mOpener = null;
+  let mType = '', mOpener = null, sektsioon = 'klubid';
   const MODAL = {};
   function openModal(type, el) {
     mOpener = el || document.activeElement; mType = type; $('modal').hidden = false; $('m-card').className = 'card m-' + type; $('m-b').scrollTop = 0; MODAL[type](true);
@@ -1045,6 +1049,7 @@
   addEventListener('resize', () => { if (sportOpen) sportStyle(); });
   // Spordileht (sport/index.html) räägib kaardilehega selle kaudu
   window.koduKaart = {
+    seaded: () => { sektsioon = 'klubid'; openModal('heledus', sportFrame); },
     aken: on => $('app').classList.toggle('sportaken', on),   // klubi aken on lahti: teade ja kuu ei jää akna peale
     valmis: () => sportStyle(), vaade: v => { sportView = v; if (sportOpen) drawMap(); },
     valja: dir => { const el = dir === 'left' ? document.querySelector('.pages [aria-current]') : dir === 'down' ? $('r-play') : dir === 'up' && !$('teade').hidden ? $('teade') : null; if (el) { document.documentElement.classList.add('kbd-nav'); window.focus(); el.focus({ preventScroll: true }); } }
@@ -1244,12 +1249,33 @@
   const dimCfg = () => { const c = { day: 100, night: 40, from: 22, to: 7 }; try { Object.assign(c, JSON.parse(store.get('koduvaade_dim') || '{}')); } catch (e) {} return c; };
   function applyDim() {
     const c = dimCfg(), h = new Date().getHours(), n = c.from !== c.to && (c.from < c.to ? h >= c.from && h < c.to : h >= c.from || h < c.to), v = n ? c.night : c.day, p = x => String(x).padStart(2, '0') + ':00';
-    $('dim').style.opacity = Math.max(0, Math.min(.9, 1 - v / 100)); $('b-dim').textContent = `Heledus ${v}%`;
-    if (mType === 'heledus') { $('h-day').textContent = c.day + '%'; $('h-night').textContent = c.night + '%'; $('h-from').textContent = p(c.from); $('h-to').textContent = p(c.to); $('h-now').textContent = `Praegu kehtib ${n ? 'öine' : 'päevane'} heledus ${v}%`; }
+    $('dim').style.opacity = Math.max(0, Math.min(.9, 1 - v / 100)); 
+    if (mType === 'heledus' && $('h-day')) { $('h-day').textContent = c.day + '%'; $('h-night').textContent = c.night + '%'; $('h-from').textContent = p(c.from); $('h-to').textContent = p(c.to); $('h-now').textContent = `Praegu kehtib ${n ? 'öine' : 'päevane'} heledus ${v}%`; }
     try { if (sportFrame) sportFrame.contentWindow.koduDimReload(); } catch (e) {}
   }
+  // Aken „Seaded” (tüüp `heledus`): sakid Klubid (keda jälgid, sport/valik.js), Ekraan (heledus) ja Muu
+  const SEKTS = { klubid: 'Klubid', ekraan: 'Ekraan', muu: 'Muu' };
+  function klubiValik() {
+    if (!Valik.d) return '<p>Klubide nimekiri laeb…</p>';
+    const V = Valik, p = V.get(), k = V.d.koik, et = (a, b) => a.localeCompare(b, 'et'), t = (l, n, nimi, pilt) => `<button class="kl" data-l="${l}" data-n="${esc(n)}" aria-pressed="${V.on(l, n)}">${pilt}<span>${esc(nimi)}</span></button>`;
+    const klubi = l => n => { const u = V.logo(n); return t(l, n, n, `<i>${u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</i>`); }, ruut = b => `<div class="kls">${b}</div>`, ik = a => `<i class="iko"><svg class="ico" viewBox="0 0 24 24" style="color:${ALAD[a][1]}">${ALAD[a][2]}</svg></i>`;
+    const bb = [...new Set([...k.bb, ...p.bb])], ee = bb.filter(n => V.EST.includes(n)).sort(et), lv = bb.filter(n => !V.EST.includes(n)).sort(et), fb = [...new Set([...k.fb, ...p.fb])].sort(et);
+    return `<div id="kl"><p id="kl-t">${p.bb.length + p.fb.length ? `Jälgid ${p.bb.length + p.fb.length} klubi` : 'Sa ei jälgi ühtegi klubi'}, kuni ${V.MAX}. Valik kehtib selles seadmes: koduvaatel, spordilehel ja IPTV‑s.</p>
+      <h3>Koondised ja ralli</h3>${ruut(t('ekk', '', 'Korvpallikoondis', ik('k')) + t('ejk', '', 'Jalgpallikoondis', ik('j')) + t('wrc', '', 'Ralli WRC', ik('r')))}
+      <h3>Korvpall, Eesti</h3>${ruut(ee.map(klubi('bb')).join(''))}<h3>Korvpall, Läti</h3>${ruut(lv.map(klubi('bb')).join(''))}<h3>Jalgpall, Premium liiga</h3>${ruut(fb.map(klubi('fb')).join(''))}</div>`;
+  }
+  $('m-b').addEventListener('click', e => {
+    const k = e.target.closest('[data-l]'), s = e.target.closest('[data-sekts]');
+    if (s) { sektsioon = s.dataset.sekts; MODAL.heledus(); $('m-b').scrollTop = 0; $('m-b').querySelector(`[data-sekts="${sektsioon}"]`).focus({ preventScroll: true }); return; }
+    if (!k) return; const ok = Valik.vaheta(k.dataset.l, k.dataset.n), p = Valik.get(), n = p.bb.length + p.fb.length;
+    k.setAttribute('aria-pressed', Valik.on(k.dataset.l, k.dataset.n));
+    $('kl-t').textContent = ok ? `${n ? `Jälgid ${n} klubi` : 'Sa ei jälgi ühtegi klubi'}, kuni ${Valik.MAX}. Valik kehtib selles seadmes: koduvaatel, spordilehel ja IPTV‑s.` : `Korraga saab jälgida kuni ${Valik.MAX} klubi. Võta enne mõni teine ära.`; if (!ok) $('m-b').scrollTo({ top: 0, behavior: 'smooth' });
+  });
   MODAL.heledus = () => { $('m-h').textContent = 'Seaded';
-    $('m-b').innerHTML = (pyhad() ? '<h3>Aastavahetus</h3><p>31. detsembril lendavad lehel raketid, iga tunniga tihedamini. Pärast südaööd ootab ekraanil nupp „Alusta saluuti”.</p><div class="seg"><button data-raketid="demo">Vaata rakette</button><button data-raketid="lyliti"></button></div>' : '') + '<h3>Sünnipäevad</h3><p>Pere sünnipäevad koos tordi, saluudi ja loendusega.</p><button class="nupp" data-synna>Sünnipäevad</button><h3>Ekraani heledus</h3>' + [['day', 'Päeval', 10], ['night', 'Öösel', 10], ['from', 'Öö algab', 1], ['to', 'Öö lõpeb', 1]].map(([k, n, s]) => `<div class="hrida"><span>${n}</span><button data-k="${k}" data-d="-${s}" aria-label="${n}: vähem">−</button><b id="h-${k}"></b><button data-k="${k}" data-d="${s}" aria-label="${n}: rohkem">+</button></div>`).join('') + '<p id="h-now"></p><button class="nupp" data-nulli>Taasta esialgne</button><div id="h-app"></div><h3>Andmed</h3><p>Ilm: MET Norway ja Open-Meteo. Järvede veetemperatuur: Keskkonnaagentuur, <a href="https://www.ilmateenistus.ee/" target="_blank" rel="noopener" tabindex="-1">ilmateenistus.ee</a>. Kuu pilt: NASA’s Scientific Visualization Studio.</p><h3>Vana koduvaade</h3><p>Eelmine avaleht on alles.</p><a class="nupp" href="/vana/">Ava vana koduvaade</a>'; applyDim(); drawApp(); rakNupp(); };
+    const sakid = `<div class="seg" role="group" aria-label="Seadete osad">${Object.entries(SEKTS).map(([k, n]) => `<button data-sekts="${k}" aria-pressed="${k === sektsioon}"${k === sektsioon ? ' data-first' : ''}>${n}</button>`).join('')}</div>`;
+    $('m-b').innerHTML = sakid + (sektsioon === 'klubid' ? klubiValik()
+      : sektsioon === 'ekraan' ? '<h3>Ekraani heledus</h3>' + [['day', 'Päeval', 10], ['night', 'Öösel', 10], ['from', 'Öö algab', 1], ['to', 'Öö lõpeb', 1]].map(([k, n, s]) => `<div class="hrida"><span>${n}</span><button data-k="${k}" data-d="-${s}" aria-label="${n}: vähem">−</button><b id="h-${k}"></b><button data-k="${k}" data-d="${s}" aria-label="${n}: rohkem">+</button></div>`).join('') + '<p id="h-now"></p><button class="nupp" data-nulli>Taasta esialgne</button>'
+      : (pyhad() ? '<h3>Aastavahetus</h3><p>31. detsembril lendavad lehel raketid, iga tunniga tihedamini. Pärast südaööd ootab ekraanil nupp „Alusta saluuti”.</p><div class="seg"><button data-raketid="demo">Vaata rakette</button><button data-raketid="lyliti"></button></div>' : '') + '<h3>Sünnipäevad</h3><p>Pere sünnipäevad koos tordi, saluudi ja loendusega.</p><button class="nupp" data-synna>Sünnipäevad</button><div id="h-app"></div><h3>Andmed</h3><p>Ilm: MET Norway ja Open-Meteo. Järvede veetemperatuur: Keskkonnaagentuur, <a href="https://www.ilmateenistus.ee/" target="_blank" rel="noopener" tabindex="-1">ilmateenistus.ee</a>. Kuu pilt: NASA’s Scientific Visualization Studio.</p><h3>Vana koduvaade</h3><p>Eelmine avaleht on alles.</p><a class="nupp" href="/vana/">Ava vana koduvaade</a>'); applyDim(); drawApp(); rakNupp(); };
   $('b-dim').onclick = () => openModal('heledus', $('b-dim'));
 
   // Pere sünnipäevad (synnipaev.js)
@@ -1289,7 +1315,7 @@
     if (state !== 'progress') setTimeout(() => { appTekst = ''; drawApp(); }, 12000); if (state === 'error') try { APP.toast('Uuendus ebaõnnestus: ' + arg); } catch (e) {} drawApp();
   };
   const uuendaApp = () => { appTekst = 'Laen äppi'; drawApp(); try { APP.updateApp(APK); } catch (e) { appTekst = ''; drawApp(); } };
-  $('b-app').onclick = () => { openModal('heledus', $('b-app')); setTimeout(() => { const b = $('m-b').querySelector('[data-uuenda]'); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'center' }); } }, 80); };
+  $('b-app').onclick = () => { sektsioon = 'muu'; openModal('heledus', $('b-app')); setTimeout(() => { const b = $('m-b').querySelector('[data-uuenda]'); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'center' }); } }, 80); };
   checkApp(); setInterval(checkApp, 3 * H);
 
   // ================= KES HETKEL LEHEL ON =================

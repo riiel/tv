@@ -71,6 +71,7 @@
     .rows { margin-top: .8rem; } .rows.tihe { margin-top: .5rem; } .rows.tihe div { padding: .3rem 0 .36rem; }
     /* Kuu: varjus pool on läbipaistev, ümber on õrn kuma; lõuendi servast 1/6 on kuma jaoks */
     #kuu { position: absolute; left: 42rem; top: 3.6rem; width: 24rem; height: 24rem; pointer-events: none; z-index: -1; } #app.siin #kuu { left: 41rem; top: 21.5rem; }   /* kella kõrval; väljaspool Eestit on seal sinu koha ilm */
+    #app.sportis.sportaken #teade, #app.sportis.sportaken #syn-tort { visibility: hidden; }
     #app.sportis #kuu { display: none; } @media (min-width: 761px) { #app.ilmavaade #kuu, #app[data-layer="elekter"] #kuu { display: none; } }
     .rows div { display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding: .62rem 0 .68rem; border-bottom: .2rem solid var(--far); font-size: 2.8rem; white-space: nowrap; }
     .ala { font-size: 1.05em; stroke-width: 1.9; } .sp .lab { display: flex; align-items: center; gap: .9rem; } .sp .nx .ala { display: inline-block; vertical-align: -.16em; margin-right: .3em; }
@@ -378,7 +379,7 @@
   const VAATED = { ilm: 'Temperatuur', tuul: 'Tuul', rand: 'Vesi' };
   // Värvid: [meri, naabermaad, Eesti, tekst]. Ilmakihil hommik/päev/õhtu/öö, teised kihid lähevad öösel tumedamaks.
   const PAL = { elekter: ['#24433F', '#34544F', '#D3E3DE', '#112522'], ilm: ['#263236', '#36454A', '#DDD4BF', '#10191C'], virmalised: ['#0F4C55', '#29636C', '#B9EBDB', '#083138'], homme: ['#33435A', '#43546C', '#D9E0E9', '#18222F'],
-    's-tana': ['#33435A', '#43546C', '#D9E0E9', '#1A2534'], 's-klubid': ['#2B4945', '#3B5A55', '#D3E3DE', '#152825'], 's-koondised': ['#2B4666', '#3B5778', '#D3DFEC', '#152638'], 's-wrc': ['#4B3745', '#5D4856', '#EADBE2', '#291C25'] };
+    's-tana': ['#33435A', '#43546C', '#D9E0E9', '#1A2534'], 's-klubid': ['#2B4945', '#3B5A55', '#D3E3DE', '#152825'], 's-liigad': ['#3A3F63', '#4B5077', '#DAD9EA', '#1D1F36'], 's-koondised': ['#2B4666', '#3B5778', '#D3DFEC', '#152638'], 's-wrc': ['#4B3745', '#5D4856', '#EADBE2', '#291C25'] };
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), blend = (a, b, f) => '#' + rgb(a).map((v, i) => Math.round(v + (rgb(b)[i] - v) * f).toString(16).padStart(2, '0')).join('');
   let sportOpen = false, sportView = 'tana', sportCol = null, sportFrame = null;
   const lim01 = v => Math.max(0, Math.min(1, v));
@@ -1044,6 +1045,7 @@
   addEventListener('resize', () => { if (sportOpen) sportStyle(); });
   // Spordileht (sport/index.html) räägib kaardilehega selle kaudu
   window.koduKaart = {
+    aken: on => $('app').classList.toggle('sportaken', on),   // klubi aken on lahti: teade ja kuu ei jää akna peale
     valmis: () => sportStyle(), vaade: v => { sportView = v; if (sportOpen) drawMap(); },
     valja: dir => { const el = dir === 'left' ? document.querySelector('.pages [aria-current]') : dir === 'down' ? $('r-play') : dir === 'up' && !$('teade').hidden ? $('teade') : null; if (el) { document.documentElement.classList.add('kbd-nav'); window.focus(); el.focus({ preventScroll: true }); } }
   };

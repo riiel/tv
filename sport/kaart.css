@@ -100,3 +100,13 @@ html.uus{--card:rgba(0,0,0,.22);--card2:rgba(0,0,0,.22);--ink:#fff;--muted:rgba(
 .uus.tel #cards .card.mini .ms{white-space:normal}
 /* Kaldkirja viimane täht ei jää kaardil poolikuks */
 .uus .card.mini .mn{padding-right:4px}
+
+/* Vaade „Liigad” (kõik klubid) ja klubi aken */
+.uus .lgsw{gap:8px;margin-bottom:10px}.uus .lgsw button,.uus .clb{border:0;border-radius:13px;background:var(--card)}.uus .lgsw button[aria-selected="true"]{background:#fff;color:#0A1622;box-shadow:none;--muted:#3E4A57}.uus .lgsw button[aria-selected="true"] .tico{color:var(--k-sea)}
+.uus .clbs,.uus .lds{gap:8px}.uus .ldr .v{color:#fff}.uus .ldr:nth-of-type(1) .v{color:var(--accent)}.uus .clb:hover,.uus .ldr:hover{background:rgba(255,255,255,.12)}
+.uus:not(.tel) .lgsw button{padding:6px 14px}.uus:not(.tel) .lgsw b{font-size:14px;display:inline;margin-right:8px}.uus:not(.tel) .lgsw small{font-size:12.5px}.uus:not(.tel) #liigad .subtabs{margin-bottom:8px}
+.uus:not(.tel) .clbs{grid-template-columns:repeat(auto-fill,minmax(205px,1fr))}.uus:not(.tel) .clb{padding:8px 11px;gap:10px}.uus:not(.tel) .clb .cl{width:36px;height:36px;border-radius:9px}.uus:not(.tel) .clb b{font-size:13.5px}.uus:not(.tel) .clb small{font-size:12px}.uus:not(.tel) .clb .form{margin-top:4px}.uus:not(.tel) .clb .form i{width:15px;height:15px;font-size:9.5px}
+.uus:not(.tel) .lds{grid-template-columns:repeat(auto-fill,minmax(215px,1fr))}.uus:not(.tel) .ldr{padding:3px 4px;gap:8px}.uus:not(.tel) .ldr b{font-size:13px}.uus:not(.tel) .ldr .v{font-size:15px}.uus:not(.tel) .ldr .pav{width:26px;height:26px;font-size:10.5px}
+.uus .pltab .pav,.uus .tb .pav{flex:none}.uus .dimcard .pltab td.pln{background:#0F2030}.uus .dimcard .plr:hover td,.uus .dimcard .plr:focus td{background-color:#1A3044}
+/* Viis nuppu mahuvad telefonis ühte ritta */
+.uus.tel .bnav{gap:5px;padding-left:12px;padding-right:12px}.uus.tel .bnav button{flex:1 1 auto;justify-content:center;padding:0 8px;font-size:14px}

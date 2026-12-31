@@ -2,6 +2,9 @@
   "functions": {
     "api/iptv.js": {
       "maxDuration": 60
+    },
+    "api/sport.js": {
+      "maxDuration": 60
     }
   },
   "crons": [

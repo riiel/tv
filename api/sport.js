@@ -18,6 +18,8 @@ const ME = 'BC Pärnu';
 export default async function handler(req, res) {
   if (req.query.team) return teamInfo(req, res);
   if (req.query.box) return gameBox(req, res);
+  if (req.query.club) return clubStats(req, res);
+  if (req.query.leaders) return leaders(req, res);
   const t = tallinnToday();
   const names = ['league', 'ec', 'ekk', 'vap', 'ejk', 'wrc', 'news'];
   const settled = await Promise.allSettled([league(t), fibaEC(t), natBasket(t), vaprus(t), koondis(t), wrc(t), news()]);
@@ -96,22 +98,24 @@ const LG = 'Eesti-Läti liiga';
 const BASKET_NAMES = { 'BK Liepaja': 'BK Liepāja', 'Rigas Ekselences Juniori': 'Rīgas Ekselences Juniori', 'Transcom Pärnu': ME, 'Pärnu Sadam': ME };
 const EST_CLUBS = ['Tartu Ülikool Maks & Moorits', 'TalTech/ALEXELA', 'BC Pärnu', 'Bigbank/Kalev', 'Keila KK', 'Viimsi', 'Keila Basket'];
 
-async function league(t) {
+// Liiga kõik mängud: basket.ee tulemused + FIBA LiveStatsi lõppseisud, kui basket.ee pole neid veel sisestanud
+let LGMEMO = { at: 0, v: null };
+async function leagueBase(t) {
   const seasonYear = t.m >= 8 ? t.y : t.y - 1;
   const today = `${pad(t.d)}.${pad(t.m)}.${t.y}`;
   const in14 = new Date(Date.UTC(t.y, t.m - 1, t.d + 14));
   const end14 = `${pad(in14.getUTCDate())}.${pad(in14.getUTCMonth() + 1)}.${in14.getUTCFullYear()}`;
-  const [resHtml, schHtml, allHtml] = await Promise.all([
+  const [resHtml, allHtml] = await Promise.all([
     basketAllPages(`${BASKET}?action=results&chid=g23&start_date=01.08.${seasonYear}&end_date=${today}`),
-    getBasket(`${BASKET}?action=schedule&chid=g23&team=${encodeURIComponent('Pärnu')}&start_date=${today}&end_date=30.06.${seasonYear + 1}`),
     getBasket(`${BASKET}?action=schedule&chid=g23&start_date=${today}&end_date=${end14}`).catch(() => ''),
   ]);
   // basket.ee kannab tulemuse sisse alles hiljem: tänased/eilsed mängud ilma tulemuseta küsitakse FIBA LiveStatsist.
   // Lõppenud mängu seis läheb kohe tabelisse ja tulemustesse, käiva mängu seis kavasse.
   const isoToday = `${t.y}-${pad(t.m)}-${pad(t.d)}`;
   const key = g => `${g.date}|${g.home}|${g.away}`;
+  const res = parseBasket(resHtml), all = parseBasket(allHtml);
   const open = new Map();
-  for (const g of [...parseBasket(resHtml), ...parseBasket(allHtml)]) {
+  for (const g of [...res, ...all]) {
     if (/^\d+:\d+$/.test(g.score) || g.date > isoToday || !(g.lsid || g.gpage)) continue;
     open.set(key(g), { title: `${g.home} – ${g.away}`, date: g.date, time: g.time, _ls: g.lsid, _gp: g.gpage });
   }
@@ -122,13 +126,26 @@ async function league(t) {
     if (e.live.pause === 'Mäng läbi') fin.set(k, e.live.score); else lv.set(k, { live: e.live, stats: e.stats });
   }
   const withFin = list => list.map(g => (!/^\d+:\d+$/.test(g.score) && fin.has(key(g)) ? { ...g, score: fin.get(key(g)) } : g));
-  // Liiga kava järgmiseks kaheks nädalaks (ka BC Pärnu mängud, märgitud mine: true)
-  const others = withFin(parseBasket(allHtml)).filter(g => !/^\d+:\d+$/.test(g.score)).sort(bySort)
-    .map(g => ({ date: g.date, time: g.time, home: g.home, away: g.away, place: g.place, tv: g.tv, mine: g.home === ME || g.away === ME, ...(lv.get(key(g)) || {}) }));
   const playedMap = new Map();
-  for (const g of withFin([...parseBasket(resHtml), ...parseBasket(allHtml).filter(x => x.date <= isoToday)])) if (/^\d+:\d+$/.test(g.score)) playedMap.set(key(g), g);
-  const played = [...playedMap.values()];
+  for (const g of withFin([...res, ...all.filter(x => x.date <= isoToday)])) if (/^\d+:\d+$/.test(g.score)) playedMap.set(key(g), g);
+  const played = [...playedMap.values()].sort(bySort);
   if (!played.length) throw new Error('basket.ee: tulemusi ei leitud');
+  const v = { seasonYear, today, key, lv, withFin, played, all };
+  LGMEMO = { at: Date.now(), v };
+  return v;
+}
+const leagueMemo = async t => (LGMEMO.v && Date.now() - LGMEMO.at < 5 * 60e3 ? LGMEMO.v : leagueBase(t));
+
+async function league(t) {
+  const sy = t.m >= 8 ? t.y : t.y - 1;
+  const [base, schHtml] = await Promise.all([
+    leagueBase(t),
+    getBasket(`${BASKET}?action=schedule&chid=g23&team=${encodeURIComponent('Pärnu')}&start_date=${pad(t.d)}.${pad(t.m)}.${t.y}&end_date=30.06.${sy + 1}`),
+  ]);
+  const { key, lv, withFin, played } = base;
+  // Liiga kava järgmiseks kaheks nädalaks (ka BC Pärnu mängud, märgitud mine: true)
+  const others = withFin(base.all).filter(g => !/^\d+:\d+$/.test(g.score)).sort(bySort)
+    .map(g => ({ date: g.date, time: g.time, home: g.home, away: g.away, place: g.place, tv: g.tv, mine: g.home === ME || g.away === ME, ...(lv.get(key(g)) || {}) }));
   const upcoming = withFin(parseBasket(schHtml)).filter(g => !/^\d+:\d+$/.test(g.score) && (g.home === ME || g.away === ME)).sort(bySort);
 
   const st = {};
@@ -160,10 +177,10 @@ async function league(t) {
   const c1 = x => x.toFixed(1).replace('.', ',');
 
   const panels = {
-    'lg-table': { columns: ['#', 'Meeskond', 'M', 'V', 'K', '%', '+/−'], rows: table },
+    'lg-table': { columns: ['#', 'Meeskond', 'M', 'V', 'K', '%', '+/−'], rows: table, form: formOf(played) },
     'lg-kml': { columns: ['#', 'Meeskond', 'M', 'V', 'K', '%'], rows: kml },
     'lg-rival': rival(played),
-    'lg-results': { items: mine.map(g => ({ date: dm(g.date), title: `${g.home} – ${g.away}`, note: g.place, score: g.score, result: g.result, gid: (String(g.gpage || '').match(/gid=(\d+)/) || [])[1] || '' })) },
+    'lg-results': { items: mine.map(g => ({ date: dm(g.date), title: `${g.home} – ${g.away}`, note: g.place, score: g.score, result: g.result, gid: gidOf(g) })) },
   };
   if (mine.length) panels['lg-stats'] = { items: [
     [`${me.w}–${me.l}`, 'võidud–kaotused'],
@@ -173,14 +190,18 @@ async function league(t) {
     [c1(me.pa / n), 'lastud punkte mängus'],
     [String(streak), mine[mine.length - 1].result === 'W' ? 'võitu järjest' : 'kaotust järjest'],
   ] };
-  try { const pl = await leaguePlayers(mine); if (pl) panels['lg-players'] = pl; } catch (_) { /* mängijate tabel jääb ära */ }
+  try {
+    const { boxes } = await boxesFor(mine, 9000), pl = clubPlayers(ME, mine, boxes);
+    if (pl) panels['lg-players'] = { ...pl, note: `Hooaja statistika ${pl.games} liigamängu protokollist (FIBA LiveStats). Vajuta mängijale, et näha tema viimaseid mänge.` };
+  } catch (_) { /* mängijate tabel jääb ära */ }
   const events = mine.map(g => ({ team: 'bcp', date: g.date, time: g.time, title: `${g.home} – ${g.away}`, comp: LG, place: g.place, score: g.score, result: g.result }))
     .concat(upcoming.map(g => ({ team: 'bcp', date: g.date, time: g.time, title: `${g.home} – ${g.away}`, comp: LG, place: g.place, tv: g.tv, ...(lv.get(key(g)) || {}) })));
   return {
     panels,
     summaries: pos ? { bcp: { headline: `${pos}. koht`, sub: `${me.w} V · ${me.l} K` } } : {},
     eventSets: [{ team: 'bcp', re: '^Eesti-Läti liiga$', events }],
-    fixtures: { basket: others, rival: rival(played).score },
+    fixtures: { basket: others, rival: rival(played).score,
+      basketDone: played.slice(-16).reverse().map(g => ({ date: g.date, home: g.home, away: g.away, score: g.score, gid: gidOf(g) })) },
   };
 }
 
@@ -211,17 +232,11 @@ function rival(played) {
 // Eesti-Läti liiga mänge protokollitakse FIBA LiveStatsiga; selle avalik voog (Genius Sports) uueneb mõne sekundiga.
 // Mängu number tuleb basket.ee mängu realt (või mängu lehelt), seis: fibalivestats…/data/<number>/data.json
 const GENIUS = 'https://fibalivestats.dcd.shared.geniussports.com';
-// ── BC Pärnu mängijad liigas: iga mängu protokoll FIBA LiveStatsist, kokku hooaja statistikaks ──
-// Lõppenud mängu protokoll ei muutu → hoitakse Upstash'is (sport:box:<number>), et iga kord 13+ mängu uuesti ei loetaks.
+// ── Mängijad: iga mängu protokoll FIBA LiveStatsist, kokku hooaja statistikaks ──
 const pNum = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const pMin = v => { if (typeof v === 'number') return v; const m = String(v || '').match(/(\d+):(\d+)/); return m ? +m[1] + +m[2] / 60 : 0; };
 const fixCase = x => (x && x === x.toUpperCase() ? x.toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase()) : x || '');
 const fixEnc = x => { try { return /Ã|Ä|Å/.test(x) ? decodeURIComponent(escape(x)) : x; } catch (_) { return x; } };
-function boxOf(j) {
-  const tms = j && j.tm ? [j.tm['1'], j.tm['2']] : [];
-  const t = tms.find(x => x && /p\S{1,2}rnu/i.test(`${x.name} ${x.shortName || ''}`));
-  return t && t.pl ? playersOf(t) : null;
-}
 // Ühe mängu protokoll (mõlemad meeskonnad): /api/sport?box=<basket.ee mängu gid>
 async function gameBox(req, res) {
   const gid = String(req.query.box || '').replace(/\D/g, '');
@@ -255,6 +270,7 @@ async function gameLsid(gpage) {
   if (id) return id;
   const k = 'sport:lsid:' + (gpage.match(/gid=(\d+)/) || [, gpage])[1];
   id = await kvCmd(['GET', k]);
+  if (id === '-') return '';
   if (!id) {
     const h = await getBasket(gpage);
     const m = h.match(/livestats[^"'\s]*?\/u\/[A-Z]+\/(\d+)/i);
@@ -264,52 +280,201 @@ async function gameLsid(gpage) {
   if (id) LSID.set(gpage, id);
   return id || '';
 }
-async function leaguePlayers(mine) {
-  const games = mine.filter(g => g.gpage);
-  if (!games.length) return null;
-  const boxes = [];
-  for (let i = 0; i < games.length; i += 6) {  // kuni 6 korraga
-    boxes.push(...await Promise.all(games.slice(i, i + 6).map(async g => {
-      try {
-        const id = await gameLsid(g.gpage);
-        if (!id) return null;
-        const k = 'sport:box:' + id;
-        const c = await kvCmd(['GET', k]);
-        if (c) return JSON.parse(c);
-        const b = boxOf(JSON.parse(await get(`${GENIUS}/data/${id}/data.json`, 6000)));
-        if (b && b.some(p => p.min > 0)) await kvCmd(['SET', k, JSON.stringify(b)]);
-        return b;
-      } catch (_) { return null; }
-    })));
+// ── Kõigi klubide mängijad ──
+// Mõlema meeskonna protokoll hoitakse Upstash'is lühikujul (sport:box2:<number>): { h: {c: treener, p: [mängijad]}, a: {…} }.
+const gidOf = g => (String(g.gpage || '').match(/gid=(\d+)/) || [])[1] || '';
+const PF = ['min', 'pts', 'm2', 'a2', 'm3', 'a3', 'ft', 'fta', 'reb', 'ast', 'stl', 'blk', 'to', 'pf'];
+const packP = p => [p.n, p.no, p.ph, ...PF.map(f => p[f])];
+const unpackP = a => Object.assign({ n: a[0], no: a[1], ph: a[2] }, ...PF.map((f, i) => ({ [f]: a[i + 3] })));
+const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+// LiveStatsis võib võõrustaja olla teisel kohal: õige pool selgub mängu seisust
+function boxSides(j, g) {
+  let a = j && j.tm && j.tm['1'], b = j && j.tm && j.tm['2'];
+  if (!a || !b || !a.pl || !b.pl) return null;
+  const [x, y] = String(g.score || '').split(':').map(Number);
+  if (x !== y && pNum(a.score) === y && pNum(b.score) === x) [a, b] = [b, a];
+  const side = t => {
+    const c = t.coachDetails || {};
+    return { c: fixEnc([c.firstName, c.familyName].map(fixCase).filter(Boolean).join(' ') || fixCase(t.coach || '')), p: playersOf(t).map(packP) };
+  };
+  return { h: side(a), a: side(b) };
+}
+async function kvMget(keys) {
+  const out = [];
+  for (let i = 0; i < keys.length; i += 25) {
+    const part = keys.slice(i, i + 25), r = await kvCmd(['MGET', ...part]);
+    out.push(...(Array.isArray(r) ? r : part.map(() => null)));
   }
-  const tot = {};
-  let n = 0;
-  for (const [gi, b] of boxes.entries()) {
-    if (!b) continue;
-    n++;
-    const gdate = games[gi].date;
-    for (const p of b) {
-      // Sama mängija nimi võib protokollides olla eri kirjapildis (nt Tsirtsidze / Tsartsidze):
-      // ühendame särginumbri + eesnime järgi, nimeks jääb uusima mängu kirjapilt.
-      const id = p.no ? `${p.no}|${p.n.split(' ')[0].toLowerCase()}` : p.n;
-      const t = (tot[id] = tot[id] || { n: p.n, no: p.no, ph: '', gp: 0, min: 0, pts: 0, m2: 0, a2: 0, m3: 0, a3: 0, ft: 0, fta: 0, reb: 0, ast: 0, stl: 0, blk: 0, to: 0, pf: 0 });
-      t.n = p.n;
-      if (p.ph) t.ph = p.ph;
-      if (p.no) t.no = p.no;
+  return out;
+}
+// Mängude protokollid: kõigepealt meie mälust, puuduvad loetakse juurde (kuni 8 korraga ja kuni `ms`). left = mitu jäi seekord lugemata.
+async function boxesFor(games, ms = 25000) {
+  const end = Date.now() + ms, boxes = new Map();
+  const list = games.filter(g => gidOf(g)).map(g => ({ g, gid: gidOf(g), id: '' }));
+  if (!list.length) return { boxes, left: 0 };
+  (await kvMget(list.map(x => 'sport:lsid:' + x.gid))).forEach((v, i) => { list[i].id = v || LSID.get(list[i].g.gpage) || ''; });
+  const known = list.filter(x => x.id && x.id !== '-');
+  (await kvMget(known.map(x => 'sport:box2:' + x.id))).forEach((v, i) => {
+    if (v) try { boxes.set(known[i].gid, JSON.parse(v)); } catch (_) { /* loetakse uuesti */ }
+  });
+  const todo = list.filter(x => x.id !== '-' && !boxes.has(x.gid));
+  const vana = g => Date.now() - Date.parse(g.date + 'T12:00:00Z') > 3 * 864e5;   // vanal mängul protokolli enam juurde ei tule: ära küsi iga kord
+  let next = 0, left = 0;
+  const work = async () => {
+    while (next < todo.length) {
+      const x = todo[next++];
+      let id = x.id;
+      if (Date.now() > end) { left++; continue; }
+      try {
+        id = id || await gameLsid(x.g.gpage);
+        if (!id) { if (vana(x.g)) await kvCmd(['SET', 'sport:lsid:' + x.gid, '-', 'EX', 86400]); continue; }
+        const b = boxSides(JSON.parse(await get(`${GENIUS}/data/${id}/data.json`, 6000)), x.g);
+        const ok = b && [...b.h.p, ...b.a.p].some(p => p[3] > 0);
+        if (ok) { boxes.set(x.gid, b); await kvCmd(['SET', 'sport:box2:' + id, JSON.stringify(b), 'EX', 31536000]); }
+        else if (vana(x.g)) await kvCmd(['SET', 'sport:box2:' + id, 'null', 'EX', 86400]);
+      } catch (e) {
+        if (id && vana(x.g) && / vastas 4\d\d$/.test(String(e.message))) await kvCmd(['SET', 'sport:box2:' + id, 'null', 'EX', 43200]);   // protokolli pole enam olemas
+        else left++;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, work));
+  return { boxes, left };
+}
+// Ühe klubi mängijate hooaeg: summad, viimased mängud ja kui kaua on keegi eemal olnud
+function clubPlayers(name, games, boxes) {
+  const tot = [], byName = {}, byNo = {}, team = { gp: 0 };
+  let n = 0, coach = '';
+  for (const g of games) {
+    const b = boxes.get(gidOf(g)), home = g.home === name, s = b && (home ? b.h : b.a);
+    if (!s || !s.p || !s.p.length) continue;
+    n++; team.gp++;
+    if (s.c) coach = s.c;
+    for (const raw of s.p) {
+      const p = unpackP(raw), kn = fold(p.n), kk = p.no ? `${p.no}|${kn.split(' ')[0]}` : '';
+      // Sama mängija nimi võib protokollides olla eri kirjapildis (nt Tsirtsidze / Tsartsidze): ühendame nime või särginumbri + eesnime järgi
+      let t = byName[kn] || (kk && byNo[kk]);
+      if (!t) { t = { n: p.n, no: p.no, ph: '', gp: 0, log: [] }; for (const f of PF) t[f] = 0; tot.push(t); }
+      byName[kn] = t; if (kk) byNo[kk] = t;
+      t.n = p.n; if (p.ph) t.ph = p.ph; if (p.no) t.no = p.no;
       if (!(p.min > 0)) continue;
-      t.gp++; t.last = gdate; t.lastN = n;
-      for (const f of ['min', 'pts', 'm2', 'a2', 'm3', 'a3', 'ft', 'fta', 'reb', 'ast', 'stl', 'blk', 'to', 'pf']) t[f] += p[f];
+      t.gp++; t.last = g.date; t.lastN = n;
+      for (const f of PF) { t[f] += p[f]; team[f] = (team[f] || 0) + p[f]; }
+      t.log.push([g.date, home ? g.away : g.home, home ? 1 : 0, Math.round(p.min), p.pts, p.reb, p.ast, p.m2 + p.m3, p.a2 + p.a3]);
     }
   }
-  const players = Object.values(tot).filter(p => p.gp > 0).sort((a, b) => b.pts / b.gp - a.pts / a.gp);
+  const players = tot.filter(p => p.gp > 0).sort((a, b) => b.pts / b.gp - a.pts / a.gp);
   if (!players.length) return null;
   for (const p of players) {
-    p.min = Math.round(p.min);
+    p.min = Math.round(p.min); p.log = p.log.slice(-8).reverse();
     p.miss = n - p.lastN;  // mitu viimast mängu järjest vahele jäänud (vigastus, koosseisust väljas)
     if (p.miss < 3) delete p.last;
     delete p.lastN;
   }
-  return { players, games: n, note: `Hooaja statistika ${n} liigamängu protokollist (FIBA LiveStats). Vaikimisi keskmised mängu kohta.` };
+  return { players, games: n, coach, team };
+}
+// Klubi mängijad: /api/sport?club=<nimi> (Eesti-Läti liiga)
+async function clubStats(req, res) {
+  const name = String(req.query.club).slice(0, 80);
+  try {
+    const { played } = await leagueMemo(tallinnToday());
+    const games = played.filter(g => g.home === name || g.away === name);
+    if (!games.length) return res.status(404).json({ ok: false, error: 'klubi' });
+    const { boxes, left } = await boxesFor(games, 30000), d = clubPlayers(name, games, boxes);
+    res.setHeader('Cache-Control', left || !d ? 'public, s-maxage=10' : 'public, s-maxage=900, stale-while-revalidate=86400');
+    return res.status(200).json({ ok: !!d, left, ...(d || { error: 'protokolle ei saanud' }) });
+  } catch (e) { return res.status(502).json({ ok: false, error: String((e && e.message) || e) }); }
+}
+// Liiga parimad: /api/sport?leaders=bb (kõigi klubide protokollidest) või ?leaders=fb&season=2026 (jalgpall.ee)
+async function leaders(req, res) {
+  const t = tallinnToday();
+  try {
+    if (req.query.leaders === 'fb') {
+      const season = Number(req.query.season) || t.y;
+      const cats = parseFbLeaders(await get(`${JP}/voistlused/${VAP_LEAGUE}/liigad?season=${season}`));
+      if (!cats.length) throw new Error('jalgpall.ee: edetabeleid ei leitud');
+      res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=86400');
+      return res.status(200).json({ ok: true, cats });
+    }
+    const { played } = await leagueMemo(t), sig = played.length + '|' + gidOf(played[played.length - 1]);
+    let d = null;
+    try { d = JSON.parse(await kvCmd(['GET', 'sport:leaders'])); } catch (_) { /* arvutame uuesti */ }
+    if (!d || d.sig !== sig) {
+      const { boxes, left } = await boxesFor(played, 40000);
+      const all = [];
+      for (const club of new Set(played.flatMap(g => [g.home, g.away]))) {
+        const c = clubPlayers(club, played.filter(g => g.home === club || g.away === club), boxes);
+        // Arvesse lähevad need, kes on mänginud vähemalt 40% klubi mängudest
+        if (c) for (const p of c.players) if (p.gp >= Math.max(3, c.games * .4)) all.push({ ...p, club });
+      }
+      const eff = p => p.pts + p.reb + p.ast + p.stl + p.blk - (p.a2 - p.m2) - (p.a3 - p.m3) - (p.fta - p.ft) - p.to;
+      const cat = (k, label, f) => ({ k, label, rows: all.map(p => ({ n: p.n, no: p.no, ph: p.ph, club: p.club, gp: p.gp, v: Math.round(f(p) / p.gp * 10) / 10 })).sort((a, b) => b.v - a.v).slice(0, 8) });
+      d = { ok: all.length > 0, sig, left, games: boxes.size, total: played.length, cats: all.length ? [
+        cat('pts', 'Punktid', p => p.pts), cat('reb', 'Lauapallid', p => p.reb), cat('ast', 'Söödud', p => p.ast), cat('m3', 'Tabatud kolmesed', p => p.m3),
+        cat('stl', 'Vaheltlõiked', p => p.stl), cat('blk', 'Blokid', p => p.blk), cat('eff', 'Kasulikkus', eff), cat('min', 'Minutid', p => p.min),
+      ] : [] };
+      if (d.ok && !left) await kvCmd(['SET', 'sport:leaders', JSON.stringify(d), 'EX', 604800]);
+    }
+    res.setHeader('Cache-Control', d.left || !d.ok ? 'public, s-maxage=5' : 'public, s-maxage=900, stale-while-revalidate=86400');
+    return res.status(200).json(d);
+  } catch (e) { return res.status(502).json({ ok: false, error: String((e && e.message) || e) }); }
+}
+// Iga klubi viimased 5 mängu (vanem ees)
+function formOf(played) {
+  const f = {};
+  for (const g of played) {
+    const [x, y] = g.score.split(':').map(Number);
+    (f[g.home] = f[g.home] || []).push(x > y ? 'W' : 'L'); (f[g.away] = f[g.away] || []).push(y > x ? 'W' : 'L');
+  }
+  for (const k in f) f[k] = f[k].slice(-5);
+  return f;
+}
+// jalgpall.ee tabelid: [{ head: [veerud väikeste tähtedega], rows: [[lahtrid]] }]
+function jpTables(html) {
+  return html.split('<table').slice(1).map(x => {
+    const rows = x.split('</table>')[0].split('<tr').slice(1).map(r => [...r.matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)].map(m => strip(m[1]).replace(/\s+/g, ' ').trim()));
+    return { head: (rows[0] || []).map(c => c.toLowerCase()), rows: rows.slice(1) };
+  }).filter(t => t.head.length > 2);
+}
+// Klubi leht: koosseis (positsioon, number, vanus) + mängud, minutid, väravad, söödud, kaardid (Kokku = liiga + karikas)
+function parseFbPlayers(html, season) {
+  const P = {}, at = n => (P[n] = P[n] || { n, no: '', pos: '', age: 0, cit: '', gp: 0, min: 0, g: 0, a: 0, yc: 0, rc: 0 });
+  const fill = (tb, f, only) => {
+    let c = tb.head.findIndex(h => /^(kokku|väravaid|sööte)$/.test(h)); const nm = tb.head.indexOf('nimi');
+    if (c < 0) c = tb.head.length - 1;
+    for (const r of tb.rows) if (r[nm] && /^\d+$/.test(r[c] || '')) { if (only && !P[r[nm]]) continue; at(r[nm])[f] = Number(r[c]); }
+  };
+  const muud = [];
+  for (const tb of jpTables(html)) {
+    const h = tb.head;
+    if (!h.includes('nimi') || h.includes('klubi') && !h.includes('positsioon')) continue;
+    if (h.includes('positsioon')) {
+      const i = k => h.findIndex(x => x.startsWith(k)), ip = i('positsioon'), nm = i('nimi'), no = i('number'), bd = i('sünniaeg'), ct = i('kodakondsus');
+      for (const r of tb.rows) {
+        if (!r[nm]) continue; const p = at(r[nm]), m = String(r[bd] || '').match(/(\d\d)\.(\d\d)\.(\d{4})/);
+        p.pos = r[ip] || ''; p.no = /^\d+$/.test(r[no] || '') ? r[no] : ''; p.cit = r[ct] || '';
+        if (m) { const d = tallinnToday(); p.age = d.y - +m[3] - ((d.m * 100 + d.d) < (+m[2] * 100 + +m[1]) ? 1 : 0); }
+      }
+    } else if (h.includes('väravaid')) fill(tb, 'g'); else if (h.includes('sööte')) fill(tb, 'a'); else muud.push(tb);
+  }
+  // Ülejäänud tabelid on lehel kindlas järjekorras: mängud, minutid, kollased, punased (edasi ametiisikute kaardid, neid ei näita)
+  ['gp', 'min', 'yc', 'rc'].forEach((f, i) => { if (muud[i]) fill(muud[i], f, i > 1); });
+  const L = Object.values(P);
+  if (Math.max(0, ...L.map(p => p.gp)) > 70) for (const p of L) [p.gp, p.min] = [p.min, p.gp];
+  return { season, players: L.filter(p => p.gp || p.pos).sort((a, b) => b.min - a.min || b.gp - a.gp) };
+}
+function parseFbLeaders(html) {
+  const cats = [], nm = x => (x === VAPRUS ? VAPRUS : FB_SHORT[x] || x);
+  for (const tb of jpTables(html)) {
+    const h = tb.head, n = h.indexOf('nimi'), c = h.indexOf('klubi');
+    if (n < 0 || c < 0) continue;
+    const both = h.includes('kokku'), k = both ? 'sum' : h.includes('väravaid') ? 'g' : h.includes('sööte') ? 'a' : '';
+    if (!k || cats.some(x => x.k === k)) continue;
+    const v = both ? h.indexOf('kokku') : h.findIndex(x => x === 'väravaid' || x === 'sööte');
+    const rows = tb.rows.filter(r => r[n] && /^\d+$/.test(r[v] || '')).map(r => ({ n: r[n], club: nm(r[c]), v: Number(r[v]), sub: both ? `${r[h.indexOf('väravaid')]} + ${r[h.indexOf('sööte')]}` : '' }));
+    if (rows.length) cats.push({ k, label: { g: 'Väravad', a: 'Söödud', sum: 'Väravad + söödud' }[k], rows });
+  }
+  return cats;
 }
 
 const LSID = new Map();  // basket.ee mängu leht → LiveStatsi number (soojas funktsioonis meeles)
@@ -1201,11 +1366,13 @@ function tallinnToday() {
 async function teamInfo(req, res) {
   const t = tallinnToday(), kind = String(req.query.kind || 'bb');
   try {
+    let extra = {};
     let games = [], name = String(req.query.name || req.query.team).slice(0, 80);
     if (kind === 'fb') {
       const id = Number(req.query.team), season = Number(req.query.season) || t.y;
       if (!id) return res.status(400).json({ error: 'team' });
-      const list = parseVaprus(await get(`${JP}/voistlused/${VAP_LEAGUE}/team/${id}?season=${season}`));
+      const html = await get(`${JP}/voistlused/${VAP_LEAGUE}/team/${id}?season=${season}`), list = parseVaprus(html);
+      try { extra = parseFbPlayers(html, season); } catch (_) { /* mängud jäävad ikka alles */ }
       const nm = x => FB_SHORT[x.name] || x.name;
       games = list.map(g => ({ date: g.date, time: g.time || '', home: nm(g.home), away: nm(g.away), score: g.score ? `${g.score[0]}:${g.score[1]}` : '',
         comp: FB_COMP[g.code] || (/^TT/.test(g.code) ? 'Taliturniir' : g.code) || 'Jalgpall', place: '', tv: '' }));
@@ -1213,18 +1380,18 @@ async function teamInfo(req, res) {
     } else {
       const seasonYear = t.m >= 8 ? t.y : t.y - 1;
       const today = `${pad(t.d)}.${pad(t.m)}.${t.y}`;
-      const [resHtml, schHtml] = await Promise.all([
-        basketAllPages(`${BASKET}?action=results&chid=g23&start_date=01.08.${seasonYear}&end_date=${today}`),
+      const [{ played }, schHtml] = await Promise.all([
+        leagueMemo(t),
         basketAllPages(`${BASKET}?action=schedule&chid=g23&start_date=${today}&end_date=30.06.${seasonYear + 1}`).catch(() => ''),
       ]);
       const mine = g => g.home === name || g.away === name;
-      const done = parseBasket(resHtml).filter(g => /^\d+:\d+$/.test(g.score) && mine(g));
-      const next = parseBasket(schHtml).filter(g => !/^\d+:\d+$/.test(g.score) && mine(g));
+      const done = played.filter(mine), dk = new Set(done.map(g => g.date + g.home));
+      const next = parseBasket(schHtml).filter(g => !/^\d+:\d+$/.test(g.score) && mine(g) && !dk.has(g.date + g.home));
       games = done.concat(next).sort(bySort).map(g => ({ date: g.date, time: g.time || '', home: g.home, away: g.away,
-        score: /^\d+:\d+$/.test(g.score) ? g.score : '', comp: LG, place: g.place, tv: g.tv }));
+        score: /^\d+:\d+$/.test(g.score) ? g.score : '', comp: LG, place: g.place, tv: g.tv, gid: gidOf(g) }));
     }
     res.setHeader('Cache-Control', 's-maxage=900, stale-while-revalidate=1800');
-    return res.status(200).json({ ok: true, name, kind, games });
+    return res.status(200).json({ ok: true, name, kind, games, ...extra });
   } catch (e) {
     return res.status(502).json({ ok: false, error: String((e && e.message) || e) });
   }

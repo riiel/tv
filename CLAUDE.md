@@ -41,7 +41,7 @@ Kõigil kolmel lehel on üleval sama lehevahetaja **Koduvaade · Sport · IPTV**
 - Mängijate andmed: korvpall `/api/sport?club=<nimi>` ja `?leaders=bb` (FIBA LiveStatsi protokollid mõlema meeskonna kohta, Upstash `sport:box2:<nr>`, `sport:lsid:<gid>`, `sport:leaders`; puuduvad loetakse juurde `boxesFor`, `left` = mitu jäi lugemata, leht küsib siis uuesti); jalgpall `?team=<id>&kind=fb` (`parseFbPlayers`: jalgpall.ee klubileht) ja `?leaders=fb`. basket.ee näitab lehel kuni 100 mängu → alati `basketAllPages`.
 - Jälgitavad klubid (kasutaja soov 31.12): `sport/valik.js` (`Valik`), ühine koduvaatele, spordilehele ja IPTV-le. Valik on seadmes (`koduvaade_valik` = `{bb,fb,ekk,ejk,wrc}`, kuni 8 klubi, vaikimisi BC Pärnu, Vaprus, koondised, ralli); muudetakse koduvaate aknas „Seaded” → „Klubid”, spordilehe nupust „Vali klubid” (`koduKaart.seaded`) või klubi aknas „Jälgi”. `Valik.lae()` annab ainult valitud meeskonnad ja mängud (`d.teams`, `d.events`) ning liigatabelid `d.lig`; sündmus `valik` = valik muutus. Võtmed: `bcp`, `vap` (oma rikkad paneelid), teised `bb:<nimi>`/`fb:<nimi>` (mängud `/api/sport?team=`, sakid tehakse `groupsOf`-is). **Ära kirjuta uusi asju otse BC Pärnu või Vapruse järgi**, võta meeskonnad `DATA.teams`-ist.
 - Aknal „Seaded” on sakid Klubid, Ekraan (heledus), Muu (aastavahetus, sünnipäevad, äpp, andmed) (`SEKTS`, `sektsioon`).
-- Plaan (kasutaja soov 31.12): äpp sõbrale **ilma IPTV osata**.
+- Plaan (kasutaja soov 31.12): äpp sõbrale **ilma IPTV ja Spotify osata** (mõlemad jäävad sõbra versioonist välja).
 - `vercel.json`: IPTV funktsiooni ja `api/sport.js` aeg 60 s; öine kanalite kontroll (cron 03:30 UTC).
 
 ## Android-äpp
